@@ -2,6 +2,12 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.21.1] - 2026-11-28
+
+### Added
+
+- Local AI and scripts can now see which commands are available and preview a launch without opening the app.
+
 ## [0.21.0] — 2026-11-23
 
 ### Changed

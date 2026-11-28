@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-11-28
+
+### Added
+
 - Local AI and scripts can now see which commands are available and preview a launch without opening the app.
 
 ## [0.21.0] — 2026-11-23
