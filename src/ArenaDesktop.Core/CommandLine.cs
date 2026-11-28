@@ -304,6 +304,9 @@ public static class CommandLineUsage
         "                   The app lock still applies. Launch-time only: it has\n" +
         "                   no effect on an instance that is already running.\n" +
         "  --help           Show this text and exit.\n" +
+        "  --help-json       Print command-line usage as JSON without opening the app.\n" +
+        "  --preview-launch-json [options]\n" +
+        "                   Preview the selected app action without running it.\n" +
         "  --version        Show the ArenaDesktop version and exit.\n" +
         "  --exit-for-update\n" +
         "                   Ask the running instance to close (the installer\n" +
