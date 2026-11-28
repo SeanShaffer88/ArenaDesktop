@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
     private MainWindow? _window;
+    private bool _machineQuery;
 
     public AppSettings Settings { get; private set; } = new();
     public DiagnosticLog Log { get; private set; } = new(AppPaths.LogPath);
@@ -26,6 +27,16 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Answer script queries before loading settings, taking the instance
+        // lock, logging, or creating any view.
+        var versionText = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
+        if (MachineQuery.Run(e.Args, versionText, Console.Out) is { } result)
+        {
+            _machineQuery = true;
+            Shutdown(result);
+            return;
+        }
 
         // The command-line surface (S3 #23, S4 #33; completed by
         // S11 #100): --background, --smoke-test, --profile <id>,
@@ -644,6 +655,12 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_machineQuery)
+        {
+            base.OnExit(e);
+            return;
+        }
+
         try
         {
             // v0.14.0: a clean exit clears "the last run ended in an error".

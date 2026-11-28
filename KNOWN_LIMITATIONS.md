@@ -48,3 +48,7 @@ Honest list of what ArenaDesktop does not do or has not proven yet. Kept current
 - **A command that cannot work is hidden.** *Lock ArenaDesktop* appears only when a lock is set, and a named zoom level appears only when the active range can hold it — so the palette can list fewer commands than the catalogue holds, and the count under the list counts what is actually available.
 - **The layout cycle is a cycle, not a choice.** Ctrl+Shift+K steps Standard → Compact Focus → Left Rail in that fixed order; it cannot jump straight from Standard to Left Rail. Settings → Appearance and the ⋯ menu's Layout items and the palette's three *Use the … layout* commands are how you pick one outright.
 - **Downloads history never stores source URLs** — a downloaded file can be opened, shown in its folder, or deleted, but not re-downloaded from history after the session's retry window.
+
+## Command-line automation
+
+Help and launch preview run offline. Ordinary actions still require the Windows app; the command line cannot read or submit hosted chats, bypass confirmation or the app lock, or inspect the active profile.

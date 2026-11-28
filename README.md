@@ -117,14 +117,23 @@ In **portable mode**, Settings, Download history, and the Diagnostic log live un
 
 ## Command line & links
 
-Every capability in the window is also available from the command line — desktop shortcuts, the taskbar Jump List, and your own scripts all use this one surface. If ArenaDesktop is already running, a second launch hands its flags to the running app instead of opening a duplicate. While the app is locked, flags and links wait behind the lock — except `--exit-for-update`, which applies at once.
+For local AI and scripts, use `ArenaDesktop.exe --help-json` to get the app version
+and command list, or `ArenaDesktop.exe --preview-launch-json --downloads` to see
+which action a launch would request. Capture standard output with your process
+runner. Both commands return one JSON object (exit 0 for success, 2 for invalid
+arguments), without opening a window, reading profile settings, or contacting
+the service. The preview cannot verify that a profile exists. Run the ordinary
+launch flags to perform an action through the app and its usual lock or prompts.
+
+
+Supported launch actions are available from the command line — desktop shortcuts, the taskbar Jump List, and your own scripts all use this one surface. If ArenaDesktop is already running, a second launch hands its flags to the running app instead of opening a duplicate. While the app is locked, flags and links wait behind the lock — except `--exit-for-update`, which applies at once.
 
 | Flag | What it does |
 | --- | --- |
 | `--profile <id>` | Start in (or switch to) the named profile |
 | `--background` | Start hidden in the tray (how "Start with Windows" launches it) |
 | `--battle` / `--direct` / `--side-by-side` / `--leaderboard` | Go to that Arena mode |
-| `--mode <id>` | Go to a mode by id: `battle`, `direct`, `side-by-side`, `leaderboard` |
+| `--mode <id>` | Go to a mode by id: `battle`, `direct`, `side-by-side`, `leaderboard`, `agent`, `image`, `code`, `video`, `search` |
 | `--home` | Open at the Arena home page |
 | `--settings` | Open the Settings window |
 | `--downloads` | Open the Downloads window |
@@ -137,7 +146,7 @@ Every capability in the window is also available from the command line — deskt
 | `--help` / `--version` | Show usage / the app version and exit |
 | `--exit-for-update` | Ask the running instance to close so an update can install (the installer uses this, then reopens the app); applies at once, even while locked, and just exits when nothing is running |
 
-Links work the same way: `arenadesktop://open`, `arenadesktop://home`, `arenadesktop://settings`, `arenadesktop://downloads`, `arenadesktop://battle-lab`, `arenadesktop://field-pass`, `arenadesktop://prompt-pad`, `arenadesktop://palette`, `arenadesktop://help`, `arenadesktop://profile/<id>`, `arenadesktop://battle`, `arenadesktop://direct`, `arenadesktop://side-by-side`, `arenadesktop://leaderboard`. That's the complete list, on purpose: a link can never carry a web address or open anything else.
+Links work the same way: `arenadesktop://open`, `arenadesktop://home`, `arenadesktop://settings`, `arenadesktop://downloads`, `arenadesktop://battle-lab`, `arenadesktop://field-pass`, `arenadesktop://prompt-pad`, `arenadesktop://palette`, `arenadesktop://help`, `arenadesktop://profile/<id>`, `arenadesktop://battle`, `arenadesktop://direct`, `arenadesktop://side-by-side`, `arenadesktop://leaderboard`. The other modes use their ids as links too (for example, `arenadesktop://image`). These routes are allowlisted: a link can never carry a web address or open anything else.
 
 ## Building from source
 
