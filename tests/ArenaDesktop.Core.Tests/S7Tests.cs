@@ -174,8 +174,9 @@ public class S7Tests
         var flip = encrypted[dataAt] == 'A' ? 'B' : 'A';
         var tampered = encrypted[..dataAt] + flip + encrypted[(dataAt + 1)..];
         Assert.False(EncryptedExport.TryDecrypt(tampered, "right password",
-            out _, out var tamperedError, out _));
+            out _, out var tamperedError, out var tamperedMessage));
         Assert.Equal(EncryptedExportError.WrongPasswordOrAltered, tamperedError);
+        Assert.Contains("altered", tamperedMessage);
 
         // Wrong field types in the envelope → Damaged.
         var wrongTypes = EncryptedExport.Magic + "\n{\"version\":1,\"salt\":123}";

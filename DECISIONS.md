@@ -1,3 +1,9 @@
+## 2026-12-01 — Decrypt failures are classified at the authentication boundary
+
+- **What changed.** Once an encrypted-export envelope is structurally valid, failures from AES-GCM decryption are reported as a wrong password or altered data, regardless of the crypto provider's exception type.
+- **Why.** The Windows release test showed a tampered export falling through to the damaged-envelope error; Linux and Windows must present the same distinction.
+- **Verification.** Malformed envelopes and wrong field sizes remain classified as damaged before decryption.
+
 ## 2026-12-01 — Releases stop at draft until a maintainer approves publication
 
 - **What changed.** The tag workflow now builds, uploads, and verifies a draft release. A maintainer must review its notes and assets, then publish it in GitHub before the in-app updater can see it.

@@ -138,7 +138,21 @@ public static class EncryptedExport
             var key = DeriveKey(password ?? "", salt, envelope.Iterations);
             var plainBytes = new byte[data.Length];
             using var aes = new AesGcm(key, TagBytes);
-            aes.Decrypt(nonce, data, tag, plainBytes);
+            try
+            {
+                aes.Decrypt(nonce, data, tag, plainBytes);
+            }
+            catch (Exception)
+            {
+                // Once the envelope and field sizes are valid, failure at
+                // the authenticated-decrypt boundary means the password is
+                // wrong or the encrypted bytes were altered. Crypto
+                // providers can report that failure with different
+                // exception types across platforms.
+                error = EncryptedExportError.WrongPasswordOrAltered;
+                message = "That password didn't open the file — it's wrong, or the file was altered after export.";
+                return false;
+            }
             plainJson = Encoding.UTF8.GetString(plainBytes);
             return true;
         }
