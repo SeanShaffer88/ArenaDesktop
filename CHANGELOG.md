@@ -4,6 +4,8 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-01
+
 ### Changed
 
 - Architecture audit against the project's modular-engineering directive (full table in `docs/ARCHITECTURE_AUDIT.md`, decision in `DECISIONS.md`): the Downloads window's file-deletion policy — which history entries a delete outcome clears, with failures tracked by record identity rather than file name — moved from the window into Core (`DownloadFileDeletion`) with headless tests, so the window now owns only the OS delete and the reporting; the shell's one stray platform interop call (`FlashWindowEx`, formerly inside the main window) moved into the taskbar adapter where the rest of the interop lives; and seven previously uncommented deliberate error fallbacks across Core and the shell now state their reason, matching the codebase convention. No behaviour changes: the audit also confirmed the dependency inventory (Core has no package references; the shell's only one is the pinned WebView2 SDK), the absence of blocking waits on UI paths, and recorded the standing items it did not fix (shell-side command dispatch, two single-call file moves in Settings, the Log Viewer's bounded synchronous read).
