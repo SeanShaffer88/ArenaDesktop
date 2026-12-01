@@ -2,6 +2,13 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.22.1] - 2026-12-01
+
+### Fixed
+
+- Settings readability, from the first field screenshots of v0.22.0 on a real Windows PC: every ComboBox in the shell now uses a shell template painted from the theme tokens instead of the Windows theme template, whose pale closed face carried the shell's near-white text and made selected values (theme, startup mode, favorites, update channel…) effectively invisible; the "Some settings could not be shown" banner now wraps its message whole instead of clipping it mid-sentence, and the message itself is complete sentences naming what could not be shown; the dark palette's muted and faint text were brightened (muted now clears 8:1 on every dark surface) so the explanatory notes are comfortably readable; the Settings sections list wraps long labels instead of clipping them behind a horizontal scrollbar.
+- Test-only fix: the encrypted-export tamper test flipped a raw character in the serialized envelope, which corrupted the JSON escape whenever an export's ciphertext happened to begin with '+' and made the test fail at random (on any OS) with the tampered file reported as damaged. The test now flips a bit in the decoded ciphertext, so it always builds the altered-but-valid envelope it means to check. No product behaviour changed — a wrong password was and is reported distinctly from damage.
+
 ## [0.22.0] - 2026-12-01
 
 ### Added
