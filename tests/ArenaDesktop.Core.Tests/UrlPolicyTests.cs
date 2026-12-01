@@ -46,16 +46,30 @@ public class UrlPolicyTests
 
     [Theory]
     [InlineData("https://arena.ai/")]
-    [InlineData("https://any-provider.example/oauth/callback")]
+    [InlineData("https://chat.arena.ai/")]
+    [InlineData("https://accounts.google.com/signin")]
+    [InlineData("https://login.microsoftonline.com/oauth")]
     [InlineData("blob:https://arena.ai/6f9619ff-8b86")]
     [InlineData("about:blank")]
     public void Navigation_HttpsFamily_Allowed(string url) =>
         Assert.Equal(LinkDisposition.InApp, UrlPolicy.ClassifyNavigation(url));
 
     [Theory]
+    // A same-tab navigation away from Arena must not load in-app: it is
+    // diverted to the user's default browser, like a new-window link.
+    [InlineData("https://any-provider.example/oauth/callback")]
+    [InlineData("https://example.com/article")]
+    [InlineData("https://github.com/SeanShaffer88")]
+    [InlineData("https://arena.ai.evil.com/")]
+    [InlineData("https://evilarena.ai/")]
+    public void Navigation_OffArenaHttps_GoesToBrowser(string url) =>
+        Assert.Equal(LinkDisposition.ExternalBrowser, UrlPolicy.ClassifyNavigation(url));
+
+    [Theory]
     [InlineData("http://arena.ai/")] // plain HTTP is never a top-level page
     [InlineData("file:///etc/passwd")]
     [InlineData("javascript:alert(1)")]
+    [InlineData("blob:https://example.com/6f9619ff-8b86")] // blob from a non-Arena origin
     [InlineData("")]
     [InlineData(null)]
     public void Navigation_NonHttps_Blocked(string? url) =>
