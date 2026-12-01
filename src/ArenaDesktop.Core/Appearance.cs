@@ -27,10 +27,14 @@ public sealed record ShellPalette(
 
 public static class ShellPalettes
 {
-    /// <summary>The dark identity the app has always shipped (matches the tokens in App.xaml).</summary>
+    /// <summary>The dark identity the app has always shipped (matches the tokens in App.xaml).
+    /// Muted/Faint were brightened after SEAN's v0.22.0 field screenshots showed the
+    /// Settings notes reading as dim grey on the near-black surfaces: Muted now clears
+    /// 8.9:1 on every dark surface and Faint clears AA too, while both stay clearly
+    /// below Text so the hierarchy survives.</summary>
     public static readonly ShellPalette Dark = new(
         Bg: "#0B0B0D", Surface: "#141417", Raised: "#1D1D21", Hairline: "#2C2C31",
-        Text: "#F5F5F7", Muted: "#A7A7AD", Faint: "#6E6E75");
+        Text: "#F5F5F7", Muted: "#BCBCC3", Faint: "#8B8B93");
 
     /// <summary>
     /// The light palette (S5 #43): near-white surfaces, near-black text,

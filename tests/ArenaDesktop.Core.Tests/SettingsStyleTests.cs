@@ -45,7 +45,10 @@ public class SettingsStyleTests
         var code = Source("src/ArenaDesktop/SettingsWindow.xaml.cs");
         Assert.Contains("x:Name=\"SectionNavigation\"", xaml);
         Assert.Contains("SelectionChanged=\"OnSectionNavigationChanged\"", xaml);
-        Assert.Contains("DisplayMemberPath=\"Title\"", xaml);
+        // Section titles show via the item template (a wrapping TextBlock —
+        // DisplayMemberPath's plain text clipped long titles; see
+        // SettingsReadabilityTests).
+        Assert.Contains("Text=\"{Binding Title}\"", xaml);
         Assert.Contains("<ScrollViewer x:Name=\"SettingsScroller\" Grid.Column=\"1\"", xaml);
         Assert.Contains("container.Visibility = id == sectionId ? Visibility.Visible : Visibility.Collapsed", code);
         Assert.Contains("SectionNavigation.SelectedItem = remembered", code);

@@ -492,11 +492,17 @@ public class XamlAccessibilityAuditTests
         return innerText.Length > 0;
     }
 
+    // Template subtrees are skipped: their parts (a ComboBox template's
+    // toggle, its editable text box) are pieces of one composite control,
+    // whose own label is what the audit checks — they are not standalone
+    // controls a user meets. (ControlTemplate joined DataTemplate here
+    // when the shell gained its own ComboBox template; see
+    // SettingsReadabilityTests.)
     private static IEnumerable<XElement> DescendantsSkippingTemplates(XElement root)
     {
         foreach (var child in root.Elements())
         {
-            if (child.Name.LocalName is "DataTemplate" || child.Name.LocalName.EndsWith(".ItemTemplate"))
+            if (child.Name.LocalName is "DataTemplate" or "ControlTemplate" || child.Name.LocalName.EndsWith(".ItemTemplate"))
                 continue;
             yield return child;
             foreach (var nested in DescendantsSkippingTemplates(child))
