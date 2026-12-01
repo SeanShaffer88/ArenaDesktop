@@ -8,6 +8,7 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ### Changed
 
+- Encrypted exports classify failed AES-GCM authentication as a wrong password or altered file across platforms.
 - CI now builds Windows x64 only; workflow actions are pinned to reviewed commit SHAs.
 - Tagged releases are built and hash-verified as drafts. A maintainer publishes them after review.
 - CodeQL scans the C# project on pushes, pull requests, and weekly; Dependabot checks NuGet and GitHub Actions updates weekly.
