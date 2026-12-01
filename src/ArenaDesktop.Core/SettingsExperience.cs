@@ -47,7 +47,7 @@ public static class SettingsSearch
         // first-match for the queries they already owned (tests pin a
         // few); the privacy words here are distinct enough to find it.
         new SettingsSectionInfo(PrivacyId, "Privacy & security",
-            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test"),
+            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test shared folder share local files bridge read-only arena reads"),
     };
 
     public static bool IsKnownSection(string? id) =>

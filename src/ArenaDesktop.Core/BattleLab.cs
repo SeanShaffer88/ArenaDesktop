@@ -393,7 +393,7 @@ public static class BattleLabStore
         return data;
     }
 
-    /// <summary>The first-run sample library: four prompts the user can edit or delete like any other.</summary>
+    /// <summary>The first-run sample library: five prompts the user can edit or delete like any other.</summary>
     public static BattleLabData CreateSeeded() => new()
     {
         Prompts = new List<BattlePrompt>
@@ -423,6 +423,13 @@ public static class BattleLabStore
                 Category = "Writing",
                 Body = "Write the opening paragraph of a [genre] story set in [setting]. The first sentence must contain a sound. "
                      + "End the paragraph on a question the reader needs answered.",
+            },
+            new()
+            {
+                Id = SharedFolderPrompt.TemplateId,
+                Name = SharedFolderPrompt.TemplateName,
+                Category = SharedFolderPrompt.TemplateCategory,
+                Body = SharedFolderPrompt.Body,
             },
             new()
             {

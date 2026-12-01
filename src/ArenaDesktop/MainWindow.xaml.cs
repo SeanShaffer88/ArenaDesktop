@@ -42,6 +42,15 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, TabView> _views = new();
     private TabView? _activeView;
 
+    // Shared-folder bridge (2026-12-01): the one script/message
+    // surface, wired per tab view through WireView. Lazy because it
+    // captures this window's Audit/log, which exist after the fields
+    // above are set.
+    private SharedFolderBridgeHost? _sharedFolderBridge;
+    private SharedFolderBridgeHost BridgeHost =>
+        _sharedFolderBridge ??= new SharedFolderBridgeHost(
+            () => _settings, Audit, message => _log.Warn(message));
+
     // v0.5.0 (S1) — navigation history model, focus mode, find, auto-retry.
     private readonly NavigationHistory _history = new();
     private bool _focusMode;
@@ -2558,6 +2567,18 @@ public partial class MainWindow : Window
         catch (Exception ex) { _log.Warn($"Find wiring failed: {ex.Message}"); }
         core.ContainsFullScreenElementChanged += OnFullScreenElementChanged;
         core.ProcessFailed += OnProcessFailed;
+        // Shared-folder bridge: same per-view treatment as every
+        // other wiring here — the host subscribes its handler once
+        // and registers the injection script only while the user has
+        // sharing on (see SharedFolderBridgeHost).
+        _ = BridgeHost.ApplyAsync(view);
+    }
+
+    /// <summary>Re-apply the shared-folder bridge to every live view after a Settings change (script added/removed; the handler re-reads settings per message regardless).</summary>
+    private void RefreshSharedFolderBridge()
+    {
+        foreach (var view in _views.Values)
+            _ = BridgeHost.ApplyAsync(view);
     }
 
     /// <summary>
@@ -3879,6 +3900,10 @@ public partial class MainWindow : Window
         _settings.GlobalHotkeyGesture = clone.GlobalHotkeyGesture;
         _settings.RegisterProtocolLinks = clone.RegisterProtocolLinks;
         _settings.SimpleMode = clone.SimpleMode;
+        // Shared folder (2026-12-01): the bridge toggle + picked
+        // folder; live-applied below with the other OK effects.
+        _settings.SharedFolderEnabled = clone.SharedFolderEnabled;
+        _settings.SharedFolderPath = clone.SharedFolderPath;
         _settings.Sanitized();
         if (_webReady)
         {
@@ -3909,6 +3934,10 @@ public partial class MainWindow : Window
         // Settings OK is a user-confirmed moment: write now, not later.
         WriteSettingsNow();
         RefreshProfileIndicator();
+        // Shared folder live apply: every live view adds/removes the
+        // bridge script to match the new toggle (handler checks are
+        // per-message, so an off takes effect immediately).
+        RefreshSharedFolderBridge();
         // S11 #96/#99 live apply (see the adoption above).
         _hotkeyManager?.Apply(_settings);
         ProtocolRegistration.Sync(_settings, _log);

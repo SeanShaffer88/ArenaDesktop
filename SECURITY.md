@@ -32,23 +32,27 @@ is designed against are:
 
 ## No script injection
 
-**Policy: ArenaDesktop never injects script into the Arena page, and
-never executes code that arrived as web content.**
+**Policy: ArenaDesktop does not inject script into the Arena page,
+and never executes code that arrived as web content — with one
+documented exception: the opt-in shared-folder bridge described in
+its own section below. Everything in this section describes the app
+with that exception switched off, which is the default.**
 
 How it is enforced:
 
-- The shell contains no call to
+- Apart from the shared-folder bridge's one constant script (below),
+  the shell contains no call to
   `AddScriptToExecuteOnDocumentCreatedAsync` anywhere, and no
   `ExecuteScriptAsync` call that runs page- or user-supplied text.
   The single `ExecuteScriptAsync` call in the main window runs the
   constant `"1"` as a liveness ping for the renderer.
-- No WebView2 host objects are exposed to page content in the main
-  window (`AreHostObjectsAllowed` is never enabled and no
-  `AddHostObjectToScript` call exists), and the main window subscribes
-  to no `WebMessageReceived` handler: page content has no channel
-  into the shell other than the WebView2 events the shell explicitly
-  handles (navigation, new-window, permission, download, certificate
-  error, context menu).
+- No WebView2 host objects are exposed to page content
+  (`AreHostObjectsAllowed` is never enabled and no
+  `AddHostObjectToScript` call exists). Page content's only channel
+  into the shell is the WebView2 events the shell explicitly handles
+  (navigation, new-window, permission, download, certificate error,
+  context menu) — plus, when the user has switched it on, the
+  shared-folder bridge's message handler below.
 - The one component that renders streamed content,
   `ArenaRenderView`, displays only a document the app itself
   generates locally (`NavigateToString`): all streamed text is
@@ -61,6 +65,51 @@ How it is enforced:
   streamed code; what "Run" means is the host window's decision.
 - The microphone test window follows the same pattern: a locally
   generated page, a defensive message handler, nothing remote.
+
+## The shared-folder bridge — the one exception
+
+Settings → Privacy & security offers **Share a local folder with
+Arena (read-only)**, off by default. It exists so the user can let
+an Arena chat work with files on their own PC. Turning it on is a
+deliberate, documented exception to the no-bridge rule above — and
+it is scoped so the exception stays small:
+
+- **Off by default, and off means absent.** While the switch is off
+  (or no folder is picked), no script is registered and the message
+  handler answers nothing.
+- **One folder, chosen by the user.** The bridge can only reach
+  inside the single folder picked in Settings. There is no
+  full-filesystem mode.
+- **Read-only.** The page API offers exactly two operations —
+  `list` and `read` (`window.ArenaDesktopFiles`). Nothing can be
+  written, moved or deleted through it.
+- **Origin-locked in both layers.** The injected script (a constant
+  in `SharedFolderBridge` in Core) defines the API only when
+  `location.origin` is exactly `https://arena.ai`. The native
+  handler (`SharedFolderBridgeHost` in the shell) independently
+  refuses every message whose WebView2-reported source is not
+  exactly that origin — sign-in hosts, subdomains and look-alike
+  hosts never reach the folder. Only the main window's Arena tab
+  views are wired; secondary windows never are.
+- **Path safety in Core** (`SharedFolderService`, fully
+  unit-tested): every requested path is canonicalized and must stay
+  inside the shared root — traversal (`..`), absolute paths and
+  symlink/reparse escapes are refused. Reads are capped at
+  256 KB and listings at 1,000 entries; files that look binary are
+  refused rather than sent.
+- **Every call is audit-logged** — served and refused alike — with
+  the operation, the path relative to the shared folder, and the
+  byte count. The shared folder's own absolute path is never
+  written to the log.
+
+What this changes, stated plainly: while sharing is on, any script
+running on arena.ai — Arena's own code included — can list the
+shared folder and read its text files, up to the caps above. That
+is the capability the user is opting into; the Settings switch
+carries the same warning. Arena offers no sanctioned local-files
+protocol, so this bridge is a local mechanism layered on the page:
+whether Arena's agent actually calls it depends on Arena's page
+behaviour (see KNOWN_LIMITATIONS.md).
 
 ## WebView2 security settings
 
@@ -76,7 +125,7 @@ the same restrictions. The values that matter:
 | `IsZoomControlEnabled` | `true` | Page zoom is a user accessibility feature; it grants the page nothing. |
 | `AreBrowserAcceleratorKeysEnabled` | `true` | Standard browser keys (find, print, zoom) work; app shortcuts are handled by the shell first. |
 | `IsScriptEnabled` | left at the WebView2 default (enabled) | Arena's own pages cannot run without script. The protection is not disabling Arena's script — it is that the shell adds none of its own and exposes no host bridge (see above). |
-| `IsWebMessageEnabled` | default, but unused in the main window | No handler is subscribed and no host object is registered, so page messages have no effect. The render view and microphone test, which do subscribe, treat every message as untrusted input. |
+| `IsWebMessageEnabled` | default | With folder sharing off (the default), page messages have no effect in the main window. With it on, the one subscribed handler is the shared-folder bridge's, and it answers only messages from exactly `https://arena.ai` (see below). The render view and microphone test, which also subscribe, treat every message as untrusted input. |
 | `IsPasswordAutosaveEnabled` / `IsGeneralAutofillEnabled` | the user's Settings choices (Privacy & security) | Autofill is the user's decision, applied per profile. |
 
 Navigation is policy-checked, not assumed (`UrlPolicy` in

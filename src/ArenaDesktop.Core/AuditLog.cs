@@ -24,6 +24,9 @@ public static class AuditLog
     public const string SettingsExported = "SettingsExported";
     public const string PermissionDenied = "PermissionDenied";
     public const string ProfileBackupNote = "ProfileBackup";
+    public const string SharedFolderListed = "SharedFolderListed";
+    public const string SharedFolderRead = "SharedFolderRead";
+    public const string SharedFolderDenied = "SharedFolderDenied";
 
     private const long MaxBytes = 1_000_000;
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

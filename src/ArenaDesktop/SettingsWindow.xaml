@@ -654,6 +654,24 @@
                         <TextBlock Style="{StaticResource Note}"
                                    Text="These are the web engine's features, shared by every window in the profile. They apply to the profile ArenaDesktop is currently running and take effect as soon as you choose OK."/>
 
+                        <TextBlock Text="Shared folder (let Arena read files you choose):" Style="{StaticResource SubHeader}"/>
+                        <CheckBox x:Name="SharedFolderCheck" Content="Share a local folder with Arena (read-only)"
+                                  ToolTip="Off by default. While this is on, ArenaDesktop adds a small bridge to Arena pages so the page can list and read text files in the one folder you pick below. Nothing outside that folder can be reached, and files can never be changed through it"/>
+                        <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"
+                                   Text="Warning: while sharing is on, any script running on arena.ai can read the files in this folder — Arena's own scripts included. Only share a folder whose contents you are happy for Arena to see. Every list and read is written to the audit log below."/>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button x:Name="ClearSharedFolderButton" DockPanel.Dock="Right" Content="Clear" Width="56" Margin="8,0,0,0"
+                                    Click="OnClearSharedFolder"
+                                    ToolTip="Stop sharing any folder (the folder itself is untouched)"/>
+                            <Button x:Name="BrowseSharedFolderButton" DockPanel.Dock="Right" Content="Browse…" Width="76" Margin="8,0,0,0"
+                                    Click="OnBrowseSharedFolder"
+                                    ToolTip="Pick the one folder Arena may read while sharing is on"/>
+                            <TextBox x:Name="SharedFolderText" IsReadOnly="True"
+                                     ToolTip="The shared folder. Empty = nothing is shared, even with the switch on"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="Turning sharing on applies to Arena pages loaded afterwards — reload the page (F5) if it was already open. Turning it off stops answers at once. To use it, paste the “Use my shared folder” prompt from Battle Lab into a chat; whether Arena's agent acts on it is Arena's side of the fence."/>
+
                         <TextBlock Text="What the web view can do — and how to revoke it:" Style="{StaticResource SubHeader}"/>
                         <TextBlock x:Name="PermissionsTransparencyText" Style="{StaticResource Note}"
                                    AutomationProperties.Name="Web view permissions transparency"/>

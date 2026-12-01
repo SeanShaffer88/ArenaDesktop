@@ -31,4 +31,10 @@ internal sealed class TabView
 
     /// <summary>True while tray suspend holds this view (it was offered and WebView2 accepted).</summary>
     public bool Suspended { get; set; }
+
+    /// <summary>Shared-folder bridge: the WebMessageReceived handler is subscribed (once per view, by SharedFolderBridgeHost).</summary>
+    public bool BridgeWired { get; set; }
+
+    /// <summary>Shared-folder bridge: the id of the injected document script currently registered on this view, or null when none is.</summary>
+    public string? BridgeScriptId { get; set; }
 }

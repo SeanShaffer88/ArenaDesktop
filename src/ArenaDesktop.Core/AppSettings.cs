@@ -377,6 +377,16 @@ public sealed class AppSettings
     /// <summary>The developer project folder (completeness slice C): the Git panel's and terminal's home. Null = not chosen.</summary>
     public string? ProjectFolder { get; set; }
 
+    // Shared folder (2026-12-01): the scoped bridge exception — see
+    // DECISIONS.md and SECURITY.md. Two plain fields, so the settings
+    // schema stays at version 1 (missing fields load as the defaults:
+    // off, no folder — exactly the pre-bridge behaviour).
+    /// <summary>Share one local folder with the Arena page, read-only, through the scoped bridge. Off by default; only meaningful with <see cref="SharedFolderPath"/> set.</summary>
+    public bool SharedFolderEnabled { get; set; }
+
+    /// <summary>The one folder the bridge exposes. Null = none picked. Sanitized like <see cref="ProjectFolder"/> (trimmed, blank = null); existence is checked per call by the service, not here.</summary>
+    public string? SharedFolderPath { get; set; }
+
     /// <summary>Open browser tabs per profile (completeness slice D1), restored on the next launch.</summary>
     public Dictionary<string, TabSet> OpenTabsByProfile { get; set; } = new();
 
@@ -428,6 +438,8 @@ public sealed class AppSettings
         ChatProviders = ChatProviderCatalog.Sanitize(ChatProviders);
         if (string.IsNullOrWhiteSpace(ProjectFolder)) ProjectFolder = null;
         else ProjectFolder = ProjectFolder.Trim();
+        if (string.IsNullOrWhiteSpace(SharedFolderPath)) SharedFolderPath = null;
+        else SharedFolderPath = SharedFolderPath.Trim();
         OpenTabsByProfile ??= new Dictionary<string, TabSet>();
         foreach (var key in OpenTabsByProfile.Keys.ToList())
             OpenTabsByProfile[key] = TabSet.Sanitize(OpenTabsByProfile[key]);
