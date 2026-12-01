@@ -280,34 +280,19 @@ public class ReleaseWorkflowTests
     }
 
     [Fact]
-    public void OnlyCiBuildsArm64_AndNoWorkflowShipsIt()
+    public void WorkflowsBuildOnlyX64()
     {
-        // v0.7.0 dropped ARM64 *shipping* (DECISIONS.md, 2026-11-11); v0.14.0
-        // builds it in CI so that publish — and its native assets, WebView2's
-        // arm64 loader included — cannot rot between releases. The contract
-        // this guard keeps is "built, never shipped": the release and signing
-        // workflows may not mention it at all, and CI's arm64 job may not
-        // produce a release asset or an installer.
+        // The supported build matrix is x64 only. Older ARM64 installs remain
+        // safe because the updater still refuses mismatched installer names.
         var root = RepoRoot();
         var workflows = Path.Combine(root, ".github", "workflows");
         foreach (var file in Directory.GetFiles(workflows, "*.yml"))
         {
             var text = File.ReadAllText(file);
-            var name = Path.GetFileName(file);
-            if (name == "ci.yml")
-            {
-                Assert.Contains("-r win-arm64", text);
-            }
-            else
-            {
-                Assert.DoesNotContain("win-arm64", text);
-                Assert.DoesNotContain("build-arm64", text);
-            }
-            // No workflow ships one, in either case.
+            Assert.DoesNotContain("win-arm64", text);
+            Assert.DoesNotContain("build-arm64", text);
             Assert.DoesNotContain("windows-arm64.zip", text);
             Assert.DoesNotContain("Setup-v$version-arm64", text);
-            // Comments may explain the history, so nothing asserts on the bare
-            // word "arm64".
         }
     }
 
@@ -344,27 +329,55 @@ public class ReleaseWorkflowTests
     }
 
     [Fact]
-    public void ReleaseWorkflow_RefusesToOverwriteAPublishedRelease()
+    public void ReleaseWorkflow_CreatesDraftAndRefusesToOverwriteExistingRelease()
     {
         var yml = Workflow();
         Assert.Contains("gh release view", yml);
         Assert.Contains("already exists", yml);
-        // And it does not silently clobber with --clobber on create.
+        // A maintainer publishes after review; the workflow itself cannot
+        // make the release public.
         var publishIndex = yml.IndexOf("gh release create", StringComparison.Ordinal);
         var publishLine = yml[publishIndex..].Split('\n')[0];
+        Assert.Contains("--draft", publishLine);
         Assert.DoesNotContain("--clobber", publishLine);
+        Assert.Contains("publish the draft after review", yml);
     }
 
     [Fact]
-    public void ReleaseWorkflow_ReDownloadsAndReVerifiesWhatItPublished()
+    public void ReleaseWorkflow_ReDownloadsAndReVerifiesTheDraft()
     {
-        // RELEASE_CHECKLIST: assets are re-downloaded and hash-verified
-        // before a release is called shipped. That step is on the critical
-        // path here, not just in the document.
+        // Draft assets are re-downloaded and hash-verified before the
+        // maintainer is asked to publish them.
         var yml = Workflow();
         Assert.Contains("gh release download", yml);
         Assert.Contains("Get-FileHash", yml);
         Assert.Contains("Re-downloading", yml);
+        Assert.Contains("draft assets", yml);
+    }
+
+    [Fact]
+    public void WorkflowActions_ArePinnedToFullCommitShas()
+    {
+        var workflows = Path.Combine(RepoRoot(), ".github", "workflows");
+        foreach (var file in Directory.GetFiles(workflows, "*.yml"))
+        foreach (var line in File.ReadAllLines(file).Where(line => line.TrimStart().StartsWith("uses:", StringComparison.Ordinal)))
+            Assert.Matches(@"^\s*uses:\s+\S+@[0-9a-f]{40}(?:\s+#.*)?$", line);
+    }
+
+    [Fact]
+    public void DependabotAndCodeQlCoverProjectAndWorkflowDependencies()
+    {
+        var root = RepoRoot();
+        var dependabot = File.ReadAllText(Path.Combine(root, ".github", "dependabot.yml"));
+        Assert.Contains("package-ecosystem: nuget", dependabot);
+        Assert.Contains("package-ecosystem: github-actions", dependabot);
+        Assert.Contains("interval: weekly", dependabot);
+
+        var codeql = File.ReadAllText(Path.Combine(root, ".github", "workflows", "codeql.yml"));
+        Assert.Contains("languages: csharp", codeql);
+        Assert.Contains("security-events: write", codeql);
+        Assert.Contains("# v4", codeql);
+        Assert.DoesNotContain("# v3", codeql);
     }
 
     [Fact]

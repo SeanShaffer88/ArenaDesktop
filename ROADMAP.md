@@ -1,10 +1,12 @@
 # Roadmap
 
-Where ArenaDesktop is going, in public. This roadmap covers the
-completeness program (plan: `docs/COMPLETENESS_PLAN.md`). Items are
-listed with their honest status — "in development" means code exists
-on a development branch and is passing the project's full gate; it
-does not mean released. Released state is always the
+Where ArenaDesktop is going, in public. The A–F completeness program
+in `docs/COMPLETENESS_PLAN.md` shipped in v0.21.1; the sections below
+describe shipped features and their deliberate limits, not work still
+in development. Feature scope is present; maturity checks remain:
+real-Windows field testing, accessibility review, a performance
+baseline, and code signing. See `KNOWN_LIMITATIONS.md` for the exact
+status. Released state is always the
 [latest release](https://github.com/SeanShaffer88/ArenaDesktop/releases)
 and `CHANGELOG.md`.
 
@@ -27,68 +29,46 @@ not an oversight.
 - Bug reports use the bug template; security issues follow
   `SECURITY.md` (private reporting, never a public issue).
 
-## A. Portable sign-in — in development
+## Delivered completeness program — v0.21.1
 
-Portable mode now carries the WebView2 sign-in profiles in the
-`data` folder beside the exe, so the whole app is one carryable
-folder. Honest limit: WebView2 cookies are protected by Windows for
-the user and PC that created them, so a copy taken to another PC or
-user still asks for sign-in there. Cross-machine continuity is
-covered by E's encrypted backup (settings + profile preferences),
-not by moving cookies.
+### A. Portable sign-in
 
-## B. Your own models (BYOK + local) — in development
+Portable installs keep WebView2 profiles beside the app, so the
+session moves with the folder on the same Windows user and PC.
+WebView2 cookies are DPAPI-bound; moving to another PC or Windows
+user requires signing in again.
 
-- **Bring your own key** for OpenAI, Anthropic and Google, each
-  called with its real API shape; keys are stored protected by
-  Windows (DPAPI) in their own file, never in settings or exports.
-- **Local models** via Ollama and LM Studio (localhost,
-  OpenAI-compatible), no key required.
-- **Scratch comparison**: one prompt fanned out to your BYOK/local
-  targets side by side, exportable as Markdown. Arena models are
-  not comparison targets — Arena has no API, and ArenaDesktop never
-  reads the Arena page; Arena-side comparison stays in Battle Lab.
+### B. BYOK and local models
 
-## C. Developer integration — in development, with two decided limits
+OpenAI, Anthropic, Google, Ollama, LM Studio, and OpenAI-compatible
+providers can be compared in the scratch window. API keys are
+protected by Windows and kept out of settings and exports. Arena
+models are not API targets; Arena-side comparisons stay in Battle Lab.
 
-- Native **Git panel** (status, diff, stage, commit, push, pull,
-  branch/repo switching) and a **terminal**, both over a
-  user-chosen project folder and the user's own git credentials.
-- **Task notifications** for long-running local work (terminal, Git,
-  downloads, comparisons) via the notification centre (D).
-- **Decided: no file-system bridge into Arena's web agent.** That
-  would require injecting a bridge into the arena.ai page, which the
-  project's no-script-injection policy forbids. The agent keeps
-  Arena's remote sandbox; the desktop adds its value natively.
-- **Decided: connector OAuth stays in the web view**, where Arena's
-  own flow runs; the app does not handle Arena account tokens.
+### C. Native developer tools
 
-## D. Productivity & UX — in development
+The Git panel, terminal, and local-task notifications use a
+user-selected project folder and the user's own Git credentials.
+There is no file-system bridge into Arena's web agent, and Arena
+connector OAuth stays inside Arena's web view.
 
-- **Tabs** — concurrent live pages: each tab has its own live
-  WebView2 view on the shared sign-in, so a Battle, an Agent task
-  and the Leaderboard stay running at once. At most six tabs hold a
-  live view; older background views are released and reload when
-  next opened.
-- **Library search & export** across the app's own stores (Battle
-  Lab, prompt pad, downloads) as JSON/Markdown. Arena conversations
-  live on Arena's servers and are not the app's to export.
-- **Notification centre**: durable, per-category, read/unread.
-- **Accessibility & language**: README details the accessibility
-  support; string externalization has begun (`ShellStrings`) —
-  English is the only shipped language today, stated plainly.
-- **Script commands**: user-defined palette commands run in the
-  terminal — the local automation/plugin surface. No third-party
-  code is loaded into the app.
+### D. Productivity and UX
 
-## E. Privacy & trust — in development
+- **Tabs:** concurrent WebView2 pages, capped at six live views; older
+  background views reload when reopened.
+- **Library:** search and JSON/Markdown export cover only
+  ArenaDesktop's own stores, never Arena conversations.
+- **Notifications:** durable, categorized, read/unread status.
+- **Accessibility and language:** accessible shell groundwork and
+  English strings; full-shell localization is not shipped.
+- **Automation:** user-defined script commands run locally; no
+  third-party code is loaded into the app.
 
-- **Encrypted profile backup/restore** (passphrase, PBKDF2 +
-  AES-GCM) with a change preview; sign-ins are never in the file.
-- **Audit log**: profile switches, downloads, data clearing,
-  backups, permission denials — viewable in Settings → Privacy.
-- **Permissions transparency**: the exact WebView2 exposure table
-  in `SECURITY.md` and Settings, with revoke paths.
+### E. Privacy and trust
+
+Encrypted profile backups include settings and profile metadata, not
+sign-in cookies. The app has a local audit log and a WebView2
+permissions table with revoke paths.
 
 ## Not planned
 

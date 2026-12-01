@@ -170,12 +170,11 @@ public class DataExportTests
     }
 
     [Fact]
-    public void TheArm64BuildIsPartOfCI()
+    public void CiBuildsOnlyWinX64()
     {
         var ci = Source(".github/workflows/ci.yml");
-        Assert.Contains("win-arm64", ci);
-        Assert.Contains("-r win-arm64 --self-contained true", ci);
-        Assert.Contains("WebView2Loader.dll", ci);
+        Assert.Contains("-r win-x64 --self-contained true", ci);
+        Assert.DoesNotContain("win-arm64", ci);
     }
 
     [Fact]

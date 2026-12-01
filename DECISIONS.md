@@ -1,3 +1,15 @@
+## 2026-12-01 — Releases stop at draft until a maintainer approves publication
+
+- **What changed.** The tag workflow now builds, uploads, and verifies a draft release. A maintainer must review its notes and assets, then publish it in GitHub before the in-app updater can see it.
+- **Why.** Creating a tag should prepare a release, not publish it without the maintainer's explicit approval.
+- **Verification.** CI still builds and tests the x64 app; no ARM64 build is part of the supported matrix.
+
+## 2026-12-01 — ARM64 CI build removed
+
+- **What changed.** Removed the accidentally reintroduced ARM64 publish job and its tests; the supported CI matrix is Windows x64 only.
+- **Why.** The project dropped ARM64 support in v0.7.0; the later CI-only publish job no longer matched that decision.
+- **Compatibility.** The updater still refuses to offer x64 installers to older ARM64 installs.
+
 ## 2026-11-23 — Multi-view tabs: one environment, a view per tab, a hard cap
 
 - **Every tab view shares the profile's single `CoreWebView2Environment`.** One environment per tab would mean one user-data folder — and one sign-in — per tab, which defeats profiles. All views (and the hidden retry view) are created from the one environment over the profile folder, so sign-in is shared across tabs exactly as it already was across windows.
