@@ -315,6 +315,8 @@ public partial class SettingsWindow : Window
         // forget: they fill their rows when WebView2 answers).
         PasswordAutosaveCheck.IsChecked = _working.PasswordAutosaveEnabled;
         GeneralAutofillCheck.IsChecked = _working.GeneralAutofillEnabled;
+        SharedFolderCheck.IsChecked = _working.SharedFolderEnabled;
+        SharedFolderText.Text = _working.SharedFolderPath ?? "";
         Guard("the clear-data note", UpdateClearPlanNote);
         Guard("the app-lock row", RefreshLockUi);
         Guard("the privacy report", RefreshPrivacyReport);
@@ -500,6 +502,12 @@ public partial class SettingsWindow : Window
         // (AppLock.IsLockActive enforces the same rule everywhere).
         _working.PasswordAutosaveEnabled = PasswordAutosaveCheck.IsChecked == true;
         _working.GeneralAutofillEnabled = GeneralAutofillCheck.IsChecked == true;
+        // Shared folder (2026-12-01): the toggle + the picked folder
+        // text (blank = nothing shared, even with the switch on).
+        _working.SharedFolderEnabled = SharedFolderCheck.IsChecked == true;
+        _working.SharedFolderPath = string.IsNullOrWhiteSpace(SharedFolderText.Text)
+            ? null
+            : SharedFolderText.Text.Trim();
         _working.AppLockEnabled = AppLockEnabledCheck.IsChecked == true && AppLock.HasValidRecord(_working);
         _working.AppLockOnTrayHide = AppLockTrayHideCheck.IsChecked == true;
         _working.AppLockIdleMinutes = (AppLockIdleCombo.SelectedItem as IdleLockOption)?.Minutes
@@ -654,6 +662,28 @@ public partial class SettingsWindow : Window
         ProfileDownloadsFolderText.Text = "";
         ClearProfileFolderButton.IsEnabled = false;
     }
+
+    // ── Shared folder (2026-12-01): pick / clear the one folder the
+    // bridge may expose. The text box is read-only; the value is
+    // harvested with the other Privacy controls on OK. ──
+    private void OnBrowseSharedFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose the folder Arena may read (read-only)",
+            InitialDirectory = Directory.Exists(SharedFolderText.Text)
+                ? SharedFolderText.Text
+                : AppPaths.DownloadsHint,
+        };
+        var invoker = FocusReturn.Capture();
+        var chosen = dialog.ShowDialog(this) == true;
+        FocusReturn.Restore(invoker);
+        if (chosen)
+            SharedFolderText.Text = dialog.FolderName;
+    }
+
+    private void OnClearSharedFolder(object sender, RoutedEventArgs e) =>
+        SharedFolderText.Text = "";
 
     // ── S5 #47: start-page write-through, like the other per-profile controls ──
     private bool _syncingStartPage;

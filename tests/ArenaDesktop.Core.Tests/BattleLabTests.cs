@@ -431,8 +431,9 @@ public class BattleLabTests
         var path = TempFile();
         Assert.False(File.Exists(path));
         var first = BattleLabLibrary.Open(path);
-        Assert.Equal(4, first.Prompts.Count);
+        Assert.Equal(5, first.Prompts.Count);
         Assert.Contains(first.Prompts, p => p.Id == "code-review-gauntlet");
+        Assert.Contains(first.Prompts, p => p.Id == SharedFolderPrompt.TemplateId);
         var math = first.Prompts.Single(p => p.Id == "math-word-problem-set");
         Assert.Equal(new[] { "topic", "difficulty" }, PromptBlanks.Extract(math.Body));
         Assert.True(File.Exists(path));
