@@ -444,18 +444,35 @@ public partial class DownloadsWindow : Window
             FocusReturn.Restore(invoker);
             return;
         }
-        try
+        // The deletion policy (which entries a delete outcome clears) is
+        // Core's DownloadFileDeletion; this window owns only the OS
+        // delete and the reporting.
+        var present = File.Exists(row.Record.FullPath)
+            ? new[] { row.Record }
+            : Array.Empty<DownloadRecord>();
+        var outcome = DownloadFileDeletion.DeleteFiles([row.Record], present, record =>
         {
-            if (File.Exists(row.Record.FullPath))
-                File.Delete(row.Record.FullPath);
-            DownloadHistoryStore.Remove(AppPaths.DownloadsHistoryPath, row.Record, _historyCap);
-            _log.Info($"Downloaded file deleted from Downloads window: {row.Record.FileName}");
-            NoteText.Text = $"Deleted \"{row.Record.FileName}\".";
+            try { File.Delete(record.FullPath); return null; }
+            catch (Exception ex) { return ex.Message; }
+        });
+        if (outcome.Failed is [{ } failure])
+        {
+            _log.Warn($"Downloads window delete-file failed: {failure.Error}");
+            NoteText.Text = $"Couldn't delete \"{row.Record.FileName}\" ({failure.Error}).";
         }
-        catch (Exception ex)
+        else
         {
-            _log.Warn($"Downloads window delete-file failed: {ex.Message}");
-            NoteText.Text = $"Couldn't delete \"{row.Record.FileName}\" ({ex.Message}).";
+            try
+            {
+                DownloadHistoryStore.Remove(AppPaths.DownloadsHistoryPath, row.Record, _historyCap);
+                _log.Info($"Downloaded file deleted from Downloads window: {row.Record.FileName}");
+                NoteText.Text = $"Deleted \"{row.Record.FileName}\".";
+            }
+            catch (Exception ex)
+            {
+                _log.Warn($"Downloads window delete-file failed: {ex.Message}");
+                NoteText.Text = $"Couldn't delete \"{row.Record.FileName}\" ({ex.Message}).";
+            }
         }
         Refresh();
     }
@@ -502,31 +519,24 @@ public partial class DownloadsWindow : Window
             return;
         }
 
-        // Track failures by RECORD IDENTITY, not by file name: two
-        // downloads of the same name into different folders are two
-        // ordinary rows, and matching on the name would drop the entry of
-        // a file that was never deleted.
-        var failedKeys = new HashSet<(string, DateTimeOffset)>();
-        var failedNames = new List<string>();
-        foreach (var row in present)
-        {
-            try
+        // The failure bookkeeping — track failures by RECORD IDENTITY,
+        // not by file name, and only drop the entries whose file is
+        // actually gone — is Core's DownloadFileDeletion policy; this
+        // window owns only the OS delete and the reporting.
+        var outcome = DownloadFileDeletion.DeleteFiles(
+            rows.Select(r => r.Record).ToList(),
+            present.Select(r => r.Record).ToList(),
+            record =>
             {
-                File.Delete(row.Record.FullPath);
-            }
-            catch (Exception ex)
-            {
-                failedKeys.Add((row.Record.FullPath, row.Record.CompletedUtc));
-                failedNames.Add(row.Record.FileName);
-                _log.Warn($"Downloads window bulk delete failed for {row.Record.FileName}: {ex.Message}");
-            }
-        }
-        // Only drop the entries whose file is actually gone; a failed
-        // delete keeps its row so the user can retry it.
-        var cleared = rows
-            .Where(r => !failedKeys.Contains((r.Record.FullPath, r.Record.CompletedUtc)))
-            .ToList();
-        var removed = DownloadHistoryStore.RemoveMany(AppPaths.DownloadsHistoryPath, cleared.Select(r => r.Record), _historyCap);
+                try { File.Delete(record.FullPath); return null; }
+                catch (Exception ex)
+                {
+                    _log.Warn($"Downloads window bulk delete failed for {record.FileName}: {ex.Message}");
+                    return ex.Message;
+                }
+            });
+        var failedNames = outcome.Failed.Select(f => f.Record.FileName).ToList();
+        var removed = DownloadHistoryStore.RemoveMany(AppPaths.DownloadsHistoryPath, outcome.Cleared, _historyCap);
         _log.Info($"Downloads window: bulk delete removed {removed} entries ({failedNames.Count} failed)");
 
         NoteText.Text = failedNames.Count == 0

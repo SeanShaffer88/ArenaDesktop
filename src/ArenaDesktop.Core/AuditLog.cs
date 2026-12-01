@@ -68,7 +68,7 @@ public static class AuditLog
             entries.Reverse();
             return entries.Take(max).ToList();
         }
-        catch { return []; }
+        catch { return []; /* an unreadable audit file reads as an empty log, never an error */ }
     }
 
     private static string Sanitize(string detail) =>

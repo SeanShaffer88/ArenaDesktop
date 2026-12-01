@@ -49,7 +49,7 @@ public sealed class NotificationStore
             if (File.Exists(path))
                 store.Entries = JsonSerializer.Deserialize<List<NotificationEntry>>(File.ReadAllText(path), Options) ?? [];
         }
-        catch { store.Entries = []; }
+        catch { store.Entries = []; /* a corrupt store starts empty — a convenience record, not user data */ }
         store.Entries = store.Entries.OrderByDescending(e => e.CreatedUtc).Take(MaxEntries).ToList();
         return store;
     }

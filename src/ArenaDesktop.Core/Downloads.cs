@@ -135,6 +135,66 @@ public static class DownloadHistoryStore
     public static void Clear(string path) => Save(path, new List<DownloadRecord>());
 }
 
+/// <summary>One file deletion that did not happen: the record and the failure's message.</summary>
+public sealed record DownloadDeletionFailure(DownloadRecord Record, string Error);
+
+/// <summary>
+/// The outcome of deleting downloaded files: the selected records whose
+/// history entries may be dropped (<see cref="Cleared"/>) and the ones
+/// whose files could not be deleted (<see cref="Failed"/>), which keep
+/// their entries so the user can retry.
+/// </summary>
+public sealed record DownloadDeletionOutcome(
+    IReadOnlyList<DownloadRecord> Cleared,
+    IReadOnlyList<DownloadDeletionFailure> Failed);
+
+/// <summary>
+/// The deletion policy behind the Downloads window's Delete actions
+/// (moved from the window into Core by the 2026-12-01 architecture
+/// audit, so the identity rule is tested headlessly): the OS delete
+/// itself is the caller's <c>tryDelete</c> delegate — it returns null on
+/// success or the failure's message — and this class owns which history
+/// entries a batch outcome clears.
+///
+/// Failures are tracked by RECORD IDENTITY (full path + completion
+/// time), never by file name: two downloads of the same name into
+/// different folders are two ordinary records, and matching on the name
+/// would drop the entry of a file that was never deleted. A selected
+/// record whose file is already missing is not in <c>present</c>, is
+/// never attempted, and is cleared — its entry describes a file that is
+/// already gone.
+/// </summary>
+public static class DownloadFileDeletion
+{
+    /// <summary>The identity a record is tracked by for deletion bookkeeping.</summary>
+    public static (string FullPath, DateTimeOffset CompletedUtc) KeyOf(DownloadRecord record) =>
+        (record.FullPath, record.CompletedUtc);
+
+    /// <summary>
+    /// Attempt to delete every record in <paramref name="present"/> and
+    /// work out which of <paramref name="selected"/> may be cleared:
+    /// everything selected except the records whose delete failed.
+    /// </summary>
+    public static DownloadDeletionOutcome DeleteFiles(
+        IReadOnlyList<DownloadRecord> selected,
+        IReadOnlyList<DownloadRecord> present,
+        Func<DownloadRecord, string?> tryDelete)
+    {
+        var failed = new List<DownloadDeletionFailure>();
+        var failedKeys = new HashSet<(string, DateTimeOffset)>();
+        foreach (var record in present)
+        {
+            if (tryDelete(record) is { } error)
+            {
+                failed.Add(new DownloadDeletionFailure(record, error));
+                failedKeys.Add(KeyOf(record));
+            }
+        }
+        var cleared = selected.Where(r => !failedKeys.Contains(KeyOf(r))).ToList();
+        return new DownloadDeletionOutcome(cleared, failed);
+    }
+}
+
 /// <summary>State filter for the Downloads window history list (S2 #16).</summary>
 public enum DownloadStateFilter
 {

@@ -3157,41 +3157,13 @@ public partial class MainWindow : Window
     /// </summary>
     private void FlashTaskbarButton()
     {
-        try
-        {
-            if (!IsVisible)
-                return;
-            var info = new FlashWindowInfo
-            {
-                Size = (uint)System.Runtime.InteropServices.Marshal.SizeOf<FlashWindowInfo>(),
-                Hwnd = new WindowInteropHelper(this).Handle,
-                Flags = FlashwTray,
-                Count = 3,
-                Timeout = 0,
-            };
-            FlashWindowEx(ref info);
-        }
-        catch (Exception ex)
-        {
-            _log.Warn($"Taskbar flash failed: {ex.Message}");
-        }
+        // The FlashWindowEx interop itself lives in the TaskbarProgress
+        // adapter (2026-12-01 architecture audit: raw platform interop
+        // stays in the adapter files, not in windows).
+        if (!IsVisible)
+            return;
+        TaskbarProgress.FlashTrayButton(new WindowInteropHelper(this).Handle, _log);
     }
-
-    private const uint FlashwTray = 0x0002; // FLASHW_TRAY: flash the taskbar button only
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct FlashWindowInfo
-    {
-        public uint Size;
-        public IntPtr Hwnd;
-        public uint Flags;
-        public uint Count;
-        public uint Timeout;
-    }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool FlashWindowEx(ref FlashWindowInfo info);
 
     /// <summary>OS window title (v0.5.0, S1 #12): composed in Core so the
     /// profile-name rule (only when more than one profile exists) is tested.</summary>
