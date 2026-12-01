@@ -85,6 +85,11 @@ jobs:
   # ── Build x64, then publish one release with all three assets ──
   release:
     needs: verify
+    # Approval gate: the `release` environment requires a maintainer's
+    # approval in GitHub before this job starts, so pushing a tag alone
+    # cannot build or publish anything. The job then only creates a
+    # DRAFT release; a maintainer publishes it after review (below).
+    environment: release
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.verify.outputs.version }}
