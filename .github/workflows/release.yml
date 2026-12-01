@@ -1,7 +1,9 @@
 name: Release
 
-# Cut a release by pushing a version tag. Everything the in-app updater
-# needs is produced here, on Windows runners, from the tagged commit:
+# Prepare a draft release by pushing a version tag. A maintainer reviews
+# and publishes the draft after the assets and notes are ready. Everything
+# the in-app updater needs is produced here, on Windows runners, from the
+# tagged commit:
 #
 #   ArenaDesktop-v<version>-windows-x64.zip      portable, x64
 #   ArenaDesktop-Setup-v<version>-x64.exe        NSIS installer, x64
@@ -23,7 +25,7 @@ name: Release
 # maintainer's PC (see RELEASE_CHECKLIST.md). Anything an agent or a
 # second maintainer could not reproduce on a Windows box was, in
 # practice, unshippable. The steps below are the checklist's automated
-# half, written out so a release is one tag.
+# half, written out so a tag prepares a draft release for maintainer review.
 #
 # The tag is the source of truth for the version. The build FAILS if the
 # tag and <Version> in ArenaDesktop.csproj disagree, because the shipped
@@ -45,7 +47,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Read and check the version
         id: version
@@ -87,10 +89,10 @@ jobs:
     env:
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '10.0.x'
 
@@ -117,7 +119,7 @@ jobs:
       # the build uses that path directly instead of trusting PATH at all.
       - name: Install NSIS
         id: nsis
-        uses: negrutiu/nsis-install@v2
+        uses: negrutiu/nsis-install@f3339c88dba6fd08910d5275a943f8f746d94876 # v2
         with:
           arch: x86
 
@@ -323,24 +325,25 @@ jobs:
             "out/ArenaDesktop-Setup-v$version-x64.exe",
             "out/SHA256SUMS.txt"
           )
-          # Refuse to overwrite an already-published release. `gh release
-          # view` exits 1 when the release is absent, which is the normal
+          # Refuse to overwrite an existing release draft or published
+          # release. `gh release view` exits 1 when the release is absent,
+          # which is the normal
           # first-run case — so the check is "it exists", not "it has
           # assets". Re-running the workflow for an existing tag is
           # therefore a hard stop rather than a silent clobber.
           gh release view $tag --json tagName *> $null
           if ($LASTEXITCODE -eq 0) {
-            throw "Release $tag already exists. Delete it (or bump the version) before re-running; this workflow does not overwrite published releases."
+            throw "Release $tag already exists. Delete the draft (or bump the version) before re-running; this workflow does not overwrite releases."
           }
           # No --notes-file flag subtlety: the file is passed explicitly so
           # a re-run can never publish without notes.
-          gh release create $tag --title "ArenaDesktop $tag" --notes-file release-notes.md --verify-tag @assets
+          gh release create $tag --draft --title "ArenaDesktop $tag" --notes-file release-notes.md --verify-tag @assets
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
 
-      # The checklist's "release assets are re-downloaded and hash-verified
-      # before a release is called shipped" — run against the published
-      # release, not the local folder.
-      - name: Re-download the published assets and verify them
+      # Keep the release unpublished until a maintainer reviews it. The
+      # authenticated workflow token can still re-download the draft assets
+      # here and verify exactly what will become public.
+      - name: Re-download the draft assets and verify them
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -366,4 +369,4 @@ jobs:
               if ($actual -ne $Matches[1]) { throw "Re-downloaded $($Matches[2]) does not match the published sums." }
             }
           }
-          Write-Host "Re-downloaded and verified all three assets for $tag."
+          Write-Host "Draft assets re-downloaded and verified for $tag; publish the draft after review."

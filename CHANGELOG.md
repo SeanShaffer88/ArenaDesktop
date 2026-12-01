@@ -4,6 +4,15 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-01
+
+### Changed
+
+- CI now builds Windows x64 only; workflow actions are pinned to reviewed commit SHAs.
+- Tagged releases are built and hash-verified as drafts. A maintainer publishes them after review.
+- CodeQL scans the C# project on pushes, pull requests, and weekly; Dependabot checks NuGet and GitHub Actions updates weekly.
+- GitHub now requires a pull request and a green CI build for `main`, restricts version-tag changes to repository admins, and enables Dependabot security alerts and updates.
+
 ## [0.21.1] - 2026-11-28
 
 ### Added

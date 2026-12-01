@@ -8,10 +8,11 @@ Releases are built by `.github/workflows/release.yml`, on Windows runners, from 
 
 1. **Bump `<Version>`** in `src/ArenaDesktop/ArenaDesktop.csproj`, add the matching `## [x.y.z]` section to `CHANGELOG.md`, and regenerate `WhatsNew.md` from it (a Core test pins the two together).
 2. **Write `docs/release-notes/vx.y.z.md`** when the release needs to say more than its own changelog section — a version jump, a migration note, a known gap. Without this file the workflow uses the changelog section verbatim. It never edits either file.
-3. **Tag the merge commit on `main` and push the tag:** `git tag vx.y.z && git push origin vx.y.z`. Nothing is published before this.
+3. **Tag the merge commit on `main` and push the tag:** `git tag vx.y.z && git push origin vx.y.z`. This starts the release build but does not publish it.
 4. **The workflow verifies the tag against the code before building:** the tag must be `v<major>.<minor>.<patch>`, it must equal `<Version>`, and `WhatsNew.md` must carry that version's section. A mismatch fails in under a minute instead of shipping an app that cannot find its own release notes.
-5. **It then runs the full gate** (build at 0/0 and the FULL Core suite — never a subset, per AGENTS.md), publishes the x64 build, builds its NSIS installer from the same staged folder the zip uses, writes `SHA256SUMS.txt` over all three, verifies the sums against the files on disk, smoke-tests the real exe, publishes the release, and **re-downloads the published assets and re-verifies every hash** — the checklist's "a release is not shipped until its assets are hash-verified".
-6. **The pipeline refuses to overwrite a published release.** Re-running for an existing tag is a hard stop; delete the release or bump the version.
+5. **It then runs the full gate** (build at 0/0 and the FULL Core suite — never a subset, per AGENTS.md), publishes the x64 build, builds its NSIS installer from the same staged folder the zip uses, writes `SHA256SUMS.txt` over all three, verifies the sums against the files on disk, smoke-tests the real exe, creates a **draft release**, and **re-downloads the draft assets and re-verifies every hash**.
+6. **Review and publish the draft in GitHub Releases.** This is the explicit approval step; the in-app updater only sees the release after it is published.
+7. **The pipeline refuses to overwrite an existing release.** Re-running for an existing tag is a hard stop; delete the draft or bump the version.
 
 The three assets are `ArenaDesktop-v<version>-windows-x64.zip`, `ArenaDesktop-Setup-v<version>-x64.exe`, and `SHA256SUMS.txt` (x64 only since v0.7.0 dropped ARM64). The installer names are a contract the in-app updater depends on; `ReleaseWorkflowTests` pins the workflow to them.
 
