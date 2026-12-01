@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using ArenaDesktop.Core;
 using Xunit;
 
@@ -168,11 +169,20 @@ public class S7Tests
             out _, out var damagedError, out _));
         Assert.Equal(EncryptedExportError.Damaged, damagedError);
 
-        // Tampered ciphertext (valid envelope, one flipped base64 char
-        // in the data) → authentication failure, NOT "damaged".
-        var dataAt = encrypted.IndexOf("\"data\":\"", StringComparison.Ordinal) + "\"data\":\"".Length;
-        var flip = encrypted[dataAt] == 'A' ? 'B' : 'A';
-        var tampered = encrypted[..dataAt] + flip + encrypted[(dataAt + 1)..];
+        // Tampered ciphertext (valid envelope, one flipped bit in the
+        // decoded data) → authentication failure, NOT "damaged". The
+        // tamper goes through the parsed envelope, not string surgery on
+        // the file text: the serializer writes a '+' in the base64 as a
+        // six-character unicode escape, so flipping the raw character there
+        // corrupts the escape sequence instead of the ciphertext and
+        // builds a genuinely damaged envelope — which made this test
+        // fail at random whenever an export's data began with '+'.
+        var envelopeNode = JsonNode.Parse(
+            encrypted[(EncryptedExport.Magic.Length + 1)..])!.AsObject();
+        var dataBytes = Convert.FromBase64String(envelopeNode["data"]!.GetValue<string>());
+        dataBytes[0] ^= 0xFF;
+        envelopeNode["data"] = Convert.ToBase64String(dataBytes);
+        var tampered = EncryptedExport.Magic + "\n" + envelopeNode.ToJsonString();
         Assert.False(EncryptedExport.TryDecrypt(tampered, "right password",
             out _, out var tamperedError, out var tamperedMessage));
         Assert.Equal(EncryptedExportError.WrongPasswordOrAltered, tamperedError);
