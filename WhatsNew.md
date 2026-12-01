@@ -2,6 +2,12 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.22.0] - 2026-12-01
+
+### Added
+
+- Optional shared folder (Settings → Privacy & security, off by default): pick one folder and Arena pages can list it and read its text files, read-only, through a small bridge that answers only on arena.ai itself. Reads are capped at 256 KB, listings at 1,000 entries, paths can't escape the folder you picked, and every list and read is written to the audit log. A new Battle Lab sample prompt, "Use my shared folder", explains the API to a chat. This is a deliberate, scoped exception to the app's no-bridge rule — see SECURITY.md and DECISIONS.md.
+
 ## [0.21.4] - 2026-12-01
 
 ### Changed
