@@ -61,8 +61,14 @@
             <Setter Property="Background" Value="{StaticResource RaisedBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource ShellFocusVisual}"/>
+            <!-- A window-local implicit style shadows App.xaml's, so the
+                 shell template must be named here too — without it this
+                 window falls back to the Windows theme template, whose
+                 light closed face made the selected text invisible. -->
+            <Setter Property="Template" Value="{StaticResource ShellComboBoxTemplate}"/>
         </Style>
         <Style TargetType="Button">
             <Setter Property="Background" Value="{StaticResource RaisedBrush}"/>
@@ -164,13 +170,23 @@
                     AutomationProperties.Name="Settings load warning" AutomationProperties.LiveSetting="Assertive"
                     Padding="12,10" Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="6">
-                <StackPanel Orientation="Horizontal">
-                    <Border Width="3" CornerRadius="1.5" Background="{StaticResource AccentBrush}" Margin="0,0,10,0"/>
-                    <StackPanel>
-                        <TextBlock Text="Some settings could not be shown." FontWeight="SemiBold"/>
+                <!-- A Grid, not a horizontal StackPanel: a horizontal
+                     StackPanel hands its children unbounded width, so the
+                     detail's TextWrapping never engaged and the message
+                     ran off the window's edge, clipped mid-sentence
+                     (SEAN's v0.22.0 field screenshot). The * column bounds
+                     the text, so it wraps whole. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="3" CornerRadius="1.5" Background="{StaticResource AccentBrush}" Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Some settings could not be shown." FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock x:Name="LoadFailureDetail" Style="{StaticResource Note}"/>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
         </StackPanel>
 
@@ -196,10 +212,23 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="SECTIONS" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource MutedBrush}" Margin="8,4,0,8"/>
+                    <!-- No horizontal scrollbar and a wrapping item
+                         template: at the default size (and at 150% shell
+                         text) the longer titles ("Keyboard & accessibility",
+                         "Privacy & security") used to clip behind a
+                         horizontal scrollbar (SEAN's v0.22.0 screenshot). -->
                     <ListBox x:Name="SectionNavigation" SelectionChanged="OnSectionNavigationChanged"
-                             DisplayMemberPath="Title" BorderThickness="0"
+                             BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                              AutomationProperties.Name="Settings sections"
-                             KeyboardNavigation.TabNavigation="Continue"/>
+                             KeyboardNavigation.TabNavigation="Continue">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </DockPanel>
             </Border>
             <ScrollViewer x:Name="SettingsScroller" Grid.Column="1"

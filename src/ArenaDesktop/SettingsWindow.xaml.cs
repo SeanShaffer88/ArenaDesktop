@@ -367,9 +367,14 @@ public partial class SettingsWindow : Window
             LoadFailureBanner.Visibility = Visibility.Collapsed;
             return;
         }
+        // Whole sentences, no fragment: the old text led with the bare step
+        // name ("the profile list. The rest of this window works…"), which
+        // read as a sentence cut off mid-thought. Name what could not be
+        // shown, say the rest works, and say where the details live.
         LoadFailureDetail.Text =
-            $"{string.Join("; ", _loadFailures)}. The rest of this window works, and the log has the details " +
-            "— ⋯ → Help → View log.";
+            $"Could not show: {string.Join("; ", _loadFailures)}. " +
+            "Everything else in this window works as normal. " +
+            "The log has the technical details — open it from the ⋯ menu: Help → View log.";
         LoadFailureBanner.Visibility = Visibility.Visible;
     }
 
