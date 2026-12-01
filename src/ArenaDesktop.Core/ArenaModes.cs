@@ -6,7 +6,8 @@ namespace ArenaDesktop.Core;
 /// the command line, and an arenadesktop:// link — one registry, every
 /// surface (Storytold: everything is a command).
 ///
-/// URLs verified against the live site on 2026-10-27: the home page IS
+/// URLs verified against the live site on 2026-10-27 and re-verified
+/// on 2026-12-01 (all nine routes live, unchanged): the home page IS
 /// Battle; Direct Chat and Side by Side have their own pages under
 /// /text/ (the model(s) are picked at the top of those pages); Agent,
 /// Image, Code, Video and Web Search each have a top-level page; the
