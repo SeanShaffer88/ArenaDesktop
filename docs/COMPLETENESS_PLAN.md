@@ -1,9 +1,9 @@
-# Completeness program — plan (v0.20.0 development line)
+# Completeness program — implementation record (v0.21.1)
 
 Audit + design for the A–F completeness brief, written before code
-(Phase 0). Each item: current state found in the code, the design that
-was implemented (or the honest finding where a slice stopped), files
-touched, and limitations. Status lines are updated as slices land.
+(Phase 0). This record describes the implementation included in
+v0.21.1 and keeps its limitations explicit. Status lines distinguish
+shipped code from the work that remains unverified on real Windows.
 
 Ground rules that bind every slice: Core holds all testable logic, the
 shell stays thin; no new external dependencies (.NET BCL only);
@@ -157,7 +157,7 @@ into the web agent; the agent keeps Arena's own remote sandbox, and
 the desktop adds its value natively (git, terminal, notifications)
 beside it. Recorded in DECISIONS.md.
 
-## D1. Tabs — Status: Core model + shell state tabs (see limitation)
+## D1. Tabs — Status: implemented in v0.21.1 (six live views)
 
 **Current state.** One `Browser` WebView2, referenced from ~100
 places in a 5,191-line MainWindow (navigation, find, zoom, downloads,
@@ -174,7 +174,7 @@ tab. New tab (Ctrl+T), close tab (Ctrl+W), reopen closed
 (Ctrl+Shift+T), and "open in new window" reuses SecondaryWindow for
 a truly concurrent page.
 
-**Honest limitation (as shipped in v0.20.0).** These are *state
+**Original limitation (as shipped in v0.20.0, superseded in v0.21.1).** These were *state
 tabs*, not concurrent live pages: Arena pages reload on tab switch
 (the single-view architecture is load-bearing for
 find/downloads/watchdog/retry, and a multi-view rewrite of
@@ -183,7 +183,7 @@ pages remain available via SecondaryWindow. The Core model is
 view-agnostic, so a future multi-view host can adopt it unchanged.
 Recorded in KNOWN_LIMITATIONS.
 
-**Follow-up (unreleased, branch `feat/multi-view-tabs`).** The
+**Implementation (merged from `feat/multi-view-tabs` before v0.21.1).** The
 multi-view host has landed, exactly on the view-agnostic model:
 each tab owns a live WebView2 view on the profile's one shared
 environment, created lazily, capped at six live views with Core

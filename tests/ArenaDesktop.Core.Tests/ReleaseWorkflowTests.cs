@@ -376,6 +376,8 @@ public class ReleaseWorkflowTests
         var codeql = File.ReadAllText(Path.Combine(root, ".github", "workflows", "codeql.yml"));
         Assert.Contains("languages: csharp", codeql);
         Assert.Contains("security-events: write", codeql);
+        Assert.Contains("# v4", codeql);
+        Assert.DoesNotContain("# v3", codeql);
     }
 
     [Fact]
