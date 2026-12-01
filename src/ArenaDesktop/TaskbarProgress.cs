@@ -97,6 +97,51 @@ public sealed class TaskbarProgress
     public void Clear() =>
         Run(t => t.SetProgressState(_hwnd, TbpFlag.NoProgress));
 
+    private const uint FlashwTray = 0x0002; // FLASHW_TRAY: flash the taskbar button only
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FlashWindowInfo
+    {
+        public uint Size;
+        public IntPtr Hwnd;
+        public uint Flags;
+        public uint Count;
+        public uint Timeout;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FlashWindowEx(ref FlashWindowInfo info);
+
+    /// <summary>
+    /// Flash a window's taskbar button three times at the default rate
+    /// (S4 #39). FLASHW_TRAY never steals focus or raises the window.
+    /// This is the shell's only FlashWindowEx call — it lives in this
+    /// adapter, not in a window (moved out of MainWindow by the
+    /// 2026-12-01 architecture audit, which quarantines raw platform
+    /// interop in the adapter files). Failure-tolerant like every other
+    /// call here: a log line, never a crash.
+    /// </summary>
+    public static void FlashTrayButton(IntPtr hwnd, DiagnosticLog log)
+    {
+        try
+        {
+            var info = new FlashWindowInfo
+            {
+                Size = (uint)Marshal.SizeOf<FlashWindowInfo>(),
+                Hwnd = hwnd,
+                Flags = FlashwTray,
+                Count = 3,
+                Timeout = 0,
+            };
+            FlashWindowEx(ref info);
+        }
+        catch (Exception ex)
+        {
+            log.Warn($"Taskbar flash failed: {ex.Message}");
+        }
+    }
+
     private void Run(Action<ITaskbarList3> action)
     {
         if (_taskbar is null) return;

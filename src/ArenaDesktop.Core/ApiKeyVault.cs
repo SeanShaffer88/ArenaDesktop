@@ -114,7 +114,7 @@ public sealed class ApiKeyVault
             var plain = _protector.Unprotect(Convert.FromBase64String(base64));
             return Encoding.UTF8.GetString(plain);
         }
-        catch { return null; }
+        catch { return null; /* undecryptable under this protector reads as absent — the documented contract above */ }
     }
 
     public void RemoveKey(string providerId)

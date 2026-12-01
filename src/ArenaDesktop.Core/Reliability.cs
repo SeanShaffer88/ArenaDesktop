@@ -491,7 +491,7 @@ public static class CacheCleanup
                             var bytes = ProfileDataInfo.MeasureFolderBytes(sub) ?? 0;
                             DateTime lastWrite;
                             try { lastWrite = Directory.GetLastWriteTimeUtc(sub); }
-                            catch { lastWrite = DateTime.MinValue; }
+                            catch { lastWrite = DateTime.MinValue; /* unreadable timestamp sorts oldest, never fatal */ }
                             candidates.Add(new CacheFolderEntry(
                                 Path.GetRelativePath(profileDir, sub), bytes,
                                 new DateTimeOffset(DateTime.SpecifyKind(lastWrite, DateTimeKind.Utc))));

@@ -58,7 +58,7 @@ public sealed class WebPrivacyGateway
         get
         {
             try { return _liveWebView()?.Environment; }
-            catch { return null; }
+            catch { return null; /* the live view may be mid-teardown — unknown, per the contract above */ }
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class WebPrivacyGateway
         get
         {
             try { return _liveWebView()?.Environment.BrowserVersionString; }
-            catch { return null; }
+            catch { return null; /* the live view may be mid-teardown — unknown, per the contract above */ }
         }
     }
 
