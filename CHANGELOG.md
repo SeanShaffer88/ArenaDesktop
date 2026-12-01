@@ -4,6 +4,8 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.21.3] - 2026-12-01
+
 ### Changed
 
 - In-app navigation now stays on Arena and its sign-in hosts: a same-tab link to any other site opens in your default browser instead of taking the WebView away from Arena.
