@@ -2,6 +2,13 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.21.4] - 2026-12-01
+
+### Changed
+
+- Parity refresh: all nine Arena mode routes re-verified against the live site (unchanged), `docs/PARITY.md` and `QUALITY.md` re-scored at v0.21.3, and Core test coverage measured and recorded in `QUALITY.md`. No behaviour changes.
+- Dependency and tooling updates via Dependabot: actions/checkout, negrutiu/nsis-install, actions/upload-artifact, actions/setup-dotnet, and xunit.runner.visualstudio. No behaviour changes.
+
 ## [0.21.3] - 2026-12-01
 
 ### Changed
