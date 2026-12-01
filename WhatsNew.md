@@ -2,6 +2,13 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.21.3] - 2026-12-01
+
+### Changed
+
+- In-app navigation now stays on Arena and its sign-in hosts: a same-tab link to any other site opens in your default browser instead of taking the WebView away from Arena.
+- The release workflow's build job now requires approval of the `release` environment before it runs, in addition to creating only a draft release.
+
 ## [0.21.2] - 2026-12-01
 
 ### Changed

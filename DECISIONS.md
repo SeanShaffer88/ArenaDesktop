@@ -4,6 +4,12 @@
 - **Why.** The Windows release test showed a tampered export falling through to the damaged-envelope error; Linux and Windows must present the same distinction.
 - **Verification.** Malformed envelopes and wrong field sizes remain classified as damaged before decryption.
 
+## 2026-12-01 — Top-level navigation stays on Arena; release job sits behind an approval environment
+
+- **What changed.** `UrlPolicy.ClassifyNavigation` no longer allows any HTTPS page in-app: only Arena and the known sign-in hosts load inside the WebView. A same-tab link or redirect to any other HTTPS site is cancelled and opened in the user's default browser (the routing new-window links already had), in both the main and secondary windows. Blob URLs count only when minted by an in-app origin. The release workflow's build job now also runs in the `release` GitHub environment, whose required-reviewer rule must be approved before the job starts — on top of the existing draft-only publish step.
+- **Why.** A page Arena links to could take the whole WebView to an unrelated site with no warning; and a pushed tag alone should not be enough to start a release build.
+- **Windows runtime: Unverified** — the policy is Core-tested; the shell handlers are compile-checked only.
+
 ## 2026-12-01 — Releases stop at draft until a maintainer approves publication
 
 - **What changed.** The tag workflow now builds, uploads, and verifies a draft release. A maintainer must review its notes and assets, then publish it in GitHub before the in-app updater can see it.

@@ -2603,13 +2603,26 @@ public partial class MainWindow : Window
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        if (UrlPolicy.ClassifyNavigation(e.Uri) == LinkDisposition.Block)
+        switch (UrlPolicy.ClassifyNavigation(e.Uri))
         {
-            e.Cancel = true;
-            _log.Warn($"Blocked navigation: {UrlPolicy.RedactForLog(e.Uri)}");
-            RecordPrivacy(PrivacyEventCategory.BlockedNavigation, SchemeOf(e.Uri), HostOf(e.Uri));
-            if (SenderIsActive(sender))
-                SetStatus("That link can't open inside ArenaDesktop");
+            case LinkDisposition.Block:
+                e.Cancel = true;
+                _log.Warn($"Blocked navigation: {UrlPolicy.RedactForLog(e.Uri)}");
+                RecordPrivacy(PrivacyEventCategory.BlockedNavigation, SchemeOf(e.Uri), HostOf(e.Uri));
+                if (SenderIsActive(sender))
+                    SetStatus("That link can't open inside ArenaDesktop");
+                break;
+            case LinkDisposition.ExternalBrowser:
+                // A same-tab link or redirect to a site that isn't Arena
+                // (or a sign-in host) must not take the WebView away from
+                // Arena: cancel it and hand the destination to the user's
+                // default browser, the same routing new-window links get.
+                e.Cancel = true;
+                _log.Info($"Navigation diverted to browser: {UrlPolicy.RedactForLog(e.Uri)}");
+                OpenExternal(e.Uri);
+                if (SenderIsActive(sender))
+                    SetStatus("That link isn't part of Arena — opened it in your browser instead");
+                break;
         }
     }
 

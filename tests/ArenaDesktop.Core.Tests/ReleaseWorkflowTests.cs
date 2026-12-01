@@ -344,6 +344,16 @@ public class ReleaseWorkflowTests
     }
 
     [Fact]
+    public void ReleaseWorkflow_RequiresEnvironmentApprovalBeforeBuilding()
+    {
+        // Pushing a tag must not be enough to build a release: the
+        // release job sits behind the `release` GitHub environment,
+        // whose required-reviewer rule a maintainer approves by hand.
+        var yml = Workflow();
+        Assert.Contains("environment: release", yml);
+    }
+
+    [Fact]
     public void ReleaseWorkflow_ReDownloadsAndReVerifiesTheDraft()
     {
         // Draft assets are re-downloaded and hash-verified before the

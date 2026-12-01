@@ -19,14 +19,16 @@ public enum LinkDisposition
 /// unit-tested.
 ///
 /// Rules:
-/// - Top-level navigation inside the WebView may go to any HTTPS page:
-///   sign-in and connector auth flows redirect through several providers,
-///   and Arena itself decides where its own pages link. Plain HTTP and
-///   non-web schemes are refused at the top level.
-/// - A <i>new-window</i> request (target=_blank / window.open) is stricter:
-///   only Arena and known sign-in hosts stay in the app; every other
-///   http(s) link opens in the user's default browser, where their real
-///   tabs, extensions and history live.
+/// - Top-level navigation inside the WebView stays on Arena and the
+///   known sign-in hosts (see <see cref="InAppHosts"/>): a same-tab link
+///   or redirect to any other HTTPS site is diverted to the user's
+///   default browser instead of taking the WebView away from Arena,
+///   exactly like a new-window request. Plain HTTP and non-web schemes
+///   are refused at the top level.
+/// - A <i>new-window</i> request (target=_blank / window.open) follows
+///   the same rule: only Arena and known sign-in hosts stay in the app;
+///   every other http(s) link opens in the user's default browser,
+///   where their real tabs, extensions and history live.
 /// </summary>
 public static class UrlPolicy
 {
@@ -64,7 +66,12 @@ public static class UrlPolicy
         return false;
     }
 
-    /// <summary>Policy for a top-level navigation of the main WebView.</summary>
+    /// <summary>
+    /// Policy for a top-level navigation of the main WebView. Only
+    /// in-app hosts load inside the app; any other HTTPS destination is
+    /// diverted to the user's default browser, so a same-tab link on an
+    /// Arena page cannot silently take the WebView to an unrelated site.
+    /// </summary>
     public static LinkDisposition ClassifyNavigation(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -76,12 +83,24 @@ public static class UrlPolicy
 
         return uri.Scheme switch
         {
-            "https" => LinkDisposition.InApp,
+            "https" => IsInAppHost(uri.Host)
+                ? LinkDisposition.InApp
+                : LinkDisposition.ExternalBrowser,
             // Blob URLs are how web apps hand the browser a generated file
             // (Arena artifact downloads); WebView2 raises downloads for them.
-            "blob" => LinkDisposition.InApp,
+            // Only a blob minted by an in-app page counts — a blob URL
+            // carries its origin inside it (`blob:https://host/id`).
+            "blob" => IsInAppBlob(uri) ? LinkDisposition.InApp : LinkDisposition.Block,
             _ => LinkDisposition.Block,
         };
+    }
+
+    private static bool IsInAppBlob(Uri blobUri)
+    {
+        var inner = blobUri.AbsolutePath;
+        return Uri.TryCreate(inner, UriKind.Absolute, out var origin)
+            && origin.Scheme == "https"
+            && IsInAppHost(origin.Host);
     }
 
     /// <summary>Policy for a new-window request raised by page content.</summary>
