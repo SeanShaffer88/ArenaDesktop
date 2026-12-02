@@ -34,6 +34,19 @@ public sealed class ShellWorkflowTests
     /// Settings in this app are one scrolling panel of sections, not a
     /// list control — the "sections list" is the section registry the
     /// window builds (Behavior … Privacy &amp; security).
+    ///
+    /// Two platform facts shape what this test may assert (both learned
+    /// from CI timeouts, not assumed):
+    /// - Only the SELECTED section's content exists in the automation
+    ///   tree: ShowSection collapses every other section, and a
+    ///   collapsed subtree has no UIA presence at all. A later section
+    ///   is proven loaded by selecting it and finding its controls.
+    /// - Layout containers are not UIA control-view elements: the
+    ///   sections StackPanel and the per-section Borders carry
+    ///   AutomationIds in XAML, but no descendant search ever finds
+    ///   them, while every control search (ListBox, TextBox, ComboBox)
+    ///   succeeds. So this test asserts on controls INSIDE sections,
+    ///   never on the containers themselves.
     /// </summary>
     [Fact]
     public void SettingsOpensAndSectionsLoad()
@@ -41,15 +54,22 @@ public sealed class ShellWorkflowTests
         using var session = AppSession.Launch();
         var settings = OpenSettings(session);
 
-        var panel = AppSession.WaitForById(settings, "SettingsSectionsPanel");
-        Assert.False(panel.IsOffscreen);
-
-        // The registry's first and a later section both made it into the
-        // tree — the panel really loaded, not just the window frame.
-        AppSession.WaitForById(settings, "SettingsSectionBehavior");
-        AppSession.WaitForById(settings, "SettingsSectionAppearance");
-        AppSession.WaitForById(settings, "SettingsHeaderBehavior");
+        // Window chrome and the section registry both loaded.
         AppSession.WaitForById(settings, "SettingsSearchBox");
+        var nav = AppSession.WaitForById(settings, "SettingsSectionNavigation").AsListBox();
+        Assert.NotEmpty(nav.Items);
+
+        // The section shown at open rendered real controls, not just
+        // the window frame. (A fresh profile has no remembered section,
+        // so the registry's first section — Behavior — is the one shown.)
+        AppSession.WaitForById(settings, "SettingsSuspendTimeoutCombo");
+        AppSession.WaitForById(settings, "SettingsUpdateChannelCombo");
+
+        // A later section's content materializes when it is selected in
+        // the navigation — the panel is populated end to end, not only
+        // its first page.
+        SelectSettingsSection(settings, "Appearance & toolbar");
+        AppSession.WaitForById(settings, "SettingsThemeCombo");
 
         // No load-failure banner anywhere in the window.
         var texts = settings.FindAllDescendants(cf =>
@@ -88,6 +108,12 @@ public sealed class ShellWorkflowTests
     {
         using var session = AppSession.Launch();
         var settings = OpenSettings(session);
+
+        // The theme combo lives in the Appearance section, and only the
+        // selected section exists in the automation tree (ShowSection
+        // collapses the rest) — select the section first, or the combo
+        // cannot appear no matter how long the wait.
+        SelectSettingsSection(settings, "Appearance & toolbar");
 
         var theme = AppSession.WaitForById(settings, "SettingsThemeCombo").AsComboBox();
 
@@ -271,5 +297,26 @@ public sealed class ShellWorkflowTests
         _ = session.MainWindow;
         session.RelaunchWith("--settings");
         return session.WaitForWindowById("SettingsWindow");
+    }
+
+    /// <summary>
+    /// Selects a Settings section in the left navigation by its title
+    /// text. The nav item's title lives in a Text descendant of the
+    /// ListBoxItem (the item's data is a section record, whose own
+    /// string form is not the title), so the match goes through the
+    /// item's descendants. Selecting fires the same SelectionChanged →
+    /// ShowSection path a user's click takes.
+    /// </summary>
+    private static void SelectSettingsSection(Window settings, string title)
+    {
+        var nav = AppSession.WaitForById(settings, "SettingsSectionNavigation").AsListBox();
+        var item = Retry.WhileNull(() =>
+            nav.Items.FirstOrDefault(i =>
+                i.FindAllDescendants(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.Text))
+                 .Any(t => t.Name == title)),
+            Timeout).Result
+            ?? throw new TimeoutException(
+                $"Settings section '{title}' was not in the navigation list.");
+        item.Select();
     }
 }
