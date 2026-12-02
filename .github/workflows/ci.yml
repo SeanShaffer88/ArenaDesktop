@@ -112,5 +112,27 @@ jobs:
       - name: Publish (win-x64, self-contained)
         run: dotnet publish src/ArenaDesktop/ArenaDesktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
 
+      # Same trx + annotation reporting as the build job: without it a
+      # failed UI test is just "exit code 1" from the API — the first
+      # ui-tests failure (2026-12-01) could only be diagnosed by reading
+      # the raw job log in a browser.
       - name: Test (UI automation, Category=UI only)
-        run: dotnet test tests/ArenaDesktop.UiTests -c Release --no-build --filter "Category=UI"
+        run: dotnet test tests/ArenaDesktop.UiTests -c Release --no-build --filter "Category=UI" --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Report failed tests
+        if: failure()
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host "No .trx file was produced."; exit 0 }
+          foreach ($file in $files) {
+            [xml]$trx = Get-Content $file.FullName
+            $failed = $trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' }
+            foreach ($r in $failed) {
+              $msg = ($r.Output.ErrorInfo.Message -split "`n")[0]
+              $detail = ($r.Output.ErrorInfo.StackTrace -split "`n" | Select-Object -First 3) -join ' | '
+              Write-Host "::error title=$($r.testName)::$msg $detail"
+            }
+            Write-Host "Failed tests in $($file.Name): $(@($failed).Count)"
+          }
+
