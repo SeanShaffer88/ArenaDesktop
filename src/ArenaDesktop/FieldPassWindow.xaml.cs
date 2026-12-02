@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using ArenaDesktop.Core;
@@ -46,7 +45,7 @@ public partial class FieldPassWindow : Window
         public required string Marker { get; init; }
         public required Brush MarkerBrush { get; init; }
         public required bool IsCurrent { get; init; }
-        public string Label => $"{Number}. {Step.Title}";
+        public string Label => $"{Number}. {Strings.Core($"fieldpass.step.{Step.Id}.title")}";
         public Brush RowBackground => IsCurrent ? CurrentBrush : System.Windows.Media.Brushes.Transparent;
         public Thickness RowBorderThickness => IsCurrent ? new Thickness(1) : new Thickness(0);
     }
@@ -117,7 +116,7 @@ public partial class FieldPassWindow : Window
         var counts = _session.Counts;
         ProgressBar.Maximum = FieldPassCatalog.Steps.Count;
         ProgressBar.Value = counts.Done;
-        CountsText.Text = $"{counts.Done} done · {counts.Remaining} to go";
+        CountsText.Text = Strings.Format("FieldPass_Counts", counts.Done, counts.Remaining);
         ProgressText.Text = FieldPassSummary.ProgressText(_session, _currentIndex + 1);
     }
 
@@ -125,9 +124,9 @@ public partial class FieldPassWindow : Window
     {
         var step = CurrentStep;
         var record = _session.RecordFor(step.Id);
-        StepTitle.Text = $"Check {_currentIndex + 1} — {step.Title}";
-        InstructionsText.Text = step.Instructions;
-        SuccessText.Text = step.SuccessLine;
+        StepTitle.Text = Strings.Format("FieldPass_CheckTitle", _currentIndex + 1, Strings.Core($"fieldpass.step.{step.Id}.title"));
+        InstructionsText.Text = Strings.Core($"fieldpass.step.{step.Id}.instructions");
+        SuccessText.Text = Strings.Core($"fieldpass.step.{step.Id}.success");
         if (step.Target == FieldPassTarget.None)
         {
             OpenFeatureButton.Visibility = Visibility.Collapsed;
@@ -135,16 +134,16 @@ public partial class FieldPassWindow : Window
         else
         {
             OpenFeatureButton.Visibility = Visibility.Visible;
-            OpenFeatureButton.Content = FieldPassTargetText.OpenLabel(step.Target);
+            OpenFeatureButton.Content = Strings.Core(step.Target switch { FieldPassTarget.Settings => "fieldpass.target.settings", FieldPassTarget.BattleLab => "fieldpass.target.battlelab", FieldPassTarget.Downloads => "fieldpass.target.downloads", _ => "fieldpass.target.settings" });
         }
         _populating = true;
         NoteText.Text = record?.Note ?? "";
         _populating = false;
         VerdictText.Text = record is null || record.Verdict == FieldPassVerdict.None
-            ? "Not marked yet — you can change a mark at any time."
+            ? Strings.Get("Not_marked_yet_you_can_change")
             : record.RecordedUtc is { } when
-                ? $"Marked as {FieldPassVerdictText.Label(record.Verdict).ToLowerInvariant()} · {when.ToLocalTime():yyyy-MM-dd HH:mm} — you can change it at any time."
-                : $"Marked as {FieldPassVerdictText.Label(record.Verdict).ToLowerInvariant()} — you can change it at any time.";
+                ? Strings.Format("FieldPass_MarkedAsWhen", VerdictLabel(record.Verdict), when.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))
+                : Strings.Format("FieldPass_MarkedAs", VerdictLabel(record.Verdict));
     }
 
     /// <summary>Keep a typed note when leaving a step — notes save as you go, verdict or not.</summary>
@@ -184,7 +183,7 @@ public partial class FieldPassWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Field pass save failed: {ex.Message}");
-            StatusText.Text = "Couldn't save that mark — see the log.";
+            StatusText.Text = Strings.Get("Couldn_t_save_that_mark_see");
             return;
         }
         // Advance to the next unmarked check; when none is left after
@@ -203,58 +202,33 @@ public partial class FieldPassWindow : Window
         try
         {
             Clipboard.SetText(FieldPassSummary.Render(_session, _appVersion, DateTimeOffset.Now));
-            StatusText.Text = "Summary copied — paste it into a bug report or keep it with your notes.";
+            StatusText.Text = Strings.Get("Summary_copied_paste_it_into_a");
         }
         catch
         {
-            StatusText.Text = "Couldn't copy — the clipboard is busy.";
-        }
-    }
-
-    /// <summary>
-    /// Save the pass as a file (v0.14.0): Markdown for a person, JSON for a
-    /// tool. The dialog's filter decides which, and the extension follows it so
-    /// the file opens in the right app afterwards.
-    /// </summary>
-    private void OnExportSummary(object sender, RoutedEventArgs e)
-    {
-        FlushNote();
-        var dialog = new Microsoft.Win32.SaveFileDialog
-        {
-            Title = "Export the field pass",
-            FileName = $"arenadesktop-field-pass-{DateTime.Now:yyyyMMdd}.md",
-            Filter = "Markdown (*.md)|*.md|JSON (*.json)|*.json",
-            DefaultExt = ".md",
-            InitialDirectory = AppPaths.RootDir,
-        };
-        if (dialog.ShowDialog(this) != true)
-            return;
-        try
-        {
-            var json = dialog.FilterIndex == 2 || dialog.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
-            var contents = json
-                ? FieldPassSummary.ToJson(_session, _appVersion, DateTimeOffset.Now)
-                : FieldPassSummary.Render(_session, _appVersion, DateTimeOffset.Now);
-            File.WriteAllText(dialog.FileName, contents);
-            StatusText.Text = $"Report saved: {dialog.FileName}";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = $"Couldn't save the report ({ex.GetType().Name}) — try another folder.";
+            StatusText.Text = Strings.Get("Couldn_t_copy_the_clipboard_is");
         }
     }
 
     private void OnReset(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(this,
-                "Start the field pass over? Every verdict and note is cleared. This can't be undone.",
-                "Start over", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                Strings.Get("Start_the_field_pass_over_Every"),
+                Strings.Get("Start_over"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
             return;
         _session.Reset();
         _currentIndex = 0;
         RefreshAll(selectCurrent: true);
-        StatusText.Text = "Fresh pass — nothing is marked.";
+        StatusText.Text = Strings.Get("Fresh_pass_nothing_is_marked");
     }
 
     private void OnWindowClosed(object? sender, EventArgs e) => FlushNote();
+
+    private static string VerdictLabel(FieldPassVerdict verdict) => Strings.Core(verdict switch
+    {
+        FieldPassVerdict.Pass => "fieldpass.verdict.pass",
+        FieldPassVerdict.Problem => "fieldpass.verdict.problem",
+        FieldPassVerdict.Skipped => "fieldpass.verdict.skipped",
+        _ => "fieldpass.verdict.none",
+    }).ToLowerInvariant();
 }

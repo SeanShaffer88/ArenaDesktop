@@ -1,0 +1,251 @@
+<Window x:Class="ArenaDesktop.BattleLabWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ArenaDesktop"
+        Title="{loc:Loc Battle_Lab}"
+        AutomationProperties.AutomationId="BattleLabWindow"
+        Width="1220" Height="740" MinWidth="940" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
+    <Window.Resources>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource RaisedBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14,12,14,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="{loc:Loc Battle_Lab}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock Text="{loc:Loc prompts_runs_and_results_all_on}" Style="{StaticResource Note}"
+                       Margin="10,4,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatusText" Style="{StaticResource Note}" Margin="18,4,0,0"
+                       VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="272"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="356"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Prompt library -->
+            <Border Grid.Column="0" Style="{StaticResource Panel}" Margin="0,0,10,0">
+                <DockPanel>
+                    <TextBlock Text="{loc:Loc Prompt_library}" Style="{StaticResource Section}" DockPanel.Dock="Top"/>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button x:Name="NewPromptButton" Content="{loc:Loc New_prompt}" Height="32" Click="OnNewPrompt"
+                                ToolTip="{loc:Loc Add_a_prompt_to_the_library}" AutomationProperties.Name="{loc:Loc New_prompt_9000}"/>
+                        <Button x:Name="DeletePromptButton" Content="{loc:Loc Delete_prompt}" Height="28" Margin="0,6,0,0"
+                                Click="OnDeletePrompt" ToolTip="{loc:Loc Delete_the_selected_prompt_journal_entries}"
+                                AutomationProperties.Name="{loc:Loc Delete_prompt}"/>
+                        <Button x:Name="DuplicatePromptButton" Content="{loc:Loc Duplicate}" Height="28" Margin="0,6,0,0"
+                                Click="OnDuplicatePrompt" ToolTip="{loc:Loc Copy_the_selected_prompt_the_copy}"
+                                AutomationProperties.Name="{loc:Loc Duplicate_prompt}"/>
+                        <Button x:Name="ExportLibraryButton" Content="{loc:Loc Export_library}" Height="28" Margin="0,6,0,0"
+                                Click="OnExportLibrary" ToolTip="{loc:Loc Save_the_whole_prompt_library_as}"
+                                AutomationProperties.Name="{loc:Loc Export_library_2460}"/>
+                        <Button x:Name="ImportLibraryButton" Content="{loc:Loc Import_library}" Height="28" Margin="0,6,0,0"
+                                Click="OnImportLibrary" ToolTip="{loc:Loc Merge_a_library_file_into_this}"
+                                AutomationProperties.Name="{loc:Loc Import_library_e7ea}"/>
+                    </StackPanel>
+                    <TextBox x:Name="SearchText" AutomationProperties.AutomationId="BattleLabSearchBox" DockPanel.Dock="Top" Height="26" Margin="0,0,0,8"
+                             Style="{StaticResource Field}" TextChanged="OnSearchChanged"
+                             ToolTip="{loc:Loc Search_by_name_category_or_prompt}" AutomationProperties.Name="{loc:Loc Search_prompts}"/>
+                    <ListBox x:Name="PromptList" AutomationProperties.AutomationId="BattleLabPromptList" Background="Transparent" BorderThickness="0"
+                             Foreground="{StaticResource TextBrush}"
+                             SelectionChanged="OnPromptSelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="{loc:Loc Prompt_library}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,4">
+                                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding CategoryLabel}" FontSize="11"
+                                               Foreground="{StaticResource MutedBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Editor + queue -->
+            <Grid Grid.Column="1" Margin="0,0,10,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="196"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Panel}" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBox x:Name="PromptNameText" Grid.Row="0" FontSize="15" FontWeight="SemiBold"
+                                 Style="{StaticResource Field}" Height="30"
+                                 TextChanged="OnEditorChanged" AutomationProperties.Name="{loc:Loc Prompt_name}"/>
+                        <ComboBox x:Name="PromptCategoryCombo" Grid.Row="1" Width="190" HorizontalAlignment="Left"
+                                  Margin="0,8,0,0" IsEditable="True" IsTextSearchEnabled="False"
+                                  LostFocus="OnCategoryCommitted" AutomationProperties.Name="{loc:Loc Prompt_category}"
+                                  ToolTip="{loc:Loc Category_pick_an_existing_one_or}"/>
+                        <TextBox x:Name="PromptBodyText" Grid.Row="2" Margin="0,10,0,0"
+                                 Style="{StaticResource Field}" VerticalContentAlignment="Top"
+                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 TextChanged="OnEditorChanged" AutomationProperties.Name="{loc:Loc Prompt_text}"
+                                 ToolTip="{loc:Loc The_prompt_text_Square_brackets_like}"/>
+                        <TextBlock x:Name="BlanksHint" Grid.Row="3" Style="{StaticResource Note}" Margin="0,8,0,0"
+                                   Text="{loc:Loc Blanks_like_topic_ask_you_to}"/>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="CopyButton" Content="{loc:Loc Copy_prompt_open_Battle}" Height="36" Padding="18,0"
+                                    Click="OnCopyAndOpenBattle" IsDefault="True"
+                                    Background="{StaticResource AccentFillBrush}" Foreground="{StaticResource AccentTextBrush}"
+                                    BorderThickness="0" FontWeight="SemiBold"
+                                    ToolTip="{loc:Loc Fill_in_any_blanks_copy_the}"
+                                    AutomationProperties.Name="{loc:Loc Copy_prompt_and_open_Battle}"/>
+                            <ComboBox x:Name="CopyTargetCombo" Height="36" Width="132" Margin="8,0,0,0"
+                                      DisplayMemberPath="Display" SelectionChanged="OnCopyTargetChanged"
+                                      VerticalContentAlignment="Center"
+                                      ToolTip="{loc:Loc The_page_the_copy_button_opens}"
+                                      AutomationProperties.Name="{loc:Loc Copy_target_page}"/>
+                            <Button x:Name="QueueButton" Content="{loc:Loc Add_to_run_queue}" Height="36" Padding="16,0"
+                                    Margin="10,0,0,0" Click="OnAddToQueue"
+                                    ToolTip="{loc:Loc Line_this_prompt_up_in_the}" AutomationProperties.Name="{loc:Loc Add_to_run_queue}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource Panel}">
+                    <DockPanel>
+                        <TextBlock Text="{loc:Loc Run_queue}" Style="{StaticResource Section}" DockPanel.Dock="Top"/>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="UseNextButton" Content="{loc:Loc Use_next_from_queue}" Height="28" Padding="10,0"
+                                    Click="OnUseNext" ToolTip="{loc:Loc Fill_in_and_copy_the_first}"
+                                    AutomationProperties.Name="{loc:Loc Use_next_from_queue}"/>
+                            <Button Content="↑" Width="30" Height="28" Margin="8,0,0,0" Click="OnQueueMoveUp"
+                                    ToolTip="{loc:Loc Move_the_selected_prompt_up}" AutomationProperties.Name="{loc:Loc Move_queue_item_up}"/>
+                            <Button Content="↓" Width="30" Height="28" Margin="4,0,0,0" Click="OnQueueMoveDown"
+                                    ToolTip="{loc:Loc Move_the_selected_prompt_down}" AutomationProperties.Name="{loc:Loc Move_queue_item_down}"/>
+                            <Button Content="{loc:Loc Remove}" Height="28" Padding="10,0" Margin="8,0,0,0" Click="OnQueueRemove"
+                                    ToolTip="{loc:Loc Take_the_selected_prompt_out_of}" AutomationProperties.Name="{loc:Loc Remove_from_queue}"/>
+                            <Button Content="{loc:Loc Clear}" Height="28" Padding="10,0" Margin="4,0,0,0" Click="OnQueueClear"
+                                    ToolTip="{loc:Loc Empty_the_run_queue}" AutomationProperties.Name="{loc:Loc Clear_queue}"/>
+                            <Button x:Name="EnqueueCategoryButton" Content="{loc:Loc Add_category_to_queue}" Height="28" Padding="10,0"
+                                    Margin="8,0,0,0" Click="OnEnqueueCategory"
+                                    ToolTip="{loc:Loc Line_up_every_prompt_in_the}"
+                                    AutomationProperties.Name="{loc:Loc Add_category_to_queue}"/>
+                        </StackPanel>
+                        <ListBox x:Name="QueueList" Background="Transparent" BorderThickness="0"
+                                 Foreground="{StaticResource TextBrush}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="{loc:Loc Run_queue}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="4,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding State}" FontSize="11"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- Results journal -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <TextBlock Text="{loc:Loc Results_journal}" Style="{StaticResource Section}" DockPanel.Dock="Top"/>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button x:Name="LogResultButton" Content="{loc:Loc Log_a_result}" Height="32" Click="OnLogResult"
+                                ToolTip="{loc:Loc Record_a_Battle_result_by_hand}" AutomationProperties.Name="{loc:Loc Log_a_result_13f6}"/>
+                        <Button Content="{loc:Loc Delete_entry}" Height="28" Margin="0,6,0,0" Click="OnDeleteJournalEntry"
+                                ToolTip="{loc:Loc Delete_the_selected_journal_entry}" AutomationProperties.Name="{loc:Loc Delete_journal_entry}"/>
+                        <Button x:Name="ExportJournalButton" Content="{loc:Loc Export_journal}" Height="28" Margin="0,6,0,0"
+                                Click="OnExportJournal" ToolTip="{loc:Loc Save_the_journal_entries_shown_after}"
+                                AutomationProperties.Name="{loc:Loc Export_journal_ed8b}"/>
+                    </StackPanel>
+                    <TextBox x:Name="JournalFilterText" DockPanel.Dock="Top" Height="26" Margin="0,0,0,8"
+                             Style="{StaticResource Field}" TextChanged="OnJournalFilterChanged"
+                             ToolTip="{loc:Loc Filter_the_journal_by_prompt_name}" AutomationProperties.Name="{loc:Loc Filter_journal_by_prompt_name}"/>
+                    <TextBlock x:Name="ScoreboardText" DockPanel.Dock="Top" Margin="0,0,0,8"
+                               FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
+                               AutomationProperties.Name="{loc:Loc Journal_scoreboard}"/>
+                    <ListBox x:Name="JournalList" Background="Transparent" BorderThickness="0"
+                             Foreground="{StaticResource TextBrush}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="{loc:Loc Results_journal}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource RaisedBrush}"
+                                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                        CornerRadius="5" Padding="9" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding PromptName}" FontSize="13"
+                                                       FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding When}" FontSize="11"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <Border Background="{Binding ChipBrush}" CornerRadius="4" Padding="7,2">
+                                                <TextBlock Text="{Binding OutcomeLabel}" FontSize="11" FontWeight="Bold"
+                                                           Foreground="White"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Note}" FontSize="11" Margin="8,2,0,0"
+                                                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="2" Style="{StaticResource Note}" Margin="0,8,0,0"
+                   Text="{loc:Loc Nothing_is_scraped_from_arena_ai}"/>
+    </Grid>
+</Window>

@@ -53,16 +53,16 @@ public static class JumpListBuilder
 
             list.JumpItems.Add(new JumpTask
             {
-                Title = "Open Arena",
-                Description = "Open ArenaDesktop at your start page",
+                Title = Strings.Get("Open_Arena"),
+                Description = Strings.Get("Open_ArenaDesktop_at_your_start_page"),
                 ApplicationPath = exe,
                 Arguments = "",
                 IconResourcePath = exe,
             });
             list.JumpItems.Add(new JumpTask
             {
-                Title = "Settings",
-                Description = "Open ArenaDesktop and its Settings window",
+                Title = Strings.Get("Settings_f4f7"),
+                Description = Strings.Get("Open_ArenaDesktop_and_its_Settings_window"),
                 ApplicationPath = exe,
                 Arguments = "--settings",
                 IconResourcePath = exe,
@@ -76,11 +76,11 @@ public static class JumpListBuilder
             {
                 list.JumpItems.Add(new JumpTask
                 {
-                    Title = mode.Label,
+                    Title = Strings.Core($"mode.{mode.Id}.label"),
                     Description = mode.Id switch
                     {
-                        ArenaModes.BattleId => "Open ArenaDesktop at Battle — two anonymous models, you vote",
-                        ArenaModes.LeaderboardId => "Open ArenaDesktop at the public model Leaderboard",
+                        ArenaModes.BattleId => Strings.Get("Open_ArenaDesktop_at_Battle_two_anonymous"),
+                        ArenaModes.LeaderboardId => Strings.Get("Open_ArenaDesktop_at_the_public_model"),
                         _ => mode.Note,
                     },
                     ApplicationPath = exe,
@@ -91,13 +91,13 @@ public static class JumpListBuilder
                         _ => $"--mode {mode.Id}",
                     },
                     IconResourcePath = exe,
-                    CustomCategory = "Arena modes",
+                    CustomCategory = Strings.Core("shortcut.category.arena-modes"),
                 });
             }
             list.JumpItems.Add(new JumpTask
             {
-                Title = "Quick ask",
-                Description = "Open ArenaDesktop with the Arena page focused, ready to type",
+                Title = Strings.Get("Quick_ask"),
+                Description = Strings.Get("Open_ArenaDesktop_with_the_Arena_page"),
                 ApplicationPath = exe,
                 Arguments = "--dictate",
                 IconResourcePath = exe,
@@ -114,9 +114,9 @@ public static class JumpListBuilder
                 list.JumpItems.Add(new JumpTask
                 {
                     Title = profile.Id == settings.ActiveProfileId
-                        ? $"{profile.Name} (current)"
+                        ? Strings.Format("JumpList_ProfileCurrent", profile.Name)
                         : profile.Name,
-                    Description = $"Open ArenaDesktop with the {profile.Name} profile",
+                    Description = Strings.Format("Open_ArenaDesktop_with_the_arg0_profile", profile.Name),
                     ApplicationPath = exe,
                     Arguments = $"--profile {profile.Id}",
                     IconResourcePath = exe,

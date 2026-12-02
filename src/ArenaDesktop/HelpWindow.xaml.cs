@@ -35,10 +35,10 @@ public partial class HelpWindow : Window
         var pages = HelpCatalog.Search(query);
         PageList.ItemsSource = pages;
         SummaryText.Text = string.IsNullOrWhiteSpace(query)
-            ? "These pages live inside the app — no internet needed to read them."
+            ? Strings.Get("These_pages_live_inside_the_app")
             : pages.Count == 0
-                ? "No page matches that — try a shorter word (microphone, sign in, download)."
-                : $"{pages.Count} matching page(s).";
+                ? Strings.Get("No_page_matches_that_try_a")
+                : Strings.Format("arg0_matching_page_s", pages.Count);
         if (pages.Count > 0)
             PageList.SelectedIndex = 0;
         else
@@ -57,8 +57,7 @@ public partial class HelpWindow : Window
         if (_current is null)
             return;
         BodyText.Text = HelpCatalog.ExtractBody(_markdown, _current)
-                        ?? "This page's text is missing from the help file that shipped with the app — " +
-                           "the steps in the catalog couldn't be shown. Reinstalling ArenaDesktop restores it.";
+                        ?? Strings.Get("This_page_s_text_is_missing");
         if (_current.Action != HelpAction.None && _current.ActionLabel is not null)
         {
             ActionButton.Content = _current.ActionLabel;

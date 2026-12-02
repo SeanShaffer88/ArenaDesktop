@@ -1,7 +1,9 @@
 <Window x:Class="ArenaDesktop.DownloadsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Downloads"
+        xmlns:loc="clr-namespace:ArenaDesktop"
+        Title="{loc:Loc Downloads}"
+        AutomationProperties.AutomationId="DownloadsWindow"
         Width="620" Height="560" MinWidth="460" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -29,12 +31,12 @@
 
         <!-- Active downloads (S2 #13) on top -->
         <StackPanel Grid.Row="0">
-            <TextBlock Text="Active downloads" Style="{StaticResource Section}"/>
-            <ListBox x:Name="ActiveList" Height="104" Background="{StaticResource SurfaceBrush}"
+            <TextBlock Text="{loc:Loc Active_downloads}" Style="{StaticResource Section}"/>
+            <ListBox x:Name="ActiveList" AutomationProperties.AutomationId="DownloadsActiveList" Height="104" Background="{StaticResource SurfaceBrush}"
                      Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource HairlineBrush}"
                      SelectionChanged="OnActiveSelectionChanged"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.Name="Active downloads">
+                     AutomationProperties.Name="{loc:Loc Active_downloads}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="4,3">
@@ -46,55 +48,42 @@
                 </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                <Button x:Name="PauseButton" Content="Pause" Width="76" Height="26" Click="OnPauseDownload"/>
-                <Button x:Name="ResumeButton" Content="Resume" Width="76" Height="26" Margin="8,0,0,0" Click="OnResumeDownload"/>
-                <Button x:Name="CancelButton" Content="Cancel" Width="76" Height="26" Margin="8,0,0,0" Click="OnCancelDownload"/>
-                <Button x:Name="RetryButton" Content="Retry" Width="76" Height="26" Margin="8,0,0,0" Click="OnRetryDownload"
-                        ToolTip="Re-download a file that failed during this session"/>
+                <Button x:Name="PauseButton" Content="{loc:Loc Pause}" Width="76" Height="26" Click="OnPauseDownload"/>
+                <Button x:Name="ResumeButton" Content="{loc:Loc Resume}" Width="76" Height="26" Margin="8,0,0,0" Click="OnResumeDownload"/>
+                <Button x:Name="CancelButton" Content="{loc:Loc Cancel}" Width="76" Height="26" Margin="8,0,0,0" Click="OnCancelDownload"/>
+                <Button x:Name="RetryButton" Content="{loc:Loc Retry}" Width="76" Height="26" Margin="8,0,0,0" Click="OnRetryDownload"
+                        ToolTip="{loc:Loc Re_download_a_file_that_failed}"/>
                 <TextBlock x:Name="ActiveNote" Style="{StaticResource Note}" Margin="10,4,0,0"
-                           Text="Nothing is downloading right now."/>
+                           Text="{loc:Loc Nothing_is_downloading_right_now}"/>
             </StackPanel>
         </StackPanel>
 
         <!-- History controls + list -->
         <DockPanel Grid.Row="1" Margin="0,10,0,0">
-            <TextBlock Text="History" Style="{StaticResource Section}" DockPanel.Dock="Top"/>
+            <TextBlock Text="{loc:Loc History}" Style="{StaticResource Section}" DockPanel.Dock="Top"/>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                <TextBox x:Name="SearchText" Width="180" Height="24" VerticalContentAlignment="Center"
+                <TextBox x:Name="SearchText" AutomationProperties.AutomationId="DownloadsSearchBox" Width="180" Height="24" VerticalContentAlignment="Center"
                          Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
                          BorderBrush="{StaticResource HairlineBrush}" TextChanged="OnSearchOrFilterChanged"
-                         ToolTip="Search by file name" AutomationProperties.Name="Search downloads"/>
+                         ToolTip="{loc:Loc Search_by_file_name}" AutomationProperties.Name="{loc:Loc Search_downloads}"/>
                 <ComboBox x:Name="StateFilterCombo" Width="110" Margin="8,0,0,0" SelectionChanged="OnSearchOrFilterChanged"
-                          ToolTip="Show all, completed only, or failed only" AutomationProperties.Name="Filter by state">
-                    <ComboBoxItem Content="All" Tag="All" IsSelected="True"/>
-                    <ComboBoxItem Content="Completed" Tag="Completed"/>
-                    <ComboBoxItem Content="Failed" Tag="Failed"/>
-                </ComboBox>
-                <ComboBox x:Name="SizeFilterCombo" Width="126" Margin="8,0,0,0" SelectionChanged="OnSearchOrFilterChanged"
-                          ToolTip="Show only files in this size range"
-                          AutomationProperties.Name="Size filter">
-                    <ComboBoxItem Content="Any size" IsSelected="True"/>
-                    <ComboBoxItem Content="Under 1 MB" Tag="under-1mb"/>
-                    <ComboBoxItem Content="1&#x2013;10 MB" Tag="1-10mb"/>
-                    <ComboBoxItem Content="Over 10 MB" Tag="over-10mb"/>
-                    <ComboBoxItem Content="Over 100 MB" Tag="over-100mb"/>
+                          ToolTip="{loc:Loc Show_all_completed_only_or_failed}" AutomationProperties.Name="{loc:Loc Filter_by_state}">
+                    <ComboBoxItem Content="{loc:Loc All}" Tag="All" IsSelected="True"/>
+                    <ComboBoxItem Content="{loc:Loc Completed}" Tag="Completed"/>
+                    <ComboBoxItem Content="{loc:Loc Failed}" Tag="Failed"/>
                 </ComboBox>
                 <ComboBox x:Name="SortCombo" Width="120" Margin="8,0,0,0" SelectionChanged="OnSearchOrFilterChanged"
-                          ToolTip="Sort the history" AutomationProperties.Name="Sort downloads">
-                    <ComboBoxItem Content="Newest first" Tag="NewestFirst" IsSelected="True"/>
-                    <ComboBoxItem Content="Oldest first" Tag="OldestFirst"/>
-                    <ComboBoxItem Content="Largest first" Tag="LargestFirst"/>
-                    <ComboBoxItem Content="Smallest first" Tag="SmallestFirst"/>
-                    <ComboBoxItem Content="Name A–Z" Tag="NameAscending"/>
+                          ToolTip="{loc:Loc Sort_the_history}" AutomationProperties.Name="{loc:Loc Sort_downloads}">
+                    <ComboBoxItem Content="{loc:Loc Newest_first}" Tag="NewestFirst" IsSelected="True"/>
+                    <ComboBoxItem Content="{loc:Loc Largest_first}" Tag="LargestFirst"/>
+                    <ComboBoxItem Content="{loc:Loc Name_A_Z}" Tag="NameAscending"/>
                 </ComboBox>
             </StackPanel>
-            <ListBox x:Name="DownloadsList" Background="{StaticResource SurfaceBrush}"
+            <ListBox x:Name="DownloadsList" AutomationProperties.AutomationId="DownloadsHistoryList" Background="{StaticResource SurfaceBrush}"
                      Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource HairlineBrush}"
                      MouseDoubleClick="OnOpen" SelectionChanged="OnSelectionChanged"
-                     KeyDown="OnHistoryKeyDown"
-                     SelectionMode="Extended"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.Name="Download history">
+                     AutomationProperties.Name="{loc:Loc Download_history}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="4,3">
@@ -110,21 +99,18 @@
         <!-- Bottom: note + history actions -->
         <StackPanel Grid.Row="2">
             <TextBlock x:Name="NoteText" Style="{StaticResource Note}"
-                       Text="Files Arena downloaded for you, newest first. The list is kept on this PC only."/>
+                       Text="{loc:Loc Files_Arena_downloaded_for_you_newest}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                <Button x:Name="OpenButton" Content="Open" Width="76" Height="30" Click="OnOpen"
+                <Button x:Name="OpenButton" Content="{loc:Loc Open}" Width="76" Height="30" Click="OnOpen"
                         Background="{StaticResource AccentBrush}" Foreground="{StaticResource AccentTextBrush}" BorderThickness="0"/>
-                <Button x:Name="FolderButton" Content="Show in folder" Width="104" Height="30" Margin="8,0,0,0" Click="OnShowInFolder"/>
-                <Button x:Name="CopyPathButton" Content="Copy path" Width="84" Height="30" Margin="8,0,0,0" Click="OnCopyPath"/>
-                <Button x:Name="OpenWithButton" Content="Open with…" Width="92" Height="30" Margin="8,0,0,0" Click="OnOpenWith"/>
-                <Button x:Name="DeleteFileButton" Content="Delete file" Width="86" Height="30" Margin="8,0,0,0" Click="OnDeleteFile"/>
-                <Button x:Name="DeleteSelectedButton" Content="Delete selected…" Width="120" Height="30" Margin="8,0,0,0"
-                        Click="OnDeleteSelected" Visibility="Collapsed"
-                        ToolTip="Delete every selected file from this PC, and their entries from this list (Ctrl+click or Shift+click to select several)"/>
+                <Button x:Name="FolderButton" Content="{loc:Loc Show_in_folder}" Width="104" Height="30" Margin="8,0,0,0" Click="OnShowInFolder"/>
+                <Button x:Name="CopyPathButton" Content="{loc:Loc Copy_path}" Width="84" Height="30" Margin="8,0,0,0" Click="OnCopyPath"/>
+                <Button x:Name="OpenWithButton" Content="{loc:Loc Open_with}" Width="92" Height="30" Margin="8,0,0,0" Click="OnOpenWith"/>
+                <Button x:Name="DeleteFileButton" Content="{loc:Loc Delete_file}" Width="86" Height="30" Margin="8,0,0,0" Click="OnDeleteFile"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                <Button Content="Clear history" Width="100" Height="30" Click="OnClear"/>
-                <Button Content="Close" Width="86" Height="30" Margin="8,0,0,0" IsCancel="True"/>
+                <Button Content="{loc:Loc Clear_history}" Width="100" Height="30" Click="OnClear"/>
+                <Button Content="{loc:Loc Close}" Width="86" Height="30" Margin="8,0,0,0" IsCancel="True"/>
             </StackPanel>
         </StackPanel>
     </Grid>

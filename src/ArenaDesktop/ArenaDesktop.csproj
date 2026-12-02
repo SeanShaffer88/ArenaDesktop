@@ -10,10 +10,11 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ArenaDesktop</AssemblyName>
     <RootNamespace>ArenaDesktop</RootNamespace>
-    <Version>0.22.2</Version>
-    <!-- Ship only English satellite assemblies: the shell UI is English-only,
-         and the self-contained runtime otherwise adds a folder per culture. -->
-    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>0.3.0</Version>
+    <!-- Ship only the satellite assemblies for languages the shell is
+         actually localized into (Phase 4: English neutral + Spanish);
+         the self-contained runtime otherwise adds a folder per culture. -->
+    <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
     <Authors>Sean Shaffer</Authors>
     <Description>A native Windows desktop client for Arena (arena.ai).</Description>
     <ApplicationIcon>arena.ico</ApplicationIcon>
