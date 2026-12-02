@@ -37,7 +37,7 @@ public partial class CompareWindow : Window
         _onCompleted = onCompleted;
         BuildTargetRows();
         if (_settings.ChatProviders.Count == 0)
-            StatusText.Text = "No providers yet — add one in AI providers (BYOK) first.";
+            StatusText.Text = Strings.Get("No_providers_yet_add_one_in");
     }
 
     private void BuildTargetRows()
@@ -67,12 +67,12 @@ public partial class CompareWindow : Window
     private async void OnRun(object sender, RoutedEventArgs e)
     {
         var prompt = PromptBox.Text.Trim();
-        if (prompt.Length == 0) { StatusText.Text = "Type a prompt first."; return; }
+        if (prompt.Length == 0) { StatusText.Text = Strings.Get("Type_a_prompt_first"); return; }
         var targets = _rows.Where(r => r.Include.IsChecked == true)
             .Select(r => new CompareTarget(r.Provider.DisplayName, r.Provider, r.Model.Text.Trim()))
             .Where(t => t.Model.Length > 0)
             .ToList();
-        if (targets.Count == 0) { StatusText.Text = "Tick at least one target with a model name."; return; }
+        if (targets.Count == 0) { StatusText.Text = Strings.Get("Tick_at_least_one_target_with"); return; }
 
         _runCts = new CancellationTokenSource();
         RunButton.IsEnabled = false;
@@ -94,7 +94,7 @@ public partial class CompareWindow : Window
         }
         catch (OperationCanceledException)
         {
-            StatusText.Text = "Stopped.";
+            StatusText.Text = Strings.Get("Stopped");
         }
         finally
         {
@@ -139,8 +139,8 @@ public partial class CompareWindow : Window
 
     private void OnCopyMarkdown(object sender, RoutedEventArgs e)
     {
-        if (_lastMarkdown.Length == 0) { StatusText.Text = "Nothing to copy yet — run a comparison first."; return; }
+        if (_lastMarkdown.Length == 0) { StatusText.Text = Strings.Get("Nothing_to_copy_yet_run_a"); return; }
         System.Windows.Clipboard.SetText(_lastMarkdown);
-        StatusText.Text = "Comparison copied as Markdown.";
+        StatusText.Text = Strings.Get("Comparison_copied_as_Markdown");
     }
 }
