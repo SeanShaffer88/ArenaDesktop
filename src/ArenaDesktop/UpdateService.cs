@@ -6,6 +6,15 @@ using ArenaDesktop.Core;
 
 namespace ArenaDesktop;
 
+/// <summary>How an update check ended (v0.4.0 — the check used to live inline in the main window).</summary>
+public enum UpdateOutcomeKind
+{
+    Available,
+    UpToDate,
+    Unreachable,
+    BadData,
+    Failed,
+}
 
 /// <summary>
 /// The check outcome. Since v0.13.0 (S9 #81/#88) an Available outcome
@@ -105,17 +114,14 @@ public static class UpdateService
         {
             log.Warn($"Update download: release {release.Tag} has no installer for {ArchToken}");
             return new UpdateDownloadResult(UpdateDownloadOutcome.NoInstallerForArch,
-                Message: $"The {release.Tag} release doesn't include an installer for this PC ({ArchToken}). " +
-                         "You can download the right one from the release page instead.");
+                Message: Strings.CoreFormat("update.noinstaller", release.Tag, ArchToken));
         }
         var sumsAsset = release.FindAsset(SumsFile.AssetName);
         if (sumsAsset is null)
         {
             log.Warn($"Update download: release {release.Tag} publishes no {SumsFile.AssetName} — refusing");
             return new UpdateDownloadResult(UpdateDownloadOutcome.SumsMissing,
-                Message: $"The {release.Tag} release doesn't publish a {SumsFile.AssetName} file, " +
-                         "so ArenaDesktop can't verify the installer is exactly what was released. " +
-                         "Nothing was downloaded. (Releases from this project always include the sums file.)");
+                Message: Strings.CoreFormat("update.nosums", release.Tag, SumsFile.AssetName));
         }
 
         Directory.CreateDirectory(updatesDir);
@@ -133,8 +139,7 @@ public static class UpdateService
             {
                 log.Warn($"Update download: {SumsFile.AssetName} has no entry for {installer.Name} — refusing");
                 return new UpdateDownloadResult(UpdateDownloadOutcome.SumsMissing,
-                    Message: $"The release's {SumsFile.AssetName} doesn't list {installer.Name}, " +
-                             "so the download can't be verified. Nothing was downloaded.");
+                    Message: Strings.CoreFormat("update.sumsnoentry", SumsFile.AssetName, installer.Name));
             }
 
             var sampler = new DownloadRateSampler();
@@ -168,9 +173,7 @@ public static class UpdateService
                 TryDelete(partialPath);
                 log.Error($"Update download: SHA-256 mismatch for {installer.Name} — file deleted, never launched");
                 return new UpdateDownloadResult(UpdateDownloadOutcome.HashMismatch,
-                    Message: "The downloaded installer's fingerprint (SHA-256) does NOT match the one " +
-                             "published with the release. The file was deleted and will not be run. " +
-                             "This can mean a corrupted download — or that the file isn't what was released.");
+                    Message: Strings.Core("update.hashmismatch"));
             }
             File.Move(partialPath, finalPath, overwrite: true);
             log.Info($"Update downloaded and verified: {installer.Name} ({release.Tag}, SHA-256 matches the release sums)");
@@ -180,14 +183,14 @@ public static class UpdateService
         {
             TryDelete(partialPath);
             log.Info("Update download cancelled by the user");
-            return new UpdateDownloadResult(UpdateDownloadOutcome.Failed, Message: "The download was cancelled.");
+            return new UpdateDownloadResult(UpdateDownloadOutcome.Failed, Message: Strings.Core("update.cancelled"));
         }
         catch (Exception ex)
         {
             TryDelete(partialPath);
             log.Warn($"Update download failed: {ex.Message}");
             return new UpdateDownloadResult(UpdateDownloadOutcome.Failed,
-                Message: "The update couldn't be downloaded. Check your connection and try again.");
+                Message: Strings.Core("update.failed"));
         }
     }
 

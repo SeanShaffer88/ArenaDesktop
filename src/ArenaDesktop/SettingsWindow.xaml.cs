@@ -39,37 +39,32 @@ public partial class SettingsWindow : Window
     private readonly DiagnosticLog _log;
     private readonly WebPrivacyGateway? _privacy;
     private readonly Action<AppSettings, string> _switchProfile;
-    private readonly Action<string, string>? _audit;
     private readonly Func<string>? _notificationTest;
     private readonly Func<string>? _globalHotkeyStatus;
-    private readonly List<System.Windows.FrameworkElement> _searchControlMatches = new();
-    private readonly List<string> _searchControlSectionIds = new();
-    private int _searchControlMatchIndex;
 
     public SettingsWindow(AppSettings working, DiagnosticLog log, WebPrivacyGateway? privacy,
         Action<AppSettings, string> switchProfile, Func<string>? notificationTest = null,
-        Func<string>? globalHotkeyStatus = null, Action<string, string>? audit = null)
+        Func<string>? globalHotkeyStatus = null)
     {
         _working = working;
         _log = log;
         _privacy = privacy;
         _switchProfile = switchProfile;
-        _audit = audit;
         _notificationTest = notificationTest;
         _globalHotkeyStatus = globalHotkeyStatus;
         InitializeComponent();
 
-        // Restore the remembered size and section after the left navigation
-        // and its page viewport have been created.
+        // S5 #48: reopen at the remembered size; the last section is
+        // restored on Loaded (once layout exists to scroll).
         Width = _working.SettingsWindowWidth;
         if (_working.SettingsWindowHeight > 0)
             Height = _working.SettingsWindowHeight;
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         Loaded += OnSettingsLoaded;
 
-        // The section registry (S5 #41/#48): id ↔ page container ↔ header,
-        // in layout order — shared by navigation, search and memory.
-        _sections = new (string, System.Windows.FrameworkElement, System.Windows.Controls.TextBlock)[]
+        // The section registry (S5 #41/#48): id ↔ container ↔ header,
+        // in layout order — shared by search and the scroll tracker.
+        _sections = new (string, System.Windows.Controls.StackPanel, System.Windows.Controls.TextBlock)[]
         {
             (SettingsSearch.BehaviorId, SectionBehavior, HeaderBehavior),
             (SettingsSearch.TrayId, SectionTray, HeaderTray),
@@ -81,7 +76,6 @@ public partial class SettingsWindow : Window
             (SettingsSearch.DataId, SectionData, HeaderData),
             (SettingsSearch.PrivacyId, SectionPrivacy, HeaderPrivacy),
         };
-        SectionNavigation.ItemsSource = SettingsSearch.Sections;
 
         // S6 #57: the zoom lists come from the step table for the
         // working extended-range choice; the toggle rebuilds them.
@@ -92,14 +86,20 @@ public partial class SettingsWindow : Window
 
         // S5 (#43/#44/#46): theme choices in ThemeMode order, accent
         // keys parallel to AccentCombo's items, text-scale factors.
-        ThemeCombo.Items.Add("Dark");
-        ThemeCombo.Items.Add("Light");
-        ThemeCombo.Items.Add("Follow Windows");
+        _languageKeys.AddRange(new[] { Core.UiCulture.SystemDefault, "en", "es" });
+        ThemeCombo.Items.Add(Strings.Get("Dark"));
+        ThemeCombo.Items.Add(Strings.Get("Light"));
+        ThemeCombo.Items.Add(Strings.Get("Follow_Windows"));
         // Shell layouts in ShellLayout order (Standard / Compact
         // Focus / Left Rail) — the combo index IS the enum value.
-        LayoutCombo.Items.Add("Standard");
-        LayoutCombo.Items.Add("Compact Focus");
-        LayoutCombo.Items.Add("Left Rail");
+        LayoutCombo.Items.Add(Strings.Get("Standard"));
+        LayoutCombo.Items.Add(Strings.Get("Compact_Focus"));
+        LayoutCombo.Items.Add(Strings.Get("Left_Rail"));
+        // Phase 4: language choices — System default, then each supported
+        // language named in its own language; _languageKeys parallels items.
+        LanguageCombo.Items.Add(Strings.Get("System_default"));
+        LanguageCombo.Items.Add("English");
+        LanguageCombo.Items.Add("Español");
         foreach (var (key, _, _) in AccentPalette.Palette)
         {
             _accentKeys.Add(key);
@@ -110,7 +110,7 @@ public partial class SettingsWindow : Window
 
         // S3 #24: accent-color choices — "None" then the fixed palette.
         _colorKeys.Add(null);
-        ProfileColorCombo.Items.Add("None");
+        ProfileColorCombo.Items.Add(Strings.Get("None"));
         foreach (var (key, _) in ProfileColors.Palette)
         {
             _colorKeys.Add(key);
@@ -118,8 +118,8 @@ public partial class SettingsWindow : Window
         }
 
         // S2 (#16/#21): collision-policy and history-cap choices.
-        CollisionPolicyCombo.Items.Add("Save as a new name");
-        CollisionPolicyCombo.Items.Add("Ask where to save");
+        CollisionPolicyCombo.Items.Add(Strings.Get("Save_as_a_new_name"));
+        CollisionPolicyCombo.Items.Add(Strings.Get("Ask_where_to_save"));
         foreach (var cap in DownloadHistoryStore.AllowedCaps)
             HistoryCapCombo.Items.Add(cap.ToString());
 
@@ -132,8 +132,8 @@ public partial class SettingsWindow : Window
         // so the UI and the confirm dialog always agree.
         foreach (var choice in ClearChoices)
             ClearChoiceCombo.Items.Add(ClearDataPlan.Title(choice));
-        ClearScopeCombo.Items.Add("This profile only");
-        ClearScopeCombo.Items.Add("All profiles");
+        ClearScopeCombo.Items.Add(Strings.Get("This_profile_only"));
+        ClearScopeCombo.Items.Add(Strings.Get("All_profiles"));
         ClearChoiceCombo.SelectedIndex = 2; // All site data — the pre-v0.11.0 behavior, one click away
         ClearScopeCombo.SelectedIndex = 0;
 
@@ -157,20 +157,20 @@ public partial class SettingsWindow : Window
         // mode list, and the three favorite pickers ("None" first,
         // then the registry's labels — the parallel id lists below
         // turn a combo index back into a mode id).
-        StartupModeCombo.Items.Add("Battle (Arena home)");
-        StartupModeCombo.Items.Add("Last mode I used");
-        StartupModeCombo.Items.Add("A specific mode");
+        StartupModeCombo.Items.Add(Strings.Get("Battle_Arena_home"));
+        StartupModeCombo.Items.Add(Strings.Get("Last_mode_I_used"));
+        StartupModeCombo.Items.Add(Strings.Get("A_specific_mode"));
         foreach (var mode in ArenaModes.All)
         {
             _startupSpecificModeIds.Add(mode.Id);
-            StartupSpecificModeCombo.Items.Add(mode.Label);
+            StartupSpecificModeCombo.Items.Add(Strings.Core($"mode.{mode.Id}.label"));
             _favoriteModeIds.Add(mode.Id);
         }
         foreach (var combo in new[] { FavoriteMode1Combo, FavoriteMode2Combo, FavoriteMode3Combo })
         {
-            combo.Items.Add("None");
+            combo.Items.Add(Strings.Get("None"));
             foreach (var mode in ArenaModes.All)
-                combo.Items.Add(mode.Label);
+                combo.Items.Add(Strings.Core($"mode.{mode.Id}.label"));
         }
 
         LoadControls();
@@ -185,26 +185,26 @@ public partial class SettingsWindow : Window
     /// <summary>Suspend-timeout choices in display order (S4 #34), parallel to SuspendTimeoutCombo's items.</summary>
     private static readonly (SuspendTimeout Value, string Label)[] SuspendTimeoutChoices =
     {
-        (SuspendTimeout.OneMinute, "1 minute"),
-        (SuspendTimeout.FiveMinutes, "5 minutes"),
-        (SuspendTimeout.FifteenMinutes, "15 minutes"),
-        (SuspendTimeout.Never, "Never"),
+        (SuspendTimeout.OneMinute, Strings.Get("S_1_minute")),
+        (SuspendTimeout.FiveMinutes, Strings.Get("S_5_minutes")),
+        (SuspendTimeout.FifteenMinutes, Strings.Get("S_15_minutes")),
+        (SuspendTimeout.Never, Strings.Get("Never")),
     };
 
     /// <summary>Update check-frequency choices in display order (S9 #83), parallel to UpdateFrequencyCombo's items.</summary>
     private static readonly (UpdateCheckFrequency Value, string Label)[] UpdateFrequencyChoices =
     {
-        (UpdateCheckFrequency.EveryLaunch, "Every launch"),
-        (UpdateCheckFrequency.Daily, "Once a day"),
-        (UpdateCheckFrequency.Weekly, "Once a week"),
-        (UpdateCheckFrequency.ManualOnly, "Manual only — I'll check myself"),
+        (UpdateCheckFrequency.EveryLaunch, Strings.Get("Every_launch")),
+        (UpdateCheckFrequency.Daily, Strings.Get("Once_a_day")),
+        (UpdateCheckFrequency.Weekly, Strings.Get("Once_a_week")),
+        (UpdateCheckFrequency.ManualOnly, Strings.Get("Manual_only_I_ll_check_myself")),
     };
 
     /// <summary>Update channel choices in display order (S9 #88), parallel to UpdateChannelCombo's items.</summary>
     private static readonly (UpdateChannel Value, string Label)[] UpdateChannelChoices =
     {
-        (UpdateChannel.Stable, "Stable releases only"),
-        (UpdateChannel.IncludePrereleases, "Stable + pre-releases"),
+        (UpdateChannel.Stable, Strings.Get("Stable_releases_only")),
+        (UpdateChannel.IncludePrereleases, Strings.Get("Stable_pre_releases")),
     };
 
     /// <summary>Mode ids parallel to StartupSpecificModeCombo's items (v0.3.0).</summary>
@@ -216,11 +216,9 @@ public partial class SettingsWindow : Window
     /// <summary>(Re)fill every control from the working settings — at open and after an import.</summary>
     private void LoadControls()
     {
-        _loadFailures.Clear();
         StartWithWindowsCheck.IsChecked = _working.StartWithWindows;
         StartMinimizedCheck.IsChecked = _working.StartMinimizedToTray;
         CloseToTrayCheck.IsChecked = _working.CloseToTray;
-        SimpleModeCheck.IsChecked = _working.SimpleMode;
         SuspendInTrayCheck.IsChecked = _working.SuspendWhenInTray;
         var timeoutIndex = Array.FindIndex(SuspendTimeoutChoices, c => c.Value == _working.TraySuspendTimeout);
         SuspendTimeoutCombo.SelectedIndex = timeoutIndex >= 0 ? timeoutIndex : 1;
@@ -236,7 +234,7 @@ public partial class SettingsWindow : Window
         var channelIndex = Array.FindIndex(UpdateChannelChoices, c => c.Value == _working.UpdateChannel);
         UpdateChannelCombo.SelectedIndex = channelIndex >= 0 ? channelIndex : 0;
         ShowWhatsNewCheck.IsChecked = _working.ShowWhatsNew;
-        Guard("the update snooze line", RefreshUpdateSnoozeNote);
+        RefreshUpdateSnoozeNote();
         // Modes pack (v0.3.0): the startup-mode shape picks the combo;
         // the specific combo follows the stored mode id; each
         // favorite combo shows its stored pick (or "None").
@@ -262,11 +260,6 @@ public partial class SettingsWindow : Window
         CollisionPolicyCombo.SelectedIndex = _working.CollisionPolicy == DownloadCollisionPolicy.AskWhereToSave ? 1 : 0;
         HistoryCapCombo.SelectedItem = DownloadHistoryStore.SanitizeCap(_working.DownloadHistoryCap).ToString();
         DownloadsFolderText.Text = _working.DownloadsFolder ?? "";
-        // Enhancement pack: the folder health check and the pinned-mode row.
-        Guard("the downloads-folder check", RefreshDownloadsFolderHealth);
-        Guard("the pinned-mode row", RefreshPinnedModeRow);
-        // (Behavior also owns the pinned-mode row; its note above the
-        // row points at ⋯ → Pin this mode for setting it.)
 
         // S6: extended zoom range (its handler rebuilds the step lists
         // when it changes), reduce motion, the shortcut editor rows.
@@ -279,9 +272,7 @@ public partial class SettingsWindow : Window
         // the LIVE registration, which the main window owns) and the
         // arenadesktop:// links toggle (#99 — its status line reads the
         // actual registration, not the clone).
-        // A lambda, not a method group: RefreshGlobalHotkeyControls takes an
-        // optional override, and an optional parameter does not convert to Action.
-        Guard("the global hotkey row", () => RefreshGlobalHotkeyControls());
+        RefreshGlobalHotkeyControls();
         ProtocolLinksCheck.IsChecked = _working.RegisterProtocolLinks;
         ProtocolStatus.Text = ProtocolRegistration.StatusText(_working);
 
@@ -290,24 +281,18 @@ public partial class SettingsWindow : Window
 
         // S5: appearance controls + the toolbar editor + the data note.
         ThemeCombo.SelectedIndex = (int)_working.Theme;
+        var languageIndex = _languageKeys.IndexOf(_working.Language);
+        LanguageCombo.SelectedIndex = languageIndex >= 0 ? languageIndex : 0;
         LayoutCombo.SelectedIndex = (int)_working.ShellLayout;
-        DimToolbarCheck.IsChecked = _working.DimToolbarWhenReading;
-        SpeakStatusCheck.IsChecked = _working.SpeakStatusMessages;
-        RebuildClipboardLifetimeCombo();
         var accentIndex = _accentKeys.IndexOf(_working.AccentColor);
         AccentCombo.SelectedIndex = accentIndex >= 0 ? accentIndex : 0;
         TextScaleCombo.SelectedItem = ShellTextScale.FormatPercent(_working.ShellFontScale);
         RebuildToolbarEditor();
-        PermissionsTransparencyText.Text = PermissionsTransparency.RenderText();
-        AuditList.ItemsSource = AuditLog.ReadRecent(AppPaths.AuditLogPath, 100)
-            .Select(a => $"{a.Utc.LocalDateTime:yyyy-MM-dd HH:mm} — {a.Kind}: {a.Detail}").ToList();
         PortableNote.Text = AppPaths.IsPortable
-            ? $"Portable mode is ON: settings, download history, logs and the WebView2 sign-in profiles live in {AppPaths.RootDir} — a data folder beside the app. The sign-in only works for this Windows user on this PC: WebView2 cookies are protected by Windows for this user and machine, so a copy taken elsewhere will ask you to sign in again."
-            : $"Settings, download history, and logs live in {AppPaths.RootDir}. For portable use, put an empty file named portable.txt beside ArenaDesktop.exe and restart: settings and sign-in profiles then live in a data folder beside the app and start fresh there — nothing is moved automatically.";
+            ? Strings.Format("Portable_mode_is_ON_settings_download", AppPaths.RootDir)
+            : Strings.Format("Settings_download_history_and_logs_live", AppPaths.RootDir);
 
-        // Reading a profile's folder size touches the disk, which is the one
-        // part of this that can fail on a machine that is not ours.
-        Guard("the profile list", () => RefreshProfileCombo(_working.ActiveProfileId));
+        RefreshProfileCombo(_working.ActiveProfileId);
 
         // S7: privacy section state — the autofill toggles (#68), the
         // clear-data plan note (#61), the app lock (#64), the privacy
@@ -315,67 +300,17 @@ public partial class SettingsWindow : Window
         // forget: they fill their rows when WebView2 answers).
         PasswordAutosaveCheck.IsChecked = _working.PasswordAutosaveEnabled;
         GeneralAutofillCheck.IsChecked = _working.GeneralAutofillEnabled;
-        SharedFolderCheck.IsChecked = _working.SharedFolderEnabled;
-        SharedFolderText.Text = _working.SharedFolderPath ?? "";
-        Guard("the clear-data note", UpdateClearPlanNote);
-        Guard("the app-lock row", RefreshLockUi);
-        Guard("the privacy report", RefreshPrivacyReport);
-        // Both of these are fire-and-forget reads that fill their rows when
-        // WebView2 answers; guarding them keeps an immediate failure from
-        // escaping the load.
-        Guard("the permissions row", () => _ = RefreshPermissionsAsync());
-        Guard("the site-data row", () => _ = RefreshSiteDataAsync());
-        Guard("the backup list", RefreshBackupRows); // S8 #79: the rotating-backup list
+        UpdateClearPlanNote();
+        RefreshLockUi();
+        RefreshPrivacyReport();
+        _ = RefreshPermissionsAsync();
+        _ = RefreshSiteDataAsync();
+        RefreshBackupRows(); // S8 #79: the rotating-backup list
 
         // S5 #46: the Settings window's own text follows the scale
         // (re-applied after every LoadControls — the design sizes are
         // remembered, so this never compounds).
-        Guard("text scaling", () => ShellTextScaling.Apply(this, _working.ShellFontScale));
-
-        ShowLoadFailures();
-    }
-
-    /// <summary>Load-time steps that threw (v0.13.0), named in the banner and the log.</summary>
-    private readonly List<string> _loadFailures = new();
-
-    /// <summary>
-    /// Run one load step. A failure is logged with the step's name and listed
-    /// in the banner; the rest of the window still loads and still works.
-    /// Before this, any single throw here meant Settings never appeared and the
-    /// user got a message box pointing at a log file (the v0.12.0 report).
-    /// </summary>
-    private void Guard(string step, Action action)
-    {
-        try
-        {
-            action();
-        }
-        catch (Exception ex)
-        {
-            _loadFailures.Add(step);
-            _log.Error($"Settings: {step} failed: {ex}");
-        }
-    }
-
-    /// <summary>Show what did not load, or hide the banner when everything did.</summary>
-    private void ShowLoadFailures()
-    {
-        if (LoadFailureBanner is null)
-            return;
-        if (_loadFailures.Count == 0)
-        {
-            LoadFailureBanner.Visibility = Visibility.Collapsed;
-            return;
-        }
-        // Whole sentences, no fragment: the old text led with the bare step
-        // name ("the profile list. The rest of this window works…"), which
-        // read as a sentence cut off mid-thought. Name what could not be
-        // shown, say the rest works, and say where the details live.
-        LoadFailureDetail.Text =
-            $"Could not show: {string.Join("; ", _loadFailures)}. " +
-            "Everything else in this window works as normal. " +
-            "The log has the technical details — open it from the ⋯ menu: Help → View log.";
-        LoadFailureBanner.Visibility = Visibility.Visible;
+        ShellTextScaling.Apply(this, _working.ShellFontScale);
     }
 
     /// <summary>The snooze line + its cancel button (S9 #83): visible only while a snooze is actually in force.</summary>
@@ -412,16 +347,9 @@ public partial class SettingsWindow : Window
     /// <summary>Read the plain controls back into the working settings (OK and Export share this).</summary>
     private void HarvestControls()
     {
-        // Enhancement pack: the toolbar-dimming preference.
-        _working.DimToolbarWhenReading = DimToolbarCheck.IsChecked == true;
-        // Hardening pack: the status announcements and the clipboard lifetime.
-        _working.SpeakStatusMessages = SpeakStatusCheck.IsChecked == true;
-        _working.ClipboardClearMinutes =
-            ClipboardClearCombo.SelectedItem is ClipboardLifetimeOption clipOption ? clipOption.Minutes : 0;
         _working.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         _working.StartMinimizedToTray = StartMinimizedCheck.IsChecked == true;
         _working.CloseToTray = CloseToTrayCheck.IsChecked == true;
-        _working.SimpleMode = SimpleModeCheck.IsChecked == true;
         _working.SuspendWhenInTray = SuspendInTrayCheck.IsChecked == true;
         if (SuspendTimeoutCombo.SelectedIndex >= 0 && SuspendTimeoutCombo.SelectedIndex < SuspendTimeoutChoices.Length)
             _working.TraySuspendTimeout = SuspendTimeoutChoices[SuspendTimeoutCombo.SelectedIndex].Value;
@@ -491,6 +419,8 @@ public partial class SettingsWindow : Window
         // see the toolbar editor handlers).
         if (ThemeCombo.SelectedIndex >= 0 && ThemeCombo.SelectedIndex <= (int)Core.ThemeMode.FollowSystem)
             _working.Theme = (Core.ThemeMode)ThemeCombo.SelectedIndex;
+        if (LanguageCombo.SelectedIndex >= 0 && LanguageCombo.SelectedIndex < _languageKeys.Count)
+            _working.Language = _languageKeys[LanguageCombo.SelectedIndex];
         if (LayoutCombo.SelectedIndex >= 0 && LayoutCombo.SelectedIndex <= (int)Core.ShellLayout.LeftRail)
             _working.ShellLayout = (Core.ShellLayout)LayoutCombo.SelectedIndex;
         if (AccentCombo.SelectedIndex >= 0 && AccentCombo.SelectedIndex < _accentKeys.Count)
@@ -507,16 +437,8 @@ public partial class SettingsWindow : Window
         // (AppLock.IsLockActive enforces the same rule everywhere).
         _working.PasswordAutosaveEnabled = PasswordAutosaveCheck.IsChecked == true;
         _working.GeneralAutofillEnabled = GeneralAutofillCheck.IsChecked == true;
-        // Shared folder (2026-12-01): the toggle + the picked folder
-        // text (blank = nothing shared, even with the switch on).
-        _working.SharedFolderEnabled = SharedFolderCheck.IsChecked == true;
-        _working.SharedFolderPath = string.IsNullOrWhiteSpace(SharedFolderText.Text)
-            ? null
-            : SharedFolderText.Text.Trim();
         _working.AppLockEnabled = AppLockEnabledCheck.IsChecked == true && AppLock.HasValidRecord(_working);
         _working.AppLockOnTrayHide = AppLockTrayHideCheck.IsChecked == true;
-        _working.AppLockIdleMinutes = (AppLockIdleCombo.SelectedItem as IdleLockOption)?.Minutes
-                                      ?? IdleLock.NeverMinutes;
         // S5 #48: remember where Settings was left (size + section).
         if (ActualWidth > 0)
             _working.SettingsWindowWidth = ActualWidth;
@@ -547,7 +469,7 @@ public partial class SettingsWindow : Window
     {
         _copyFromIds.Clear();
         _copyFromIds.Add(null);
-        var items = new List<string> { "Don't copy settings" };
+        var items = new List<string> { Strings.Get("Don_t_copy_settings") };
         foreach (var p in _working.Profiles)
         {
             _copyFromIds.Add(p.Id);
@@ -572,9 +494,6 @@ public partial class SettingsWindow : Window
                                          && selected.Id != _working.ActiveProfileId
                                          && _working.Profiles.Count > 1;
         CreateShortcutButton.IsEnabled = selected is not null;
-        ExportProfileSettingsButton.IsEnabled = selected is not null;
-        ImportProfileSettingsButton.IsEnabled = selected is not null;
-        OpenProfileDataFolderButton.IsEnabled = selected is not null;
         // S5 #47: the 3-way start-page choice (replaces the old
         // StartAtHome checkbox; EnsureValid keeps the bool in sync).
         _syncingStartPage = true;
@@ -617,11 +536,11 @@ public partial class SettingsWindow : Window
     private static string DescribeCap(AccountProfile profile)
     {
         var cleaned = profile.LastCacheCleanupUtc is { } utc
-            ? $" Last cleanup: {utc.LocalDateTime:MMM d, HH:mm} — freed {DownloadText.FormatBytes(profile.LastCacheCleanupFreedBytes)}."
+            ? Strings.Format("Last_cleanup_arg0_freed_arg1", utc.LocalDateTime.ToString("MMM d, HH:mm"), DownloadText.FormatBytes(profile.LastCacheCleanupFreedBytes))
             : "";
         return profile.DataCapBytes <= 0
-            ? "No size cap: this profile's data folder grows as Arena uses it." + cleaned
-            : $"When this profile's data folder passes {ProfileDataCaps.Label(profile.DataCapBytes)}, only its disposable caches are emptied, oldest first — cookies and sign-ins are never touched." + cleaned;
+            ? Strings.Get("No_size_cap_this_profile_s") + cleaned
+            : Strings.Format("When_this_profile_s_data_folder", CapLabel(profile.DataCapBytes)) + cleaned;
     }
 
     private void OnProfileDataCapChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -643,7 +562,7 @@ public partial class SettingsWindow : Window
             return;
         var dialog = new OpenFolderDialog
         {
-            Title = $"Choose where profile \"{selected.Name}\" saves downloads",
+            Title = Strings.Format("Choose_where_profile_arg0_saves_downloads", selected.Name),
             InitialDirectory = Directory.Exists(ProfileDownloadsFolderText.Text)
                 ? ProfileDownloadsFolderText.Text
                 : AppPaths.DownloadsHint,
@@ -667,28 +586,6 @@ public partial class SettingsWindow : Window
         ProfileDownloadsFolderText.Text = "";
         ClearProfileFolderButton.IsEnabled = false;
     }
-
-    // ── Shared folder (2026-12-01): pick / clear the one folder the
-    // bridge may expose. The text box is read-only; the value is
-    // harvested with the other Privacy controls on OK. ──
-    private void OnBrowseSharedFolder(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFolderDialog
-        {
-            Title = "Choose the folder Arena may read (read-only)",
-            InitialDirectory = Directory.Exists(SharedFolderText.Text)
-                ? SharedFolderText.Text
-                : AppPaths.DownloadsHint,
-        };
-        var invoker = FocusReturn.Capture();
-        var chosen = dialog.ShowDialog(this) == true;
-        FocusReturn.Restore(invoker);
-        if (chosen)
-            SharedFolderText.Text = dialog.FolderName;
-    }
-
-    private void OnClearSharedFolder(object sender, RoutedEventArgs e) =>
-        SharedFolderText.Text = "";
 
     // ── S5 #47: start-page write-through, like the other per-profile controls ──
     private bool _syncingStartPage;
@@ -725,7 +622,7 @@ public partial class SettingsWindow : Window
         ProfileCustomUrlNote.Text = selected is null || selected.StartPage != StartPageMode.Custom
             ? ""
             : StartPagePolicy.IsValidCustomUrl(selected.CustomStartUrl)
-                ? "This profile will start at that Arena page."
+                ? Strings.Get("This_profile_will_start_at_that")
                 : "That address can't be used — it must be an https:// arena.ai page. Until it is fixed, this profile starts at the Arena home page instead.";
     }
 
@@ -805,148 +702,11 @@ public partial class SettingsWindow : Window
         if (SelectedProfile is not { } selected)
             return;
         var error = ProfileShortcut.CreateOnDesktop(selected, _log);
-        ProfileNote.Text = error ?? $"Desktop shortcut created: {Profiles.ShortcutFileName(selected)}";
+        ProfileNote.Text = error ?? Strings.Format("Desktop_shortcut_created_arg0", Profiles.ShortcutFileName(selected));
     }
 
     private void OnProfileSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
         UpdateProfileButtons();
-
-    private void OnExportProfileSettings(object sender, RoutedEventArgs e)
-    {
-        HarvestControls();
-        if (SelectedProfile is not { } selected)
-            return;
-        var dialog = new Microsoft.Win32.SaveFileDialog
-        {
-            FileName = $"arenadesktop-profile-{selected.Id}.json",
-            Filter = "Profile settings (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Export profile settings",
-        };
-        var invoker = FocusReturn.Capture();
-        var chosen = dialog.ShowDialog(this) == true;
-        FocusReturn.Restore(invoker);
-        if (!chosen)
-            return;
-        invoker = FocusReturn.Capture();
-        var encrypt = System.Windows.MessageBox.Show(this,
-            "Encrypt this profile export with a password?\n\n" +
-            "Yes — encrypted; you'll choose a password next.\n" +
-            "No — plain JSON, readable by anyone who opens it. It contains the profile name, custom start page and local folder choices, but not sign-in cookies or site data.",
-            "Export profile settings", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        FocusReturn.Restore(invoker);
-        if (encrypt == MessageBoxResult.Cancel)
-            return;
-        string contents = ProfileSettingsTransfer.Export(selected);
-        if (encrypt == MessageBoxResult.Yes)
-        {
-            var prompt = new PasswordPromptWindow(
-                "Choose a password for this encrypted profile export. You'll need it to restore the file; it can't be recovered.",
-                confirm: true) { Owner = this };
-            if (FocusReturn.ShowDialog(prompt) != true)
-                return;
-            contents = EncryptedExport.Encrypt(contents, prompt.Password);
-        }
-        try
-        {
-            File.WriteAllText(dialog.FileName, contents);
-            ProfileNote.Text = encrypt == MessageBoxResult.Yes
-                ? $"Encrypted profile preferences exported to {dialog.FileName}. Sign-in cookies and site data are not included."
-                : $"Profile preferences exported to {dialog.FileName} as plain JSON. It contains the profile name, custom start page and local folder choices, but no sign-in cookies or site data.";
-            _log.Info(encrypt == MessageBoxResult.Yes
-                ? "Profile settings exported (encrypted) from Settings window"
-                : "Profile settings exported (plain) from Settings window");
-        }
-        catch (Exception ex)
-        {
-            ProfileNote.Text = $"Couldn't export profile settings ({ex.Message}).";
-            _log.Warn($"Profile settings export failed: {ex.Message}");
-        }
-    }
-
-    private void OnOpenProfileDataFolder(object sender, RoutedEventArgs e)
-    {
-        if (SelectedProfile is not { } selected)
-            return;
-        var path = AppPaths.ProfileDir(selected.Id);
-        var invoker = FocusReturn.Capture();
-        var confirm = System.Windows.MessageBox.Show(this,
-            $"Open this profile's WebView2 site-data folder?\n\n{path}\n\n" +
-            "It contains sign-in cookies and private site data. Do not copy or replace its files while ArenaDesktop is running. " +
-            "Exit ArenaDesktop fully before backing it up or restoring it. A copy usually works only for the same Windows user on the same PC.",
-            "Profile site data", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-        FocusReturn.Restore(invoker);
-        if (confirm != MessageBoxResult.OK)
-            return;
-        try
-        {
-            Directory.CreateDirectory(path);
-            var start = new ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = true };
-            start.ArgumentList.Add(path);
-            Process.Start(start);
-            ProfileNote.Text = $"Opened {path}. Exit ArenaDesktop before copying or restoring files in this folder.";
-        }
-        catch (Exception ex)
-        {
-            ProfileNote.Text = $"Couldn't open the profile data folder ({ex.Message}).";
-        }
-    }
-
-    private void OnImportProfileSettings(object sender, RoutedEventArgs e)
-    {
-        HarvestControls();
-        if (SelectedProfile is not { } selected)
-            return;
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Filter = "Profile settings (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Restore profile settings",
-        };
-        var invoker = FocusReturn.Capture();
-        var chosen = dialog.ShowDialog(this) == true;
-        FocusReturn.Restore(invoker);
-        if (!chosen)
-            return;
-        string json;
-        try { json = File.ReadAllText(dialog.FileName); }
-        catch (Exception ex)
-        {
-            ProfileNote.Text = $"Couldn't read profile settings ({ex.Message}).";
-            return;
-        }
-        if (EncryptedExport.IsEncrypted(json))
-        {
-            var prompt = new PasswordPromptWindow(
-                "This profile settings export is encrypted. Type its password to restore it:",
-                confirm: false) { Owner = this };
-            if (FocusReturn.ShowDialog(prompt) != true)
-                return;
-            if (!EncryptedExport.TryDecrypt(json, prompt.Password, out var plain, out _, out var decryptMessage)
-                || plain is null)
-            {
-                ProfileNote.Text = decryptMessage ?? "That encrypted profile file couldn't be opened.";
-                return;
-            }
-            json = plain;
-        }
-        if (!ProfileSettingsTransfer.TryImport(json, out var snapshot, out var error) || snapshot is null)
-        {
-            ProfileNote.Text = error ?? "That profile settings file couldn't be used.";
-            return;
-        }
-        invoker = FocusReturn.Capture();
-        var confirm = System.Windows.MessageBox.Show(this,
-            $"Restore the preferences from profile \"{snapshot.Name}\" into \"{selected.Name}\"?\n\n" +
-            "This replaces the selected profile's name, start page, downloads folder, color, zoom and data cap. " +
-            "Its sign-in, cookies, site data, profile id and session history are not changed. Review the result, then choose OK to save.",
-            "Restore profile settings", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        FocusReturn.Restore(invoker);
-        if (confirm != MessageBoxResult.Yes)
-            return;
-        ProfileSettingsTransfer.Apply(snapshot, selected);
-        RefreshProfileCombo(selected.Id);
-        ProfileNote.Text = $"Preferences restored into {selected.Name}. Sign-in and site data were left untouched; choose OK to save.";
-        _log.Info("Profile settings restored in Settings window");
-    }
 
     private void OnAddProfile(object sender, RoutedEventArgs e)
     {
@@ -954,8 +714,8 @@ public partial class SettingsWindow : Window
         {
             var capInvoker = FocusReturn.Capture();
             System.Windows.MessageBox.Show(this,
-                $"ArenaDesktop supports up to {Profiles.MaxProfiles} profiles.",
-                "Profiles", MessageBoxButton.OK, MessageBoxImage.Information);
+                Strings.Format("ArenaDesktop_supports_up_to_arg0_profiles", Profiles.MaxProfiles),
+                Strings.Get("Profiles"), MessageBoxButton.OK, MessageBoxImage.Information);
             FocusReturn.Restore(capInvoker);
             return;
         }
@@ -965,10 +725,8 @@ public partial class SettingsWindow : Window
         {
             var warnInvoker = FocusReturn.Capture();
             var warn = System.Windows.MessageBox.Show(this,
-                $"You already have {_working.Profiles.Count} profiles. " +
-                "Each profile keeps its own Arena sign-in data on this PC, so many profiles use more disk.\n\n" +
-                "Add another profile?",
-                "Profiles", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Strings.Format("You_already_have_arg0_profiles_Each", _working.Profiles.Count),
+                Strings.Get("Profiles"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (warn != MessageBoxResult.Yes)
             {
                 FocusReturn.Restore(warnInvoker);
@@ -976,7 +734,7 @@ public partial class SettingsWindow : Window
             }
         }
         var name = string.IsNullOrWhiteSpace(NewProfileNameText.Text)
-            ? $"Profile {_working.Profiles.Count + 1}"
+            ? Strings.Format("Profile_arg0_adcd", _working.Profiles.Count + 1)
             : NewProfileNameText.Text.Trim();
         // S3 #29: optionally seed the new profile's SETTINGS from an
         // existing one — never its sign-in or session state.
@@ -1007,10 +765,8 @@ public partial class SettingsWindow : Window
             return;
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            $"Switch to profile \"{selected.Name}\"?\n\n" +
-            "ArenaDesktop restarts now with that profile's sign-in. " +
-            "Any other unsaved changes in this window are discarded.",
-            "Switch profile", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Format("Switch_to_profile_arg0_ArenaDesktop_restarts", selected.Name),
+            Strings.Get("Switch_profile"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             FocusReturn.Restore(invoker);
@@ -1024,7 +780,7 @@ public partial class SettingsWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Choose where ArenaDesktop saves downloads",
+            Title = Strings.Get("Choose_where_ArenaDesktop_saves_downloads"),
             InitialDirectory = Directory.Exists(DownloadsFolderText.Text)
                 ? DownloadsFolderText.Text
                 : AppPaths.DownloadsHint,
@@ -1033,123 +789,7 @@ public partial class SettingsWindow : Window
         var chosen = dialog.ShowDialog(this) == true;
         FocusReturn.Restore(invoker);
         if (chosen)
-        {
             DownloadsFolderText.Text = dialog.FolderName;
-            RefreshDownloadsFolderHealth();
-        }
-    }
-
-    /// <summary>
-    /// Enhancement pack: check that the chosen downloads folder exists,
-    /// can be written to, and has room, and say so in one plain line.
-    /// The check is a single tiny probe file, created and deleted at
-    /// once; a folder that can't be probed is reported as unprobed,
-    /// never as healthy.
-    /// </summary>
-    private void RefreshDownloadsFolderHealth()
-    {
-        if (DownloadsFolderHealthText is null)
-            return;
-        var folder = DownloadsFolderText?.Text;
-        DownloadsFolderCheck check;
-        try
-        {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                check = new DownloadsFolderCheck(null, false, false, null, null);
-            }
-            else if (!Directory.Exists(folder))
-            {
-                check = new DownloadsFolderCheck(folder, Exists: false, Writable: false, FreeBytes: null, Error: null);
-            }
-            else
-            {
-                var probe = Path.Combine(folder, $".arenadesktop-write-test-{Guid.NewGuid():N}.tmp");
-                try
-                {
-                    File.WriteAllText(probe, "probe");
-                    File.Delete(probe);
-                }
-                catch
-                {
-                    check = new DownloadsFolderCheck(folder, Exists: true, Writable: false, FreeBytes: null, Error: null);
-                    DownloadsFolderHealthText.Text = check.Line;
-                    DownloadsFolderHealthText.Visibility = Visibility.Visible;
-                    return;
-                }
-                long? free = null;
-                try
-                {
-                    free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)) ?? "").AvailableFreeSpace;
-                }
-                catch
-                {
-                    free = null; // a UNC path or an odd drive — the line says space unknown
-                }
-                check = new DownloadsFolderCheck(folder, Exists: true, Writable: true, FreeBytes: free, Error: null);
-            }
-        }
-        catch (Exception ex)
-        {
-            check = DownloadsFolderCheck.Failed(folder, ex.Message);
-        }
-        DownloadsFolderHealthText.Text = check.Line;
-        DownloadsFolderHealthText.Visibility = Visibility.Visible;
-        _log.Info($"Downloads folder check: {check.Line}");
-    }
-
-    /// <summary>Enhancement pack: the toolbar-dimming toggle, written straight into the working clone (OK still decides whether it ships).</summary>
-    private void OnDimToolbarChanged(object sender, RoutedEventArgs e)
-    {
-        if (DimToolbarCheck is not null)
-            _working.DimToolbarWhenReading = DimToolbarCheck.IsChecked == true;
-    }
-
-    /// <summary>One choice in the clipboard-lifetime combo (hardening pack).</summary>
-    private sealed record ClipboardLifetimeOption(string Label, int Minutes)
-    {
-        public override string ToString() => Label;
-    }
-
-    /// <summary>
-    /// Fill the clipboard-lifetime combo with "Never" plus the offered
-    /// delays, and select the stored one (hardening pack). An unknown
-    /// stored value reads as Never — the sanitizer's answer, restated
-    /// here so the UI and the model can never disagree.
-    /// </summary>
-    private void RebuildClipboardLifetimeCombo()
-    {
-        if (ClipboardClearCombo is null)
-            return;
-        var options = new List<ClipboardLifetimeOption> { new("Never", 0) };
-        options.AddRange(ClipboardLifetime.OfferedMinutes.Select(m =>
-            new ClipboardLifetimeOption(m == 1 ? "1 minute" : $"{m} minutes", m)));
-        var selectedMinutes = ClipboardLifetime.Sanitize(_working.ClipboardClearMinutes);
-        ClipboardClearCombo.ItemsSource = options;
-        ClipboardClearCombo.SelectedItem = options.FirstOrDefault(o => o.Minutes == selectedMinutes) ?? options[0];
-    }
-
-    /// <summary>Hardening pack: the status-announcement toggle, written into the working clone like every other checkbox here.</summary>
-    private void OnSpeakStatusChanged(object sender, RoutedEventArgs e)
-    {
-        if (SpeakStatusCheck is not null)
-            _working.SpeakStatusMessages = SpeakStatusCheck.IsChecked == true;
-    }
-
-    /// <summary>Enhancement pack: the pinned-mode row in Behavior — what is pinned, and a one-click way to clear it.</summary>
-    private void RefreshPinnedModeRow()
-    {
-        if (PinnedModeText is null)
-            return;
-        var mode = PinnedMode.Resolve(_working.PinnedModeId);
-        PinnedModeText.Text = mode is null ? "Nothing pinned." : $"Pinned: {mode.Label}";
-        UnpinModeButton.Visibility = mode is null ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private void OnUnpinModeSetting(object sender, RoutedEventArgs e)
-    {
-        _working.PinnedModeId = null;
-        RefreshPinnedModeRow();
     }
 
     // ───────────────────────── S7: privacy & security ─────────────────────────
@@ -1173,15 +813,15 @@ public partial class SettingsWindow : Window
     {
         if (ClearPlanNote is null)
             return;
-        ClearPlanNote.Text = ClearDataPlan.Describe(SelectedClearChoice) + " " +
-            ClearDataPlan.DescribeScope(SelectedClearScope, ActiveProfileName, _working.Profiles.Count);
+        ClearPlanNote.Text = LocalizedClearDescribe(SelectedClearChoice) + " " +
+            LocalizedClearScope(SelectedClearScope);
     }
 
     private async void OnClearDataGranular(object sender, RoutedEventArgs e)
     {
         if (_privacy is null)
         {
-            ClearResultNote.Text = "The web view isn't running yet — try again once Arena has loaded.";
+            ClearResultNote.Text = Strings.Get("The_web_view_isn_t_running");
             return;
         }
         var choice = SelectedClearChoice;
@@ -1191,9 +831,9 @@ public partial class SettingsWindow : Window
             : new List<(string, string)> { (_working.ActiveProfileId, ActiveProfileName) };
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            $"{ClearDataPlan.Title(choice)} — {ClearDataPlan.DescribeScope(scope, ActiveProfileName, _working.Profiles.Count)}\n\n" +
-            ClearDataPlan.Describe(choice),
-            "Clear browsing data", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            $"{LocalizedClearTitle(choice)} — {LocalizedClearScope(scope)}\n\n" +
+            LocalizedClearDescribe(choice),
+            Strings.Get("Clear_browsing_data"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         FocusReturn.Restore(invoker);
         if (confirm != MessageBoxResult.Yes)
             return;
@@ -1202,8 +842,6 @@ public partial class SettingsWindow : Window
         {
             var result = await _privacy.ClearAsync(choice, targets);
             ClearResultNote.Text = result.Summary;
-            if (result.Success)
-                _audit?.Invoke(AuditLog.DataCleared, $"{choice} / {scope}");
             _ = RefreshSiteDataAsync();
             // The pre-v0.11.0 flow, preserved: a successful clear that
             // signed the RUNNING profile out closes Settings (adopting
@@ -1232,7 +870,7 @@ public partial class SettingsWindow : Window
     {
         if (_privacy?.LiveEnvironment is not { } environment)
         {
-            SelfTestResultText.Text = "The web view is still starting — give it a moment and try again.";
+            SelfTestResultText.Text = Strings.Get("The_web_view_is_still_starting");
             return;
         }
         var dialog = new MicTestWindow(environment, _log) { Owner = this };
@@ -1272,7 +910,7 @@ public partial class SettingsWindow : Window
     {
         if (_notificationTest is null)
         {
-            SelfTestResultText.Text = "The test notification isn't available right now.";
+            SelfTestResultText.Text = Strings.Get("The_test_notification_isn_t_available");
             return;
         }
         var line = _notificationTest();
@@ -1285,16 +923,16 @@ public partial class SettingsWindow : Window
         PermissionRows.Children.Clear();
         if (_privacy is null || !_privacy.IsLiveReady)
         {
-            PermissionsNote.Text = "The web view isn't running yet, so saved permissions can't be read. " +
-                "ArenaDesktop's own policy stands either way: microphone and notifications are granted to arena.ai when the page asks; everything else is denied.";
+            PermissionsNote.Text = Strings.Get("The_web_view_isn_t_running_8198") +
+                Strings.Get("ArenaDesktop_s_own_policy_stands_either");
             return;
         }
         try
         {
             var rows = await _privacy.GetPermissionsAsync();
             PermissionsNote.Text = rows.Count == 0
-                ? "No site has a saved permission choice in this profile. ArenaDesktop's own policy: microphone and notifications are granted to arena.ai when the page asks; everything else is denied."
-                : "Saved choices in this profile (from any site the profile has visited). Allow / Block change the saved choice; Forget returns it to asking ArenaDesktop's policy each time:";
+                ? Strings.Get("No_site_has_a_saved_permission")
+                : Strings.Get("Saved_choices_in_this_profile_from");
             foreach (var row in rows)
             {
                 var line = new System.Windows.Controls.StackPanel
@@ -1309,15 +947,15 @@ public partial class SettingsWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 });
-                line.Children.Add(PermissionButton("Allow", row, CoreWebView2PermissionState.Allow));
-                line.Children.Add(PermissionButton("Block", row, CoreWebView2PermissionState.Deny));
-                line.Children.Add(PermissionButton("Forget", row, CoreWebView2PermissionState.Default));
+                line.Children.Add(PermissionButton(Strings.Get("Allow"), row, CoreWebView2PermissionState.Allow));
+                line.Children.Add(PermissionButton(Strings.Get("Block"), row, CoreWebView2PermissionState.Deny));
+                line.Children.Add(PermissionButton(Strings.Get("Forget"), row, CoreWebView2PermissionState.Default));
                 PermissionRows.Children.Add(line);
             }
         }
         catch (Exception ex)
         {
-            PermissionsNote.Text = $"Couldn't read saved permissions ({ex.Message}).";
+            PermissionsNote.Text = Strings.Format("Couldn_t_read_saved_permissions_arg0", ex.Message);
         }
     }
 
@@ -1329,7 +967,7 @@ public partial class SettingsWindow : Window
             Width = 58,
             Margin = new Thickness(4, 0, 0, 0),
             Tag = (row, state),
-            ToolTip = $"{label} {row.Kind} for {row.Host}",
+            ToolTip = Strings.Format("arg0_arg1_for_arg2", label, row.Kind, row.Host),
         };
         button.Click += OnPermissionButton;
         return button;
@@ -1346,7 +984,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            PermissionsNote.Text = $"Couldn't change that permission ({ex.Message}).";
+            PermissionsNote.Text = Strings.Format("Couldn_t_change_that_permission_arg0", ex.Message);
         }
     }
 
@@ -1360,29 +998,29 @@ public partial class SettingsWindow : Window
         {
             var label = new System.Windows.Controls.TextBlock
             {
-                Text = $"{profile.Name} — measuring…",
+                Text = Strings.Format("arg0_measuring", profile.Name),
                 Width = 300,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             var clearButton = new System.Windows.Controls.Button
             {
-                Content = "Clear this profile…",
+                Content = Strings.Get("Clear_this_profile"),
                 Width = 118,
                 Margin = new Thickness(4, 0, 0, 0),
                 Tag = profile.Id,
-                ToolTip = $"Clear all site data for {profile.Name} (signs that profile out of Arena)",
+                ToolTip = Strings.Format("Clear_all_site_data_for_arg0", profile.Name),
             };
             clearButton.Click += OnClearOneProfile;
             // S8 #75: the manual cache cleanup — disposable caches
             // only, from the same allowlist the automatic cap uses.
             var cleanButton = new System.Windows.Controls.Button
             {
-                Content = "Clean caches",
+                Content = Strings.Get("Clean_caches"),
                 Width = 92,
                 Margin = new Thickness(4, 0, 0, 0),
                 Tag = profile.Id,
-                ToolTip = $"Delete only {profile.Name}'s disposable caches (GPU, code, and page caches) — cookies and sign-ins are never touched",
+                ToolTip = Strings.Format("Delete_only_arg0_s_disposable_caches", profile.Name),
             };
             cleanButton.Click += OnCleanProfileCaches;
             var line = new System.Windows.Controls.StackPanel
@@ -1396,20 +1034,20 @@ public partial class SettingsWindow : Window
             SiteDataRows.Children.Add(line);
 
             var bytes = ProfileDataInfo.MeasureFolderBytes(AppPaths.ProfileDir(profile.Id));
-            var sizeText = bytes is { } b ? DownloadText.FormatBytes(b) : "no data folder yet";
-            var cookieText = " · cookie count unavailable";
+            var sizeText = bytes is { } b ? DownloadText.FormatBytes(b) : Strings.Get("no_data_folder_yet");
+            var cookieText = Strings.Get("cookie_count_unavailable");
             if (_privacy is not null && await _privacy.GetCookieSummaryAsync(profile.Id) is { } cookies)
             {
                 cookieText = cookies.Count == 0
-                    ? " · no cookies"
-                    : $" · {cookies.Count} cookies across {cookies.Domains.Count} site(s)";
+                    ? Strings.Get("no_cookies")
+                    : Strings.Format("arg0_cookies_across_arg1_site_s", cookies.Count, cookies.Domains.Count);
             }
             // S8 #75: the cap and its last cleanup ride along so the
             // cleanup is visible here, never silent.
-            var capText = profile.DataCapBytes > 0 ? $" · cap {ProfileDataCaps.Label(profile.DataCapBytes)}" : "";
+            var capText = profile.DataCapBytes > 0 ? Strings.Format("cap_arg0", CapLabel(profile.DataCapBytes)) : "";
             if (profile.LastCacheCleanupUtc is { } cleanedUtc)
-                capText += $" · caches cleaned {cleanedUtc.LocalDateTime:MMM d} (−{DownloadText.FormatBytes(profile.LastCacheCleanupFreedBytes)})";
-            label.Text = $"{profile.Name} — {sizeText}{cookieText}{capText}";
+                capText += Strings.Format("caches_cleaned_arg0_arg1", cleanedUtc.LocalDateTime.ToString("MMM d"), DownloadText.FormatBytes(profile.LastCacheCleanupFreedBytes));
+            label.Text = Strings.Format("ProfileData_Line", profile.Name, sizeText, cookieText, capText);
         }
     }
 
@@ -1434,8 +1072,8 @@ public partial class SettingsWindow : Window
             profile.LastCacheCleanupFreedBytes = outcome.FreedBytes;
         }
         ClearResultNote.Text = outcome.DeletedCount == 0
-            ? $"{profile.Name}: no disposable caches to clean."
-            : $"{profile.Name}: cleaned {outcome.DeletedCount} cache folder(s), freed {DownloadText.FormatBytes(outcome.FreedBytes)}. Sign-ins untouched.";
+            ? Strings.Format("arg0_no_disposable_caches_to_clean", profile.Name)
+            : Strings.Format("arg0_cleaned_arg1_cache_folder_s", profile.Name, outcome.DeletedCount, DownloadText.FormatBytes(outcome.FreedBytes));
         _ = RefreshSiteDataAsync();
         UpdateProfileButtons();
     }
@@ -1449,8 +1087,8 @@ public partial class SettingsWindow : Window
             return;
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            $"Clear all site data for {profile.Name}?\n\n" + ClearDataPlan.Describe(ClearDataChoice.AllSiteData),
-            "Clear this profile", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            Strings.Format("Clear_all_site_data_for_arg0_8f5a", profile.Name) + "\n\n" + LocalizedClearDescribe(ClearDataChoice.AllSiteData),
+            Strings.Get("Clear_this_profile_a8e5"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         FocusReturn.Restore(invoker);
         if (confirm != MessageBoxResult.Yes)
             return;
@@ -1469,42 +1107,42 @@ public partial class SettingsWindow : Window
         try { stats = PrivacyStatsStore.Load(AppPaths.PrivacyStatsPath); }
         catch { stats = new PrivacyStats(); }
         var sb = new StringBuilder();
-        var since = stats.SinceUtc is { } sinceUtc ? $"Since {sinceUtc.LocalDateTime:yyyy-MM-dd}, on" : "On";
-        sb.AppendLine($"{since} this PC (all profiles combined), ArenaDesktop has blocked:");
-        sb.AppendLine($"• {stats.Total(PrivacyEventCategory.BlockedNavigation)} page navigations it won't open");
-        sb.AppendLine($"• {stats.Total(PrivacyEventCategory.BlockedNewWindow)} pop-up / new-window requests");
-        sb.AppendLine($"• {stats.Total(PrivacyEventCategory.DeniedPermission)} permission requests");
+        var since = stats.SinceUtc is { } sinceUtc ? Strings.Format("Since_arg0_on", sinceUtc.LocalDateTime.ToString("yyyy-MM-dd")) : Strings.Get("On");
+        sb.AppendLine(Strings.Format("arg0_this_PC_all_profiles_combined", since));
+        sb.AppendLine(Strings.Format("arg0_page_navigations_it_won_t", stats.Total(PrivacyEventCategory.BlockedNavigation)));
+        sb.AppendLine(Strings.Format("arg0_pop_up_new_window_requests", stats.Total(PrivacyEventCategory.BlockedNewWindow)));
+        sb.AppendLine(Strings.Format("arg0_permission_requests", stats.Total(PrivacyEventCategory.DeniedPermission)));
         var rows = stats.Rows().Take(6).ToList();
         if (rows.Count > 0)
         {
-            sb.AppendLine("Most common:");
+            sb.AppendLine(Strings.Get("Most_common"));
             foreach (var row in rows)
             {
                 var what = row.Category switch
                 {
-                    nameof(PrivacyEventCategory.BlockedNavigation) => "blocked navigation",
-                    nameof(PrivacyEventCategory.BlockedNewWindow) => "blocked new window",
-                    nameof(PrivacyEventCategory.DeniedPermission) => "denied permission",
+                    nameof(PrivacyEventCategory.BlockedNavigation) => Strings.Get("blocked_navigation"),
+                    nameof(PrivacyEventCategory.BlockedNewWindow) => Strings.Get("blocked_new_window"),
+                    nameof(PrivacyEventCategory.DeniedPermission) => Strings.Get("denied_permission"),
                     _ => row.Category,
                 };
-                sb.AppendLine($"• {row.Count}× {what} — {row.Kind}" +
+                sb.AppendLine(Strings.Format("arg0_arg1_arg2", row.Count, what, row.Kind) +
                               (string.IsNullOrEmpty(row.Host) ? "" : $" — {row.Host}"));
             }
         }
         PrivacyReportText.Text = sb.ToString().TrimEnd();
         PermissionDenialsText.Text = stats.RecentDenials.Count == 0
-            ? "Recently denied by ArenaDesktop: nothing yet."
-            : "Recently denied by ArenaDesktop (this PC, all profiles):\n" + string.Join("\n",
+            ? Strings.Get("Recently_denied_by_ArenaDesktop_nothing_yet")
+            : Strings.Get("Recently_denied_by_ArenaDesktop_this_PC") + "\n" + string.Join("\n",
                 stats.RecentDenials.Take(8).Select(d =>
-                    $"• {d.TimeUtc.LocalDateTime:MMM d, HH:mm} — {d.Kind} — {(string.IsNullOrEmpty(d.Host) ? "(unknown site)" : d.Host)}"));
+                    Strings.Format("arg0_arg1_arg2_c067", d.TimeUtc.LocalDateTime.ToString("MMM d, HH:mm"), d.Kind, (string.IsNullOrEmpty(d.Host) ? Strings.Get("(unknown site)") : d.Host))));
     }
 
     private void OnResetPrivacyStats(object sender, RoutedEventArgs e)
     {
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            "Start the privacy report's counts over from today? The recent-denials list clears too. Nothing else is affected.",
-            "Reset privacy counters", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Get("Start_the_privacy_report_s_counts_556c"),
+            Strings.Get("Reset_privacy_counters"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         FocusReturn.Restore(invoker);
         if (confirm != MessageBoxResult.Yes)
             return;
@@ -1538,7 +1176,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Open data folder failed: {ex.Message}");
-            ImportNote.Text = $"Couldn't open the data folder ({ex.Message}). It is at {AppPaths.RootDir}.";
+            ImportNote.Text = Strings.Format("Couldn_t_open_the_data_folder", ex.Message, AppPaths.RootDir);
         }
     }
 
@@ -1548,7 +1186,7 @@ public partial class SettingsWindow : Window
         var invoker = FocusReturn.Capture();
         System.Windows.MessageBox.Show(this,
             BackupGuide.Compose(AppPaths.RootDir, webViewRoot),
-            "Back up ArenaDesktop", MessageBoxButton.OK, MessageBoxImage.Information);
+            Strings.Get("Back_up_ArenaDesktop"), MessageBoxButton.OK, MessageBoxImage.Information);
         FocusReturn.Restore(invoker);
     }
 
@@ -1558,78 +1196,20 @@ public partial class SettingsWindow : Window
     // discards them, exactly like every other setting here.
     private bool _syncingLockControls;
 
-    /// <summary>One entry in the idle-lock picker (enhancement pack 10).</summary>
-    private sealed record IdleLockOption(int Minutes, string Label)
-    {
-        public override string ToString() => Label;
-    }
-
-    /// <summary>
-    /// Fill the idle picker from <see cref="IdleLock.OfferedMinutes"/>.
-    /// Rebuilt (not appended to) so reopening Settings cannot duplicate
-    /// entries, and the stored value is selected when it is one of the
-    /// offered ones — an out-of-range value would already have been
-    /// sanitized to "never" on load.
-    /// </summary>
-    private void RebuildIdleLockCombo(int selectedMinutes)
-    {
-        if (AppLockIdleCombo is null)
-            return;
-        AppLockIdleCombo.Items.Clear();
-        foreach (var minutes in IdleLock.OfferedMinutes)
-        {
-            var label = minutes == IdleLock.NeverMinutes
-                ? "Never"
-                : minutes < 60
-                    ? $"{minutes} minutes"
-                    : $"{minutes / 60} hour{(minutes == 60 ? "" : "s")}";
-            AppLockIdleCombo.Items.Add(new IdleLockOption(minutes, label));
-        }
-        // OfType, not a cast: ComboBox.Items is only the non-generic
-        // ICollection, so `as IEnumerable<IdleLockOption>` would quietly
-        // be null and the picker would always sit on "Never" no matter
-        // what had been saved.
-        var wanted = AppLockIdleCombo.Items
-            .OfType<IdleLockOption>()
-            .FirstOrDefault(o => o.Minutes == IdleLock.Sanitize(selectedMinutes));
-        AppLockIdleCombo.SelectedItem = wanted ?? AppLockIdleCombo.Items[0];
-    }
-
-    /// <summary>Keep the explanatory line in step with the picker.</summary>
-    private void OnAppLockIdleChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (_syncingLockControls || AppLockIdleNote is null)
-            return;
-        var minutes = (AppLockIdleCombo.SelectedItem as IdleLockOption)?.Minutes ?? IdleLock.NeverMinutes;
-        AppLockIdleNote.Text = AppLock.HasValidRecord(_working)
-            ? IdleLock.SummaryText(minutes)
-            : "Set a password first — ArenaDesktop never locks itself while no password is set.";
-    }
-
     private void RefreshLockUi()
     {
         var hasRecord = AppLock.HasValidRecord(_working);
         _syncingLockControls = true;
         AppLockEnabledCheck.IsChecked = _working.AppLockEnabled && hasRecord;
         AppLockTrayHideCheck.IsChecked = _working.AppLockOnTrayHide;
-        RebuildIdleLockCombo(_working.AppLockIdleMinutes);
-        AppLockIdleNote.Text = hasRecord
-            ? IdleLock.SummaryText(_working.AppLockIdleMinutes)
-            : "Set a password first — ArenaDesktop never locks itself while no password is set.";
         _syncingLockControls = false;
         AppLockTrayHideCheck.IsEnabled = hasRecord;
-        AppLockIdleCombo.IsEnabled = hasRecord;
         RemoveLockPasswordButton.Visibility = hasRecord ? Visibility.Visible : Visibility.Collapsed;
-        // The idle-lock sentence is only added when it is actually set:
-        // naming a lock that never fires would be worse than silence.
-        var idleSentence = IdleLock.IsEnabled(_working.AppLockIdleMinutes)
-            ? $" It also locks itself after {IdleLock.Sanitize(_working.AppLockIdleMinutes)} minutes with no input."
-            : "";
         AppLockStatusText.Text = hasRecord
             ? _working.AppLockEnabled
-                ? "App lock is ON — your password or PIN is asked at startup, from Lock now (tray and ⋯ menus), and when the window hides to the tray if that switch is on." + idleSentence
-                : "A password is set, but the lock is OFF — tick “Require my app password or PIN” to use it."
-            : "App lock is off. Set a password or PIN to require it before ArenaDesktop opens.";
+                ? Strings.Get("App_lock_is_ON_your_password")
+                : Strings.Get("A_password_is_set_but_the")
+            : Strings.Get("App_lock_is_off_Set_a");
     }
 
     private void OnAppLockEnabledChanged(object sender, RoutedEventArgs e)
@@ -1658,12 +1238,12 @@ public partial class SettingsWindow : Window
         if (AppLock.TryGetRecord(_working, out var existing) && existing is not null)
         {
             var current = new PasswordPromptWindow(
-                "Type your CURRENT app password or PIN first:", confirm: false) { Owner = this };
+                Strings.Get("Type_your_CURRENT_app_password_or"), confirm: false) { Owner = this };
             if (FocusReturn.ShowDialog(current) != true)
                 return;
             if (!AppLock.Verify(current.Password, existing))
             {
-                AppLockNote.Text = "That's not the current password — nothing was changed.";
+                AppLockNote.Text = Strings.Get("That_s_not_the_current_password");
                 return;
             }
         }
@@ -1674,13 +1254,12 @@ public partial class SettingsWindow : Window
     private bool PromptSetLockPassword()
     {
         var prompt = new PasswordPromptWindow(
-            "Choose an app password or PIN (4–64 characters — a PIN is fine; 6 or more characters is better). " +
-            "You'll type it whenever ArenaDesktop starts locked.",
+            Strings.Get("Choose_an_app_password_or_PIN"),
             confirm: true, AppLock.MinCredentialLength, AppLock.MaxCredentialLength) { Owner = this };
         if (FocusReturn.ShowDialog(prompt) != true)
             return false;
         AppLock.SetCredential(_working, prompt.Password);
-        AppLockNote.Text = "App password set — the lock is on. It takes effect when you choose OK.";
+        AppLockNote.Text = Strings.Get("App_password_set_the_lock_is");
         RefreshLockUi();
         return true;
     }
@@ -1689,14 +1268,13 @@ public partial class SettingsWindow : Window
     {
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            "Remove the app password and turn the app lock off?\n\n" +
-            "ArenaDesktop will open without asking for anything. You can set a new password here any time.",
-            "Remove app password", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Get("Remove_the_app_password_and_turn_6343"),
+            Strings.Get("Remove_app_password"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         FocusReturn.Restore(invoker);
         if (confirm != MessageBoxResult.Yes)
             return;
         AppLock.RemoveCredential(_working);
-        AppLockNote.Text = "App password removed — the lock is off once you choose OK.";
+        AppLockNote.Text = Strings.Get("App_password_removed_the_lock_is");
         RefreshLockUi();
     }
 
@@ -1762,18 +1340,18 @@ public partial class SettingsWindow : Window
                 Content = gesture.DisplayText(),
                 Width = 150,
                 Tag = action.Id,
-                ToolTip = $"Click, then press the new keys for {action.Name}",
+                ToolTip = Strings.Format("Click_then_press_the_new_keys", action.Name),
             };
             keyButton.Click += OnCaptureShortcut;
             row.Children.Add(keyButton);
             var reset = new System.Windows.Controls.Button
             {
-                Content = "Reset",
+                Content = Strings.Get("Reset"),
                 Width = 64,
                 Margin = new Thickness(8, 0, 0, 0),
                 IsEnabled = hasOverride,
                 Tag = action.Id,
-                ToolTip = $"Put {action.Name} back to {action.DisplayGestures}",
+                ToolTip = Strings.Format("Put_arg0_back_to_arg1", action.Name, action.DisplayGestures),
             };
             reset.Click += OnResetShortcut;
             row.Children.Add(reset);
@@ -1786,7 +1364,7 @@ public partial class SettingsWindow : Window
         if (sender is not System.Windows.Controls.Button button || button.Tag is not string actionId)
             return;
         _capturingActionId = actionId;
-        button.Content = "Press keys… (Esc cancels)";
+        button.Content = Strings.Get("Press_keys_Esc_cancels");
         ShortcutStatus.Text = "";
         button.Focus();
     }
@@ -1891,7 +1469,7 @@ public partial class SettingsWindow : Window
     private void OnCaptureGlobalHotkey(object sender, RoutedEventArgs e)
     {
         _capturingGlobalHotkey = true;
-        GlobalHotkeyButton.Content = "Press keys… (Esc cancels)";
+        GlobalHotkeyButton.Content = Strings.Get("Press_keys_Esc_cancels");
         GlobalHotkeyStatus.Text = "";
         GlobalHotkeyButton.Focus();
     }
@@ -1916,7 +1494,7 @@ public partial class SettingsWindow : Window
     private void OnResetAllShortcuts(object sender, RoutedEventArgs e)
     {
         _working.ShortcutOverrides.Clear();
-        ShortcutStatus.Text = "All shortcuts are back to their defaults.";
+        ShortcutStatus.Text = Strings.Get("All_shortcuts_are_back_to_their");
         RebuildShortcutRows();
     }
 
@@ -1929,238 +1507,87 @@ public partial class SettingsWindow : Window
     // ───────────────────────── S5: search, memory, appearance, reset, wizard ─────────────────────────
 
     /// <summary>Section registry (S5 #41/#48), built in the constructor: (Core section id, container, header) in layout order.</summary>
-    private readonly (string Id, System.Windows.FrameworkElement Container, System.Windows.Controls.TextBlock Header)[] _sections = null!;
+    private readonly (string Id, System.Windows.Controls.StackPanel Container, System.Windows.Controls.TextBlock Header)[] _sections = null!;
 
     /// <summary>Accent keys parallel to AccentCombo's items (S5 #44).</summary>
     private readonly List<string> _accentKeys = new();
+        private readonly List<string> _languageKeys = new();
 
-    /// <summary>The section currently selected in the left navigation (S5 #48).</summary>
+    /// <summary>The section currently at the top of the viewport (S5 #48), tracked by the scroll handler.</summary>
     private string? _currentSectionId;
 
     private void OnSettingsLoaded(object sender, RoutedEventArgs e)
     {
-        var remembered = SettingsSearch.Sections.FirstOrDefault(section => section.Id == _working.SettingsLastSection)
-                         ?? SettingsSearch.Sections[0];
-        SectionNavigation.SelectedItem = remembered;
-        UpdateSectionNavigationVisibility(null);
-        ShowSection(remembered.Id, scrollToTop: true);
-    }
-
-    private void OnSectionNavigationChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (SectionNavigation.SelectedItem is SettingsSectionInfo section)
-            ShowSection(section.Id, scrollToTop: true);
-        else
-            ShowSection(null, scrollToTop: false);
-    }
-
-    private void ShowSection(string? sectionId, bool scrollToTop)
-    {
-        foreach (var (id, container, _) in _sections)
-            container.Visibility = id == sectionId ? Visibility.Visible : Visibility.Collapsed;
-        _currentSectionId = SettingsSearch.IsKnownSection(sectionId) ? sectionId : null;
-        if (_currentSectionId is not null)
-            _working.SettingsLastSection = _currentSectionId;
-        if (scrollToTop)
-            SettingsScroller.ScrollToTop();
-    }
-
-    private void UpdateSectionNavigationVisibility(ISet<string>? matchingIds)
-    {
-        foreach (var section in SettingsSearch.Sections)
+        // S5 #48: scroll back to the section Settings was left on.
+        if (_working.SettingsLastSection is { } last)
         {
-            if (SectionNavigation.ItemContainerGenerator.ContainerFromItem(section)
-                is System.Windows.Controls.ListBoxItem item)
-                item.Visibility = matchingIds is null || matchingIds.Contains(section.Id)
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
+            foreach (var (id, container, _) in _sections)
+            {
+                if (id == last)
+                {
+                    _currentSectionId = last;
+                    Dispatcher.BeginInvoke(new Action(() => container.BringIntoView()));
+                    break;
+                }
+            }
         }
     }
 
-    // ── #41 search: section + control filter, highlight, and keyboard navigation ──
+    private void OnSettingsScrolled(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
+    {
+        // The current section is the last visible one whose top has
+        // reached the viewport top (within a small slack) — the same
+        // "where am I" a reader would report.
+        try
+        {
+            string? current = null;
+            foreach (var (id, container, _) in _sections)
+            {
+                if (container.Visibility != Visibility.Visible)
+                    continue;
+                if (container.TranslatePoint(new System.Windows.Point(0, 0), SettingsScroller).Y <= 24)
+                    current = id;
+            }
+            if (current is not null)
+                _currentSectionId = current;
+        }
+        catch { /* layout not ready — the previous value stands */ }
+    }
+
+    // ── #41 search: section-level filter + highlight ──
 
     private void OnSearchTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplySearch();
 
-    private void OnSearchPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (_searchControlMatches.Count == 0)
-            return;
-        if (e.Key is System.Windows.Input.Key.Down or System.Windows.Input.Key.Up)
-        {
-            var direction = e.Key == System.Windows.Input.Key.Down ? 1 : -1;
-            _searchControlMatchIndex = (_searchControlMatchIndex + direction + _searchControlMatches.Count)
-                                       % _searchControlMatches.Count;
-            ShowSearchControl(_searchControlMatchIndex, focus: false);
-            UpdateSearchSummary();
-            e.Handled = true;
-        }
-        else if (e.Key == System.Windows.Input.Key.Enter)
-        {
-            ShowSearchControl(_searchControlMatchIndex, focus: true);
-            e.Handled = true;
-        }
-    }
-
-    private void ShowSearchControl(int index, bool focus)
-    {
-        var selected = _searchControlMatches[index];
-        var sectionId = _searchControlSectionIds[index];
-        var navigationItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == sectionId);
-        if (navigationItem is not null)
-            SectionNavigation.SelectedItem = navigationItem;
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            selected.BringIntoView();
-            if (focus)
-                selected.Focus();
-        }));
-    }
-
     private void ApplySearch()
     {
         var query = SettingsSearchText.Text;
-        _searchControlMatches.Clear();
-        _searchControlSectionIds.Clear();
-        _searchControlMatchIndex = 0;
         if (string.IsNullOrWhiteSpace(query))
         {
-            foreach (var (_, _, header) in _sections)
+            foreach (var (_, container, header) in _sections)
+            {
+                container.Visibility = Visibility.Visible;
                 header.Background = null;
-            UpdateSectionNavigationVisibility(null);
-            if (SectionNavigation.SelectedItem is not SettingsSectionInfo current)
-                SectionNavigation.SelectedItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == _currentSectionId)
-                                                ?? SettingsSearch.Sections.FirstOrDefault(section => section.Id == _working.SettingsLastSection)
-                                                ?? SettingsSearch.Sections[0];
+            }
             SearchSummary.Text = "";
             return;
         }
-
-        var matchingSections = new HashSet<string>(SettingsSearch.Search(query).Select(section => section.Id));
+        var matches = SettingsSearch.Search(query);
+        var matchIds = new HashSet<string>(matches.Select(m => m.Id));
+        System.Windows.FrameworkElement? firstMatch = null;
         foreach (var (id, container, header) in _sections)
         {
-            var hits = EnumerateSearchControls(container)
-                .Where(control => SearchControlMatches(control, query))
-                .ToList();
-            _searchControlMatches.AddRange(hits);
-            _searchControlSectionIds.AddRange(Enumerable.Repeat(id, hits.Count));
-            if (hits.Count > 0)
-                matchingSections.Add(id);
-            header.Background = matchingSections.Contains(id) ? SearchHighlightBrush() : null;
+            var hit = matchIds.Contains(id);
+            container.Visibility = hit ? Visibility.Visible : Visibility.Collapsed;
+            header.Background = hit ? SearchHighlightBrush() : null;
+            if (hit && firstMatch is null)
+                firstMatch = container;
         }
-
-        UpdateSectionNavigationVisibility(matchingSections);
-        string? firstMatchSection = _searchControlSectionIds.FirstOrDefault();
-        firstMatchSection ??= _sections.Where(section => matchingSections.Contains(section.Id))
-            .Select(section => section.Id).FirstOrDefault();
-        if (firstMatchSection is null)
-            SectionNavigation.SelectedIndex = -1;
-        else
-            SectionNavigation.SelectedItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == firstMatchSection);
-
-        UpdateSearchSummary(matchingSections.Count);
-        if (_searchControlMatches.Count > 0)
-            Dispatcher.BeginInvoke(new Action(() => _searchControlMatches[0].BringIntoView()));
-    }
-
-    private void UpdateSearchSummary(int? matchingSectionCount = null)
-    {
-        if (_searchControlMatches.Count == 0)
-        {
-            SearchSummary.Text = matchingSectionCount is > 0
-                ? $"{matchingSectionCount} sections match. No individual control matched; clear or refine the search."
-                : "No setting matches that search — clear the search box to see everything again.";
-            return;
-        }
-        var selected = _searchControlMatches[_searchControlMatchIndex];
-        var label = SearchControlLabel(selected);
-        SearchSummary.Text = $"{_searchControlMatches.Count} control{(_searchControlMatches.Count == 1 ? "" : "s")} match — " +
-                             $"{_searchControlMatchIndex + 1} of {_searchControlMatches.Count}: {label}. " +
-                             "Use Down/Up to browse; Enter to move focus.";
-    }
-
-    private static IEnumerable<System.Windows.FrameworkElement> EnumerateSearchControls(System.Windows.DependencyObject root)
-    {
-        foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>())
-        {
-            if (child is System.Windows.Controls.Control control
-                && control.IsEnabled
-                && control.Visibility == Visibility.Visible
-                && control.Focusable
-                && (control is System.Windows.Controls.TextBox
-                    or System.Windows.Controls.ComboBox
-                    or System.Windows.Controls.Button
-                    or System.Windows.Controls.CheckBox
-                    or System.Windows.Controls.RadioButton))
-                yield return control;
-            foreach (var descendant in EnumerateSearchControls(child))
-                yield return descendant;
-        }
-    }
-
-    private static bool SearchControlMatches(System.Windows.FrameworkElement control, string query) =>
-        SettingsControlSearch.Matches(query, SearchControlDescription(control) + " " + SearchControlOptions(control));
-
-    private static string SearchControlLabel(System.Windows.FrameworkElement element)
-    {
-        var automation = System.Windows.Automation.AutomationProperties.GetName(element);
-        if (!string.IsNullOrWhiteSpace(automation)) return automation;
-        if (element is System.Windows.Controls.ContentControl content && content.Content is string text && !string.IsNullOrWhiteSpace(text))
-            return text;
-        if (element is System.Windows.Controls.TextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text))
-            return textBox.Text.Length > 48 ? textBox.Text[..45] + "…" : textBox.Text;
-        if (element.Parent is System.Windows.Controls.Panel panel)
-        {
-            var index = panel.Children.IndexOf(element);
-            for (var i = index - 1; i >= 0 && i >= index - 2; i--)
-                if (panel.Children[i] is System.Windows.Controls.TextBlock label && !string.IsNullOrWhiteSpace(label.Text))
-                    return label.Text;
-        }
-        if (!string.IsNullOrWhiteSpace(element.Name)) return HumanizeSearchName(element.Name);
-        if (element.ToolTip is string tip) return tip.Length > 48 ? tip[..45] + "…" : tip;
-        return element.GetType().Name;
-    }
-
-    private static string SearchControlDescription(System.Windows.FrameworkElement element)
-    {
-        var parts = new List<string>();
-        var automation = System.Windows.Automation.AutomationProperties.GetName(element);
-        if (!string.IsNullOrWhiteSpace(automation)) parts.Add(automation);
-        if (element.ToolTip is string tip) parts.Add(tip);
-        if (element is System.Windows.Controls.ContentControl content && content.Content is string text) parts.Add(text);
-        if (element is System.Windows.Controls.TextBox textBox) parts.Add(textBox.Text);
-        if (!string.IsNullOrWhiteSpace(element.Name)) parts.Add(HumanizeSearchName(element.Name));
-        if (element.Parent is System.Windows.Controls.Panel panel)
-        {
-            var index = panel.Children.IndexOf(element);
-            for (var i = index - 1; i >= 0 && i >= index - 2; i--)
-                if (panel.Children[i] is System.Windows.Controls.TextBlock label && !string.IsNullOrWhiteSpace(label.Text))
-                    parts.Add(label.Text);
-        }
-        return string.Join(" ", parts);
-    }
-
-    private static string SearchControlOptions(System.Windows.FrameworkElement element)
-    {
-        if (element is not System.Windows.Controls.ComboBox combo)
-            return "";
-        return string.Join(" ", combo.Items.Cast<object>().Select(item => item switch
-        {
-            string text => text,
-            System.Windows.Controls.ContentControl content when content.Content is string text => text,
-            _ => "",
-        }));
-    }
-
-    private static string HumanizeSearchName(string name)
-    {
-        var result = new StringBuilder();
-        for (var i = 0; i < name.Length; i++)
-        {
-            if (i > 0 && char.IsUpper(name[i]) && char.IsLower(name[i - 1])) result.Append(' ');
-            result.Append(name[i]);
-        }
-        return result.ToString();
+        SearchSummary.Text = matches.Count == 0
+            ? "No section matches that search — clear the search box to see everything again."
+            : $"{matches.Count} of {_sections.Length} sections match — the others are hidden while you search.";
+        if (firstMatch is not null)
+            Dispatcher.BeginInvoke(new Action(() => firstMatch.BringIntoView()));
     }
 
     /// <summary>A translucent wash of the current accent behind a matched section's header.</summary>
@@ -2269,13 +1696,13 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             // No backup, no reset — forgiving means never destructive.
-            ResetNote.Text = $"Couldn't write the backup file ({ex.Message}) — your settings were NOT reset.";
+            ResetNote.Text = Strings.Format("Couldn_t_write_the_backup_file", ex.Message);
             _log.Warn($"Settings reset aborted — backup failed: {ex.Message}");
             return;
         }
         SettingsReset.ApplyDefaults(_working);
         LoadControls();
-        ResetNote.Text = $"Settings reset to defaults. Backup saved as {backupName} in the settings folder — Import it any time to undo.";
+        ResetNote.Text = Strings.Format("Settings_reset_to_defaults_Backup_saved", backupName);
         _log.Info("Settings reset to defaults from Settings window (backup written first)");
     }
 
@@ -2305,7 +1732,7 @@ public partial class SettingsWindow : Window
         {
             BackupRows.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = "No backups yet — the first automatic one is written today, or use Back up now.",
+                Text = Strings.Get("No_backups_yet_the_first_automatic"),
                 Style = (Style)FindResource("Note"),
             });
             return;
@@ -2314,14 +1741,14 @@ public partial class SettingsWindow : Window
         {
             var label = new System.Windows.Controls.TextBlock
             {
-                Text = $"{(backup.Kind == "settings" ? "Settings" : "Downloads history")} — {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm}",
+                Text = Strings.Format("arg0_arg1", (backup.Kind == "settings" ? "Settings" : "Downloads history"), backup.Stamp.LocalDateTime),
                 Width = 300,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             var restore = new System.Windows.Controls.Button
             {
-                Content = "Restore…",
+                Content = Strings.Get("Restore"),
                 Width = 76,
                 Margin = new Thickness(4, 0, 0, 0),
                 Tag = backup,
@@ -2346,12 +1773,12 @@ public partial class SettingsWindow : Window
         HarvestControls();
         if (BackupService.CreateBackup(_log, automatic: false) is { } written)
         {
-            BackupNote.Text = $"Backed up: {string.Join(", ", written)} — kept in the backups folder next to your settings.";
+            BackupNote.Text = Strings.Format("Backed_up_arg0_kept_in_the", string.Join(", ", written));
             RefreshBackupRows();
         }
         else
         {
-            BackupNote.Text = "The backup couldn't be written — the log has the details.";
+            BackupNote.Text = Strings.Get("The_backup_couldn_t_be_written");
         }
     }
 
@@ -2363,37 +1790,29 @@ public partial class SettingsWindow : Window
         var invoker = FocusReturn.Capture();
         if (backup.Kind == "settings")
         {
+            var confirm = System.Windows.MessageBox.Show(this,
+                $"Restore settings from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup?\n\n" +
+                "The settings in this window are replaced by the backup's — choose OK here to apply them, Cancel to discard. " +
+                "Sign-ins and profile data folders are not part of a settings backup.",
+                "Restore settings backup", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            FocusReturn.Restore(invoker);
+            if (confirm != MessageBoxResult.Yes)
+                return;
             string json;
             try { json = File.ReadAllText(path); }
             catch (Exception ex)
             {
-                BackupNote.Text = $"That backup couldn't be read ({ex.Message}).";
+                BackupNote.Text = Strings.Format("That_backup_couldn_t_be_read", ex.Message);
                 return;
             }
             if (!SettingsStore.TryImport(json, out var imported, out var error) || imported is null)
             {
-                BackupNote.Text = $"That backup isn't a settings file ArenaDesktop can use ({error}).";
+                BackupNote.Text = Strings.Format("That_backup_isn_t_a_settings", error);
                 return;
             }
-
-            HarvestControls();
-            var preview = SettingsRestorePreview.Compare(_working, imported);
-            var profileNames = preview.ProfileNames.Count == 0
-                ? "(none)"
-                : string.Join(", ", preview.ProfileNames);
-            var confirm = System.Windows.MessageBox.Show(this,
-                $"Restore settings from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup?\n\n" +
-                preview.Summary + "\n\n" +
-                $"Profiles in this backup: {profileNames}.\n\n" +
-                "This only replaces the settings in this window. Choose OK here to apply them, or Cancel to discard. " +
-                "Sign-ins, cookies and profile data folders are not part of a settings backup.",
-                "Preview settings restore", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            FocusReturn.Restore(invoker);
-            if (confirm != MessageBoxResult.Yes)
-                return;
             CopySettingsInto(imported, _working);
             LoadControls();
-            BackupNote.Text = $"Settings restored from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup — review them, then OK to apply.";
+            BackupNote.Text = Strings.Format("Settings_restored_from_the_arg0_backup", backup.Stamp.LocalDateTime);
             _log.Info($"Settings restored from rotating backup {backup.FileName}");
             return;
         }
@@ -2408,12 +1827,12 @@ public partial class SettingsWindow : Window
         {
             Directory.CreateDirectory(AppPaths.RootDir);
             File.Copy(path, AppPaths.DownloadsHistoryPath, overwrite: true);
-            BackupNote.Text = $"Downloads history restored from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup.";
+            BackupNote.Text = Strings.Format("Downloads_history_restored_from_the_arg0", backup.Stamp.LocalDateTime);
             _log.Info($"Downloads history restored from rotating backup {backup.FileName}");
         }
         catch (Exception ex)
         {
-            BackupNote.Text = $"The history couldn't be restored ({ex.Message}).";
+            BackupNote.Text = Strings.Format("The_history_couldn_t_be_restored", ex.Message);
         }
     }
 
@@ -2426,7 +1845,7 @@ public partial class SettingsWindow : Window
         {
             FileName = "arenadesktop-settings.json",
             Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Export ArenaDesktop settings",
+            Title = Strings.Get("Export_ArenaDesktop_settings"),
         };
         var invoker = FocusReturn.Capture();
         var chosen = dialog.ShowDialog(this) == true;
@@ -2473,7 +1892,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Settings export failed: {ex.Message}");
-            ImportNote.Text = $"Couldn't write that file ({ex.Message}).";
+            ImportNote.Text = Strings.Format("Couldn_t_write_that_file_arg0", ex.Message);
         }
     }
 
@@ -2482,7 +1901,7 @@ public partial class SettingsWindow : Window
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Import ArenaDesktop settings",
+            Title = Strings.Get("Import_ArenaDesktop_settings"),
         };
         var invoker = FocusReturn.Capture();
         var chosen = dialog.ShowDialog(this) == true;
@@ -2496,7 +1915,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            ImportNote.Text = $"Couldn't read that file ({ex.Message}).";
+            ImportNote.Text = Strings.Format("Couldn_t_read_that_file_arg0", ex.Message);
             return;
         }
         // S7 #65: an encrypted export is detected by its envelope and
@@ -2524,7 +1943,7 @@ public partial class SettingsWindow : Window
         }
         CopySettingsInto(imported, _working);
         LoadControls();
-        ImportNote.Text = "Settings imported — choose OK to apply them. If the file names a different active profile, that change takes effect next launch.";
+        ImportNote.Text = Strings.Get("Settings_imported_choose_OK_to_apply");
         _log.Info("Settings imported from Settings window");
     }
 
@@ -2539,7 +1958,6 @@ public partial class SettingsWindow : Window
         target.WindowMaximized = source.WindowMaximized;
         target.ZoomFactor = source.ZoomFactor;
         target.CloseToTray = source.CloseToTray;
-        target.SimpleMode = source.SimpleMode;
         target.StartWithWindows = source.StartWithWindows;
         target.DownloadsFolder = source.DownloadsFolder;
         target.AskWhereToSave = source.AskWhereToSave;
@@ -2605,4 +2023,26 @@ public partial class SettingsWindow : Window
         target.GlobalHotkeyGesture = source.GlobalHotkeyGesture;
         target.RegisterProtocolLinks = source.RegisterProtocolLinks;
     }
+
+    // Phase 4: ClearDataPlan's texts live in Core's catalog — display them localized.
+    private static string ClearKey(ClearDataChoice choice) => choice switch
+    {
+        ClearDataChoice.Cookies => "cookies",
+        ClearDataChoice.Cache => "cache",
+        _ => "all",
+    };
+
+    private static string LocalizedClearTitle(ClearDataChoice choice) =>
+        Strings.Core($"cleardata.{ClearKey(choice)}.title");
+
+    private static string LocalizedClearDescribe(ClearDataChoice choice) =>
+        Strings.Core($"cleardata.{ClearKey(choice)}.describe");
+
+    private string LocalizedClearScope(ClearDataScope scope) => scope == ClearDataScope.AllProfiles
+        ? Strings.CoreFormat("cleardata.scope.all", _working.Profiles.Count)
+        : Strings.CoreFormat("cleardata.scope.one", ActiveProfileName);
+
+    // Phase 4: the data-cap label — sizes are units, only "Off" is a word.
+    private static string CapLabel(long bytes) =>
+        bytes <= 0 ? Strings.Core("datacap.off") : ProfileDataCaps.Label(bytes);
 }

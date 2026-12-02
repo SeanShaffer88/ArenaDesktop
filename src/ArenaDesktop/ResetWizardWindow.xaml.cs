@@ -45,15 +45,15 @@ public partial class ResetWizardWindow : Window
             File.WriteAllText(backupPath, SettingsStore.Export(_working));
             _backupOk = true;
             BackupStatusText.Text =
-                $"Your current settings were saved to {backupName} in the settings folder. " +
-                "If this reset makes things worse, Settings → Data → Import settings… brings them back.";
+                Strings.Format("Your_current_settings_were_saved_to", backupName) +
+                Strings.Get("If_this_reset_makes_things_worse");
         }
         catch (Exception ex)
         {
             _backupOk = false;
             BackupStatusText.Text =
-                $"The backup couldn't be written ({ex.Message}), so the settings reset is unavailable — " +
-                "ArenaDesktop never resets settings without a backup. Clearing site data below still works.";
+                Strings.Format("The_backup_couldn_t_be_written_6415", ex.Message) +
+                Strings.Get("ArenaDesktop_never_resets_settings_without_a");
             _log.Warn($"Reset wizard backup failed: {ex.Message}");
         }
         UpdateRunButton();
@@ -78,13 +78,13 @@ public partial class ResetWizardWindow : Window
         var clearData = ClearDataCheck.IsChecked == true;
         var steps = new List<string>();
         if (resetSettings)
-            steps.Add("• Reset your settings to defaults (backup already saved)");
+            steps.Add(Strings.Get("Reset_your_settings_to_defaults_backup"));
         if (clearData)
-            steps.Add("• Clear site data for ALL profiles — every profile is signed out of Arena");
+            steps.Add(Strings.Get("Clear_site_data_for_ALL_profiles"));
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            "Run the reset now?\n\n" + string.Join("\n", steps),
-            "Reset ArenaDesktop", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            Strings.Get("Run_the_reset_now") + "\n\n" + string.Join("\n", steps),
+            Strings.Get("Reset_ArenaDesktop"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         FocusReturn.Restore(invoker);
         if (confirm != MessageBoxResult.Yes)
             return;
@@ -97,14 +97,14 @@ public partial class ResetWizardWindow : Window
         {
             SettingsReset.ApplyDefaults(_working);
             SettingsWereReset = true;
-            results.Add("Settings are back to defaults (choose OK in Settings to apply them).");
+            results.Add(Strings.Get("Settings_are_back_to_defaults_choose"));
             _log.Info("Settings reset to defaults from the reset wizard (backup written first)");
         }
         if (clearData)
         {
             if (_privacy is null)
             {
-                results.Add("Site data couldn't be cleared — the web view isn't running yet.");
+                results.Add(Strings.Get("Site_data_couldn_t_be_cleared"));
             }
             else
             {
@@ -114,6 +114,6 @@ public partial class ResetWizardWindow : Window
             }
         }
         ResultText.Text = string.Join("\n", results) +
-            "\nIf Arena still won't sign in, the backup guide in Settings → Data explains what else can be copied aside.";
+            Strings.Get("If_Arena_still_won_t_sign");
     }
 }

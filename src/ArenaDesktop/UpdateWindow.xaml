@@ -1,7 +1,8 @@
 <Window x:Class="ArenaDesktop.UpdateWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ArenaDesktop update"
+        xmlns:loc="clr-namespace:ArenaDesktop"
+        Title="{loc:Loc ArenaDesktop_update}"
         Width="520" Height="360" MinWidth="440" MinHeight="300"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -17,40 +18,40 @@
     <DockPanel Margin="16,14,16,14">
         <TextBlock DockPanel.Dock="Top" x:Name="HeadlineText" FontSize="16" FontWeight="SemiBold"
                    TextWrapping="Wrap"
-                   AutomationProperties.Name="Update headline"/>
+                   AutomationProperties.Name="{loc:Loc Update_headline}"/>
         <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" FontSize="12"
-                   Text="ArenaDesktop can download the installer for you and check its fingerprint (SHA-256) against the fingerprint published with the release — the installer only ever runs after that check passes, and only when you choose Install. Nothing is downloaded or installed automatically."/>
+                   Text="{loc:Loc ArenaDesktop_can_download_the_installer_for}"/>
         <TextBlock DockPanel.Dock="Top" x:Name="NotesHeadingText" FontWeight="SemiBold" Margin="0,12,0,0"
-                   Text="What's new in this version" Visibility="Collapsed"/>
+                   Text="{loc:Loc What_s_new_in_this_version}" Visibility="Collapsed"/>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <TextBlock x:Name="StatusText" Style="{StaticResource Note}" FontSize="12" Margin="0,0,0,8"
-                       AutomationProperties.Name="Update download status"/>
+                       AutomationProperties.Name="{loc:Loc Update_download_status}"/>
             <ProgressBar x:Name="DownloadProgress" Height="8" Minimum="0" Maximum="100"
                          IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,10"
-                         AutomationProperties.Name="Update download progress"/>
+                         AutomationProperties.Name="{loc:Loc Update_download_progress}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="ReleasePageButton" Content="Release page" Width="104" Height="30"
+                <Button x:Name="ReleasePageButton" Content="{loc:Loc Release_page}" Width="104" Height="30"
                         Click="OnOpenReleasePage"
-                        ToolTip="Open the release page in your browser instead (the old way)"/>
-                <Button x:Name="SnoozeWeekButton" Content="Remind me next week" Width="146" Height="30" Margin="8,0,0,0"
+                        ToolTip="{loc:Loc Open_the_release_page_in_your}"/>
+                <Button x:Name="SnoozeWeekButton" Content="{loc:Loc Remind_me_next_week}" Width="146" Height="30" Margin="8,0,0,0"
                         Click="OnSnoozeNextWeek"
-                        ToolTip="Hide update reminders for a week (Settings → Behavior)"/>
-                <Button x:Name="SnoozeDayButton" Content="Remind me tomorrow" Width="142" Height="30" Margin="8,0,0,0"
+                        ToolTip="{loc:Loc Hide_update_reminders_for_a_week}"/>
+                <Button x:Name="SnoozeDayButton" Content="{loc:Loc Remind_me_tomorrow}" Width="142" Height="30" Margin="8,0,0,0"
                         Click="OnSnoozeTomorrow"
-                        ToolTip="Hide update reminders until tomorrow"/>
-                <Button x:Name="CancelDownloadButton" Content="Cancel download" Width="122" Height="30" Margin="8,0,0,0"
+                        ToolTip="{loc:Loc Hide_update_reminders_until_tomorrow}"/>
+                <Button x:Name="CancelDownloadButton" Content="{loc:Loc Cancel_download}" Width="122" Height="30" Margin="8,0,0,0"
                         Click="OnCancelDownload" Visibility="Collapsed"
-                        ToolTip="Stop the download (the partial file is deleted)"/>
-                <Button x:Name="InstallButton" Content="Install" Width="92" Height="30" Margin="8,0,0,0"
+                        ToolTip="{loc:Loc Stop_the_download_the_partial_file}"/>
+                <Button x:Name="InstallButton" Content="{loc:Loc Install}" Width="92" Height="30" Margin="8,0,0,0"
                         Click="OnInstall" Visibility="Collapsed"
                         Background="{StaticResource AccentBrush}" Foreground="{StaticResource AccentTextBrush}" BorderThickness="0"
-                        ToolTip="Run the verified installer — ArenaDesktop closes and the installer takes over, keeping your sign-in and settings"/>
-                <Button x:Name="DownloadButton" Content="Download update" Width="128" Height="30" Margin="8,0,0,0"
+                        ToolTip="{loc:Loc Run_the_verified_installer_ArenaDesktop_closes}"/>
+                <Button x:Name="DownloadButton" Content="{loc:Loc Download_update}" Width="128" Height="30" Margin="8,0,0,0"
                         Click="OnDownload"
                         Background="{StaticResource AccentBrush}" Foreground="{StaticResource AccentTextBrush}" BorderThickness="0"
-                        ToolTip="Download the installer for this PC and verify it against the release's SHA256SUMS.txt"/>
-                <Button Content="Close" Width="80" Height="30" Margin="8,0,0,0" IsCancel="True"/>
+                        ToolTip="{loc:Loc Download_the_installer_for_this_PC}"/>
+                <Button Content="{loc:Loc Close}" Width="80" Height="30" Margin="8,0,0,0" IsCancel="True"/>
             </StackPanel>
         </StackPanel>
 
@@ -62,6 +63,6 @@
                  BorderBrush="{StaticResource HairlineBrush}"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                  TextWrapping="Wrap"
-                 AutomationProperties.Name="What's new in this version"/>
+                 AutomationProperties.Name="{loc:Loc What_s_new_in_this_version}"/>
     </DockPanel>
 </Window>

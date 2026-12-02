@@ -42,7 +42,7 @@ public static class ProfileShortcut
             lnk.Arguments = $"--profile {profile.Id}";
             lnk.WorkingDirectory = Path.GetDirectoryName(exe) ?? "";
             lnk.IconLocation = $"{exe},0";
-            lnk.Description = $"ArenaDesktop — {profile.Name}";
+            lnk.Description = Strings.Format("ArenaDesktop_arg0_c2fb", profile.Name);
             lnk.Save();
             log.Info($"Desktop shortcut created for profile {profile.Id}");
             return null;

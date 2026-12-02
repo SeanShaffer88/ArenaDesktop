@@ -1,8 +1,10 @@
 <Window x:Class="ArenaDesktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ArenaDesktop"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="Arena"
+        Title="{loc:Loc Arena}"
+        AutomationProperties.AutomationId="MainWindow"
         Width="1280" Height="860"
         MinWidth="720" MinHeight="480"
         Background="{StaticResource BgBrush}"
@@ -22,230 +24,122 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="40"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="24"/>
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
         <Border x:Name="Toolbar" Grid.Row="0" Grid.Column="1" Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1"
-                MouseEnter="OnToolbarMouseEnter" MouseLeave="OnToolbarMouseLeave">
+                BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="True" Margin="6,0">
                 <!-- The two button strips are named: S5 #45 rebuilds their
                      contents from the user's toolbar layout at startup. The
                      ⋯ menu button stays fixed, last in the right strip. -->
                 <StackPanel x:Name="LeftStrip" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BackButton" Style="{StaticResource BarButton}" Content="&#x2190;"
-                            ToolTip="Back (Alt+Left). Right-click for history." Click="OnBack" AutomationProperties.Name="Back"
+                            ToolTip="{loc:Loc Back_Alt_Left_Right_click_for}" Click="OnBack" AutomationProperties.Name="{loc:Loc Back}"
                             PreviewMouseRightButtonUp="OnBackHistoryMenu"
                             PreviewMouseLeftButtonDown="OnNavButtonPress" PreviewMouseLeftButtonUp="OnNavButtonRelease"/>
                     <Button x:Name="ForwardButton" Style="{StaticResource BarButton}" Content="&#x2192;"
-                            ToolTip="Forward (Alt+Right). Right-click for history." Click="OnForward" AutomationProperties.Name="Forward"
+                            ToolTip="{loc:Loc Forward_Alt_Right_Right_click_for}" Click="OnForward" AutomationProperties.Name="{loc:Loc Forward}"
                             PreviewMouseRightButtonUp="OnForwardHistoryMenu"
                             PreviewMouseLeftButtonDown="OnNavButtonPress" PreviewMouseLeftButtonUp="OnNavButtonRelease"/>
                     <Button x:Name="ReloadButton" Style="{StaticResource BarButton}" Content="&#x27F3;"
-                            ToolTip="Reload (Ctrl+R / F5)" Click="OnReload" AutomationProperties.Name="Reload"/>
+                            ToolTip="{loc:Loc Reload_Ctrl_R_F5}" Click="OnReload" AutomationProperties.Name="{loc:Loc Reload}"/>
                     <Button x:Name="HomeButton" Style="{StaticResource BarButton}" Content="&#x2302;"
-                            ToolTip="Arena home" Click="OnHome" AutomationProperties.Name="Home"/>
+                            ToolTip="{loc:Loc Arena_home}" Click="OnHome" AutomationProperties.Name="{loc:Loc Home}"/>
                 </StackPanel>
 
                 <StackPanel x:Name="RightStrip" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="ZoomOutButton" Style="{StaticResource BarButton}" Content="&#x2212;" Width="28"
-                            ToolTip="Zoom out (Ctrl+-)" Click="OnZoomOut" AutomationProperties.Name="Zoom out"/>
+                            ToolTip="{loc:Loc Zoom_out_Ctrl}" Click="OnZoomOut" AutomationProperties.Name="{loc:Loc Zoom_out}"/>
                     <TextBlock x:Name="ZoomLabel" Text="100%" Width="42" TextAlignment="Center"
                                VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                               ToolTip="Current zoom. Ctrl+0 resets."/>
+                               ToolTip="{loc:Loc Current_zoom_Ctrl_0_resets}"/>
                     <Button x:Name="ZoomInButton" Style="{StaticResource BarButton}" Content="+" Width="28"
-                            ToolTip="Zoom in (Ctrl++)" Click="OnZoomIn" AutomationProperties.Name="Zoom in"/>
+                            ToolTip="{loc:Loc Zoom_in_Ctrl}" Click="OnZoomIn" AutomationProperties.Name="{loc:Loc Zoom_in}"/>
                     <Button x:Name="PinButton" Style="{StaticResource BarButton}" Content="&#x1F4CC;" Width="28"
-                            ToolTip="Keep this window on top" Click="OnTogglePin"
-                            AutomationProperties.Name="Always on top"/>
+                            ToolTip="{loc:Loc Keep_this_window_on_top}" Click="OnTogglePin"
+                            AutomationProperties.Name="{loc:Loc Always_on_top}"/>
                     <Button x:Name="BrowserButton" Style="{StaticResource BarButton}" Content="&#x2197;"
-                            ToolTip="Open this page in your default browser" Click="OnOpenInBrowser"
-                            AutomationProperties.Name="Open in browser"/>
-                    <Button x:Name="MenuButton" Style="{StaticResource BarButton}" Content="&#x22EF;"
-                            ToolTip="More options" Click="OnMenu" AutomationProperties.Name="More options">
+                            ToolTip="{loc:Loc Open_this_page_in_your_default}" Click="OnOpenInBrowser"
+                            AutomationProperties.Name="{loc:Loc Open_in_browser}"/>
+                    <Button x:Name="MenuButton" AutomationProperties.AutomationId="MainMenuButton" Style="{StaticResource BarButton}" Content="&#x22EF;"
+                            ToolTip="{loc:Loc More_options}" Click="OnMenu" AutomationProperties.Name="{loc:Loc More_options}">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MoreMenu">
-                                <!-- Shown only with more than one profile:
-                                     RefreshProfilesMenu sets both. Kept at
-                                     the top because it labels which profile
-                                     everything below acts on. -->
-                                <MenuItem x:Name="ProfileItem" Header="Profile: Default" IsEnabled="False" Visibility="Collapsed"/>
-                                <MenuItem x:Name="SwitchProfileItem" Header="Switch profile"
-                                          ToolTip="Restart ArenaDesktop signed in with another profile"/>
-                                <MenuItem x:Name="SettingsItem" Header="Settings…" Click="OnSettings" InputGestureText="Ctrl+,"
-                                          ToolTip="Startup, downloads, updates, memory, and data options"/>
-                                <MenuItem x:Name="UpdateItem" Header="Check for updates" Click="OnCheckForUpdates"
-                                          ToolTip="See whether a newer ArenaDesktop is available"/>
+                                <MenuItem x:Name="ProfileItem" Header="{loc:Loc Profile_Default}" IsEnabled="False" Visibility="Collapsed"/>
                                 <Separator x:Name="ProfileSeparator" Visibility="Collapsed"/>
-                                <!-- Top level is grouped by intent, not by
-                                     feature: five groups (Navigate, View,
-                                     Page, Tools, Help) replace the flat
-                                     run of thirty-eight entries this menu
-                                     used to be. Everything is still one or
-                                     two clicks away, and the names the
-                                     shell reaches for (PinItem, FocusItem,
-                                     the layout items, LockNowItem…) keep
-                                     their x:Name, so the code-behind did
-                                     not change. -->
-
-                                <MenuItem Header="Navigate">
-                                    <MenuItem Header="Arena modes"
-                                              ToolTip="Every part of Arena, one click away">
-                                        <MenuItem Header="Battle" Click="OnArenaMode" Tag="battle" InputGestureText="Ctrl+1"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Direct Chat" Click="OnArenaMode" Tag="direct" InputGestureText="Ctrl+2"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Side by Side" Click="OnArenaMode" Tag="side-by-side" InputGestureText="Ctrl+3"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Leaderboard" Click="OnArenaMode" Tag="leaderboard" InputGestureText="Ctrl+4"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Agent" Click="OnArenaMode" Tag="agent" InputGestureText="Ctrl+5"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Image" Click="OnArenaMode" Tag="image" InputGestureText="Ctrl+6"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Code" Click="OnArenaMode" Tag="code" InputGestureText="Ctrl+7"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Video" Click="OnArenaMode" Tag="video" InputGestureText="Ctrl+8"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                        <MenuItem Header="Web Search" Click="OnArenaMode" Tag="search" InputGestureText="Ctrl+9"
-                                                  ToolTip="arena.ai — the Arena itself"/>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <MenuItem x:Name="PinModeItem" Header="Pin this mode" Click="OnPinCurrentMode"
-                                              ToolTip="Pin the page you are on so one click (and the status bar) brings you back to it"/>
-                                    <MenuItem x:Name="UnpinModeItem" Header="Unpin mode" Click="OnUnpinMode"
-                                              Visibility="Collapsed"
-                                              ToolTip="Stop offering the pinned mode in the status bar and this menu"/>
-                                    <MenuItem x:Name="GoPinnedModeItem" Header="Go to pinned mode" Click="OnGoPinnedMode"
-                                              Visibility="Collapsed"
-                                              ToolTip="Jump to the mode you pinned"/>
-                                    <Separator/>
-                                    <!-- Named so RefreshMenuGestures can keep their
-                                         key hints honest: Home's Alt+Home is
-                                         remappable in Settings. -->
-                                    <MenuItem x:Name="BackItem" Header="Back" Click="OnBack" InputGestureText="Alt+Left"/>
-                                    <MenuItem x:Name="ForwardItem" Header="Forward" Click="OnForward" InputGestureText="Alt+Right"/>
-                                    <MenuItem x:Name="HomeItem" Header="Home" Click="OnHome" InputGestureText="Alt+Home"/>
-                                    <MenuItem x:Name="ReloadItem" Header="Reload" Click="OnReload" InputGestureText="F5"/>
-                                    <MenuItem Header="Restore last closed page" Click="OnRestoreClosedPage" InputGestureText="Ctrl+Shift+T"/>
+                                <MenuItem x:Name="SwitchProfileItem" Header="{loc:Loc Switch_profile}"
+                                          ToolTip="{loc:Loc Restart_ArenaDesktop_signed_in_with_another}"/>
+                                <MenuItem Header="{loc:Loc Settings}" Click="OnSettings" AutomationProperties.AutomationId="MenuSettingsItem" InputGestureText="Ctrl+,"
+                                          ToolTip="{loc:Loc Startup_downloads_updates_memory_and_data}"/>
+                                <MenuItem x:Name="UpdateItem" Header="{loc:Loc Check_for_updates}" Click="OnCheckForUpdates"
+                                          ToolTip="{loc:Loc See_whether_a_newer_ArenaDesktop_is}"/>
+                                <MenuItem Header="{loc:Loc Downloads_8395}" Click="OnDownloads" AutomationProperties.AutomationId="MenuDownloadsItem"
+                                          ToolTip="{loc:Loc Files_Arena_has_downloaded_for_you}"/>
+                                <MenuItem Header="{loc:Loc Battle_Lab_a59e}" Click="OnBattleLab" AutomationProperties.AutomationId="MenuBattleLabItem"
+                                          ToolTip="{loc:Loc Your_prompt_library_run_queue_and}"/>
+                                <MenuItem Header="{loc:Loc Field_pass}" Click="OnFieldPass"
+                                          ToolTip="{loc:Loc Nine_guided_checks_that_prove_the}"/>
+                                <MenuItem Header="{loc:Loc Arena_modes}"
+                                          ToolTip="{loc:Loc Jump_straight_to_a_part_of}">
+                                    <MenuItem Header="{loc:Loc Battle}" Click="OnArenaMode" Tag="battle" InputGestureText="Ctrl+1"
+                                              ToolTip="{loc:Loc Two_anonymous_models_answer_your_prompt}"/>
+                                    <MenuItem Header="{loc:Loc Direct_Chat}" Click="OnArenaMode" Tag="direct" InputGestureText="Ctrl+2"
+                                              ToolTip="{loc:Loc Chat_with_one_named_model_picked}"/>
+                                    <MenuItem Header="{loc:Loc Side_by_Side}" Click="OnArenaMode" Tag="side-by-side" InputGestureText="Ctrl+3"
+                                              ToolTip="{loc:Loc Compare_two_named_models_on_one}"/>
+                                    <MenuItem Header="{loc:Loc Leaderboard}" Click="OnArenaMode" Tag="leaderboard" InputGestureText="Ctrl+4"
+                                              ToolTip="{loc:Loc The_public_model_rankings_by_category}"/>
+                                    <MenuItem Header="{loc:Loc Agent}" Click="OnArenaMode" Tag="agent" InputGestureText="Ctrl+5"
+                                              ToolTip="{loc:Loc Agent_Mode_Arena_s_agents_take}"/>
+                                    <MenuItem Header="{loc:Loc Image}" Click="OnArenaMode" Tag="image" InputGestureText="Ctrl+6"
+                                              ToolTip="{loc:Loc Generate_and_compare_images_from_the}"/>
+                                    <MenuItem Header="{loc:Loc Code}" Click="OnArenaMode" Tag="code" InputGestureText="Ctrl+7"
+                                              ToolTip="{loc:Loc Build_websites_and_apps_with_the}"/>
+                                    <MenuItem Header="{loc:Loc Video}" Click="OnArenaMode" Tag="video" InputGestureText="Ctrl+8"
+                                              ToolTip="{loc:Loc Generate_and_compare_videos_from_the}"/>
+                                    <MenuItem Header="{loc:Loc Web_Search}" Click="OnArenaMode" Tag="search" InputGestureText="Ctrl+9"
+                                              ToolTip="{loc:Loc Search_the_web_with_AI_search}"/>
                                 </MenuItem>
-
-                                <MenuItem Header="View">
-                                    <MenuItem x:Name="ZoomPresetsItem" Header="Zoom presets"
-                                              ToolTip="Named zoom jumps beside the Ctrl+± steps">
-                                        <MenuItem Tag="half" Header="50%" Click="OnZoomPreset"/>
-                                        <MenuItem Tag="three-quarters" Header="75%" Click="OnZoomPreset"/>
-                                        <MenuItem Tag="actual" Header="100% (actual size)" Click="OnZoomPreset"/>
-                                        <MenuItem Tag="one-fifty" Header="150%" Click="OnZoomPreset"/>
-                                        <MenuItem Tag="double" Header="200%" Click="OnZoomPreset"/>
-                                    </MenuItem>
-                                    <MenuItem x:Name="FocusItem" Header="Focus mode" IsCheckable="True" Click="OnToggleFocusMode"
-                                              InputGestureText="F8" ToolTip="Hide the toolbar and status bar (F8 or Esc to exit)"/>
-                                    <MenuItem x:Name="PinItem" Header="Always on top" IsCheckable="True" Click="OnTogglePin"
-                                              ToolTip="Keep ArenaDesktop above other windows"/>
-                                    <Separator/>
-                                    <!-- The three layouts are one choice, so
-                                         they read as one: previously a flat
-                                         run of checkable siblings next to
-                                         unrelated toggles. -->
-                                    <MenuItem Header="Layout">
-                                        <MenuItem x:Name="StandardLayoutItem" Header="Standard layout" IsCheckable="True" Click="OnSelectStandardLayout"
-                                                  ToolTip="The classic toolbar across the top and the status bar along the bottom"/>
-                                        <MenuItem x:Name="CompactFocusItem" Header="Compact Focus layout" IsCheckable="True" Click="OnToggleCompactFocusLayout"
-                                                  ToolTip="Slim toolbar, and the status bar becomes a small pill in the corner — the Arena page gets the extra room"/>
-                                        <MenuItem x:Name="LeftRailLayoutItem" Header="Left Rail layout" IsCheckable="True" Click="OnSelectLeftRailLayout"
-                                                  ToolTip="Navigation and the Arena modes in a slim rail down the left edge, a thin title strip on top, and the status bar along the bottom"/>
-                                        <Separator/>
-                                        <!-- v0.10.0: the cycle had a Core
-                                             rule and no way to reach it. -->
-                                        <MenuItem Header="Cycle layout" Click="OnCycleLayout"
-                                                  InputGestureText="Ctrl+Shift+K"
-                                                  ToolTip="Standard → Compact Focus → Left Rail → Standard, so one key reaches all three"/>
-                                    </MenuItem>
-                                    <Separator/>
-                                    <MenuItem Header="Find in page…" Click="OnFind" InputGestureText="Ctrl+F"/>
-                                    <MenuItem Header="This session…" Click="OnSessionWindow"
-                                              ToolTip="Pages visited, time on Arena, downloads, and mode jumps — this run only, saved nowhere"/>
-                                    <MenuItem Header="Connection security…" Click="OnConnectionSecurity"
-                                              ToolTip="The current site's connection: address, encryption, and the WebView2 runtime version"/>
-                                </MenuItem>
-
-                                <MenuItem Header="Page">
-                                    <MenuItem Header="Print…" Click="OnPrint" InputGestureText="Ctrl+P"/>
-                                    <MenuItem Header="Save as PDF…" Click="OnSaveAsPdf"/>
-                                    <Separator/>
-                                    <MenuItem Header="Copy page address" Click="OnCopyPageAddress"/>
-                                    <MenuItem Header="Open in browser" Click="OnOpenInBrowser"/>
-                                    <MenuItem Header="Open in new window" Click="OnOpenInNewWindow"
-                                              ToolTip="Open the current page in a second window on the same profile"/>
-                                </MenuItem>
-
-                                <MenuItem Header="Tools">
-                                    <!-- v0.10.0: one list for every command,
-                                         so a keyboard user never has to
-                                         learn which submenu a thing is in. -->
-                                    <MenuItem x:Name="CommandPaletteItem" Header="Command palette…" Click="OnCommandPalette"
-                                              InputGestureText="Ctrl+K"
-                                              ToolTip="Type what you want to do — every Arena mode, window and layout in one searchable list"/>
-                                    <Separator/>
-                                    <MenuItem Header="Downloads…" Click="OnDownloads"/>
-                                    <!-- v0.8.0: the Lab is a side pane now, so
-                                         the item says "Hide" while it is open
-                                         (RefreshBattleLabItem) rather than
-                                         reopening something already there. -->
-                                    <MenuItem x:Name="BattleLabItem" Header="Show Battle Lab pane" Click="OnBattleLab"
-                                              InputGestureText="Ctrl+Shift+B"
-                                              ToolTip="Open Battle Lab beside the Arena page — prompt library, run queue and results journal, without leaving the page"/>
-                                    <!-- v0.9.0: one prompt at a time, copied and handed to the page. -->
-                                    <MenuItem x:Name="PromptPadItem" Header="Prompt pad…" Click="OnPromptPad"
-                                              InputGestureText="Ctrl+Shift+P"
-                                              ToolTip="Write one prompt in a scratchpad, copy it, and open the Arena page you pick — pasting is your Ctrl+V"/>
-                                    <MenuItem x:Name="BattleNextQueuedItem" Header="Copy the next queued prompt" Click="OnBattleNextQueued"
-                                              ToolTip="Paste-ready copy of the head of the run queue, with the Battle page opened for it — the same as Battle Lab's Use next, without opening the pane"/>
-                                    <MenuItem Header="Field pass…" Click="OnFieldPass"/>
-                                    <MenuItem Header="Notifications…" Click="OnNotifications"
-                                              ToolTip="Downloads, local tasks and comparisons — the durable notification record"/>
-                                    <MenuItem Header="Library search &amp; export…" Click="OnLibrary"
-                                              ToolTip="Search and export everything ArenaDesktop itself stores"/>
-                                    <MenuItem Header="Git panel…" Click="OnGit"
-                                              ToolTip="Status, diff, stage, commit, push and branch switching for your project folder"/>
-                                    <MenuItem Header="Back up profile (encrypted)…" Click="OnProfileBackup"
-                                              ToolTip="Settings + profile preferences in one passphrase-encrypted file (no sign-ins — Windows binds those to this PC)"/>
-                                    <MenuItem Header="Restore profile backup…" Click="OnProfileRestore"
-                                              ToolTip="Restore a profile backup made by ArenaDesktop (you will see a preview first)"/>
-                                    <MenuItem Header="Script commands…" Click="OnScripts"
-                                              ToolTip="Your own commands in the command palette — the local automation surface"/>
-                                    <MenuItem Header="Terminal…" Click="OnTerminal"
-                                              ToolTip="Run commands in your project folder, with streamed output"/>
-                                    <MenuItem Header="Scratch comparison…" Click="OnCompare"
-                                              ToolTip="Send one prompt to your own BYOK and local models side by side"/>
-                                    <MenuItem Header="AI providers (BYOK)…" Click="OnProviders"
-                                              ToolTip="Your own OpenAI, Anthropic, Google or local-model keys, for Scratch comparison"/>
-                                    <Separator/>
-                                    <MenuItem Header="Keyboard shortcuts…" Click="OnShortcuts" InputGestureText="Ctrl+/"
-                                              ToolTip="Every keyboard shortcut in one searchable list; three of them can be changed in Settings"/>
-                                    <MenuItem x:Name="LockNowItem" Header="Lock now" Click="OnLockNow" Visibility="Collapsed"
-                                              ToolTip="Lock ArenaDesktop with your app password until you unlock it"/>
-                                </MenuItem>
-
-                                <MenuItem Header="Help">
-                                    <MenuItem Header="Help &amp; troubleshooting…" Click="OnHelp"
-                                              ToolTip="Offline pages for the common problems: sign-in loops, microphone, silent notifications, missing runtime, failing downloads, a forgotten app password"/>
-                                    <Separator/>
-                                    <MenuItem Header="View log…" Click="OnViewLog"
-                                              ToolTip="Read the diagnostic log in the app, with its redaction check"/>
-                                    <MenuItem Header="Open log folder" Click="OnOpenLogFolder"/>
-                                    <MenuItem Header="Diagnostics…" Click="OnDiagnostics"
-                                              ToolTip="Versions, runtime health, proxy, memory, startup timings, data sizes, and recent errors — with a Copy button and the support-bundle export"/>
-                                    <MenuItem Header="Export support bundle…" Click="OnExportSupportBundle"
-                                              ToolTip="One .zip with the diagnostics report, the redacted log tail, sanitized settings, and download history — previewed first, uploaded nowhere"/>
-                                    <Separator/>
-                                    <MenuItem Header="About ArenaDesktop" Click="OnAbout"/>
-                                </MenuItem>
-
+                                <Separator/>
+                                <MenuItem Header="{loc:Loc Find_in_page}" Click="OnFind" InputGestureText="Ctrl+F"/>
+                                <MenuItem Header="{loc:Loc Keyboard_shortcuts}" Click="OnShortcuts" AutomationProperties.AutomationId="MenuShortcutsItem" InputGestureText="Ctrl+/"
+                                          ToolTip="{loc:Loc Every_keyboard_shortcut_in_one_searchable}"/>
+                                <MenuItem Header="{loc:Loc Print}" Click="OnPrint" InputGestureText="Ctrl+P"/>
+                                <MenuItem Header="{loc:Loc Save_as_PDF}" Click="OnSaveAsPdf"/>
+                                <MenuItem Header="{loc:Loc Copy_page_address}" Click="OnCopyPageAddress"/>
+                                <MenuItem Header="{loc:Loc Open_in_browser}" Click="OnOpenInBrowser"/>
+                                <MenuItem Header="{loc:Loc Open_in_new_window}" Click="OnOpenInNewWindow"
+                                          ToolTip="{loc:Loc Open_the_current_page_in_a}"/>
+                                <Separator/>
+                                <MenuItem x:Name="PinItem" Header="{loc:Loc Always_on_top}" IsCheckable="True" Click="OnTogglePin"
+                                          ToolTip="{loc:Loc Keep_ArenaDesktop_above_other_windows}"/>
+                                <MenuItem x:Name="FocusItem" Header="{loc:Loc Focus_mode}" IsCheckable="True" Click="OnToggleFocusMode"
+                                          InputGestureText="F8" ToolTip="{loc:Loc Hide_the_toolbar_and_status_bar}"/>
+                                <MenuItem x:Name="StandardLayoutItem" Header="{loc:Loc Standard_layout}" IsCheckable="True" Click="OnSelectStandardLayout"
+                                          ToolTip="{loc:Loc The_classic_toolbar_across_the_top}"/>
+                                <MenuItem x:Name="CompactFocusItem" Header="{loc:Loc Compact_Focus_layout}" IsCheckable="True" Click="OnToggleCompactFocusLayout"
+                                          ToolTip="{loc:Loc Slim_toolbar_and_the_status_bar}"/>
+                                <MenuItem x:Name="LeftRailLayoutItem" Header="{loc:Loc Left_Rail_layout}" IsCheckable="True" Click="OnSelectLeftRailLayout"
+                                          ToolTip="{loc:Loc Navigation_and_the_Arena_modes_in}"/>
+                                <MenuItem Header="{loc:Loc Restore_last_closed_page}" Click="OnRestoreClosedPage" InputGestureText="Ctrl+Shift+T"/>
+                                <Separator/>
+                                <MenuItem Header="{loc:Loc Connection_security}" Click="OnConnectionSecurity"
+                                          ToolTip="{loc:Loc The_current_site_s_connection_address}"/>
+                                <MenuItem x:Name="LockNowItem" Header="{loc:Loc Lock_now}" Click="OnLockNow" Visibility="Collapsed"
+                                          ToolTip="{loc:Loc Lock_ArenaDesktop_with_your_app_password}"/>
+                                <MenuItem Header="{loc:Loc View_log}" Click="OnViewLog"
+                                          ToolTip="{loc:Loc Read_the_diagnostic_log_in_the}"/>
+                                <MenuItem Header="{loc:Loc Open_log_folder}" Click="OnOpenLogFolder"/>
+                                <MenuItem Header="{loc:Loc Diagnostics_618f}" Click="OnDiagnostics"
+                                          ToolTip="{loc:Loc Versions_runtime_health_proxy_memory_startup}"/>
+                                <MenuItem Header="{loc:Loc Help_troubleshooting_a929}" Click="OnHelp"
+                                          ToolTip="{loc:Loc Offline_pages_for_the_common_problems}"/>
+                                <MenuItem Header="{loc:Loc Export_support_bundle}" Click="OnExportSupportBundle"
+                                          ToolTip="{loc:Loc One_zip_with_the_diagnostics_report}"/>
+                                <MenuItem Header="{loc:Loc About_ArenaDesktop}" Click="OnAbout"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -253,10 +147,10 @@
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                     <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TitleText" Text="Arena" Margin="8,0,0,0" FontSize="13"
+                    <TextBlock x:Name="TitleText" Text="{loc:Loc Arena}" Margin="8,0,0,0" FontSize="13"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource TextBrush}"/>
-                    <TextBlock x:Name="AddressText" Text="" Margin="10,0,0,0" FontSize="12"
+                    <TextBlock x:Name="AddressText" AutomationProperties.AutomationId="MainAddressText" Text="" Margin="10,0,0,0" FontSize="12"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource FaintBrush}"/>
                 </StackPanel>
@@ -275,57 +169,57 @@
              the ⋯ menu live at the foot, under the brand dot that
              tops the rail. The mode column scrolls when the window
              is too short for all of it. -->
-        <Border x:Name="LeftRail" Grid.Column="0" Grid.RowSpan="5" Visibility="Collapsed"
+        <Border x:Name="LeftRail" Grid.Column="0" Grid.RowSpan="4" Visibility="Collapsed"
                 Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="True" Margin="0,6">
                 <StackPanel DockPanel.Dock="Top" Orientation="Vertical" HorizontalAlignment="Center">
                     <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" Margin="0,5,0,12"/>
                     <Button x:Name="RailBackButton" Style="{StaticResource BarButton}" Content="&#x2190;" Width="40" Height="40"
-                            ToolTip="Back (Alt+Left). Right-click for history." Click="OnBack" AutomationProperties.Name="Back"
+                            ToolTip="{loc:Loc Back_Alt_Left_Right_click_for}" Click="OnBack" AutomationProperties.Name="{loc:Loc Back}"
                             PreviewMouseRightButtonUp="OnBackHistoryMenu"
                             PreviewMouseLeftButtonDown="OnNavButtonPress" PreviewMouseLeftButtonUp="OnNavButtonRelease"/>
                     <Button x:Name="RailForwardButton" Style="{StaticResource BarButton}" Content="&#x2192;" Width="40" Height="40"
-                            ToolTip="Forward (Alt+Right). Right-click for history." Click="OnForward" AutomationProperties.Name="Forward"
+                            ToolTip="{loc:Loc Forward_Alt_Right_Right_click_for}" Click="OnForward" AutomationProperties.Name="{loc:Loc Forward}"
                             PreviewMouseRightButtonUp="OnForwardHistoryMenu"
                             PreviewMouseLeftButtonDown="OnNavButtonPress" PreviewMouseLeftButtonUp="OnNavButtonRelease"/>
                     <Button x:Name="RailReloadButton" Style="{StaticResource BarButton}" Content="&#x27F3;" Width="40" Height="40"
-                            ToolTip="Reload (Ctrl+R / F5)" Click="OnReload" AutomationProperties.Name="Reload"/>
+                            ToolTip="{loc:Loc Reload_Ctrl_R_F5}" Click="OnReload" AutomationProperties.Name="{loc:Loc Reload}"/>
                     <Button x:Name="RailHomeButton" Style="{StaticResource BarButton}" Content="&#x2302;" Width="40" Height="40"
-                            ToolTip="Arena home" Click="OnHome" AutomationProperties.Name="Home"/>
+                            ToolTip="{loc:Loc Arena_home}" Click="OnHome" AutomationProperties.Name="{loc:Loc Home}"/>
                     <Border Width="28" Height="1" Background="{StaticResource HairlineBrush}" Margin="0,6"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Vertical" HorizontalAlignment="Center">
-                    <Button x:Name="RailSettingsButton" Style="{StaticResource BarButton}" Content="&#x2699;" Width="40" Height="40"
-                            ToolTip="Settings — startup, downloads, updates, memory, and data options" Click="OnSettings" AutomationProperties.Name="Settings"/>
+                    <Button x:Name="RailSettingsButton" AutomationProperties.AutomationId="RailSettingsButton" Style="{StaticResource BarButton}" Content="&#x2699;" Width="40" Height="40"
+                            ToolTip="{loc:Loc Settings_startup_downloads_updates_memory_and}" Click="OnSettings" AutomationProperties.Name="{loc:Loc Settings_f4f7}"/>
                     <Button x:Name="RailMenuButton" Style="{StaticResource BarButton}" Content="&#x22EF;" Width="40" Height="40"
-                            ToolTip="More options" Click="OnRailMenu" AutomationProperties.Name="More options"/>
+                            ToolTip="{loc:Loc More_options}" Click="OnRailMenu" AutomationProperties.Name="{loc:Loc More_options}"/>
                 </StackPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <Button Style="{StaticResource BarButton}" Content="&#x2694;" Width="40" Height="40" Tag="battle"
-                                ToolTip="Battle: two anonymous models answer your prompt — vote, then see who they were (Ctrl+1)" Click="OnRailArenaMode" AutomationProperties.Name="Battle"/>
+                                ToolTip="{loc:Loc Battle_two_anonymous_models_answer_your}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Battle}" AutomationProperties.AutomationId="RailModeBattle"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F4AC;" Width="40" Height="40" Tag="direct"
-                                ToolTip="Direct Chat: chat with one named model — pick it at the top of the page (Ctrl+2)" Click="OnRailArenaMode" AutomationProperties.Name="Direct Chat"/>
+                                ToolTip="{loc:Loc Direct_Chat_chat_with_one_named}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Direct_Chat}" AutomationProperties.AutomationId="RailModeDirect"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x25E7;" Width="40" Height="40" Tag="side-by-side"
-                                ToolTip="Side by Side: compare two named models — pick both at the top of the page (Ctrl+3)" Click="OnRailArenaMode" AutomationProperties.Name="Side by Side"/>
+                                ToolTip="{loc:Loc Side_by_Side_compare_two_named}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Side_by_Side}"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F3C6;" Width="40" Height="40" Tag="leaderboard"
-                                ToolTip="Leaderboard: the public model rankings, by category (Ctrl+4)" Click="OnRailArenaMode" AutomationProperties.Name="Leaderboard"/>
+                                ToolTip="{loc:Loc Leaderboard_the_public_model_rankings_by}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Leaderboard}" AutomationProperties.AutomationId="RailModeLeaderboard"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F916;" Width="40" Height="40" Tag="agent"
-                                ToolTip="Agent Mode: Arena's agents take on longer, multi-step tasks (Ctrl+5)" Click="OnRailArenaMode" AutomationProperties.Name="Agent"/>
+                                ToolTip="{loc:Loc Agent_Mode_Arena_s_agents_take_5aa4}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Agent}"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F5BC;" Width="40" Height="40" Tag="image"
-                                ToolTip="Image: generate and compare images from the top image models (Ctrl+6)" Click="OnRailArenaMode" AutomationProperties.Name="Image"/>
+                                ToolTip="{loc:Loc Image_generate_and_compare_images_from}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Image}"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F4BB;" Width="40" Height="40" Tag="code"
-                                ToolTip="Code: build websites and apps with the top coding models (Ctrl+7)" Click="OnRailArenaMode" AutomationProperties.Name="Code"/>
+                                ToolTip="{loc:Loc Code_build_websites_and_apps_with}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Code}"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F3AC;" Width="40" Height="40" Tag="video"
-                                ToolTip="Video: generate and compare videos from the top video models (Ctrl+8)" Click="OnRailArenaMode" AutomationProperties.Name="Video"/>
+                                ToolTip="{loc:Loc Video_generate_and_compare_videos_from}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Video}"/>
                         <Button Style="{StaticResource BarButton}" Content="&#x1F50D;" Width="40" Height="40" Tag="search"
-                                ToolTip="Web Search: search the web with AI search models (Ctrl+9)" Click="OnRailArenaMode" AutomationProperties.Name="Web Search"/>
+                                ToolTip="{loc:Loc Web_Search_search_the_web_with}" Click="OnRailArenaMode" AutomationProperties.Name="{loc:Loc Web_Search}"/>
                         <Border Width="28" Height="1" Background="{StaticResource HairlineBrush}" Margin="0,6"/>
-                        <Button x:Name="RailDownloadsButton" Style="{StaticResource BarButton}" Content="&#x2193;" Width="40" Height="40"
-                                ToolTip="Files Arena has downloaded for you, newest first" Click="OnDownloads" AutomationProperties.Name="Downloads"/>
+                        <Button x:Name="RailDownloadsButton" AutomationProperties.AutomationId="RailDownloadsButton" Style="{StaticResource BarButton}" Content="&#x2193;" Width="40" Height="40"
+                                ToolTip="{loc:Loc Files_Arena_has_downloaded_for_you}" Click="OnDownloads" AutomationProperties.Name="{loc:Loc Downloads}"/>
                         <Button x:Name="RailProfilesButton" Style="{StaticResource BarButton}" Content="&#x1F464;" Width="40" Height="40"
-                                ToolTip="Switch profile — restart ArenaDesktop signed in with another profile" Click="OnRailProfiles" AutomationProperties.Name="Switch profile"/>
+                                ToolTip="{loc:Loc Switch_profile_restart_ArenaDesktop_signed_in}" Click="OnRailProfiles" AutomationProperties.Name="{loc:Loc Switch_profile}"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -340,75 +234,29 @@
                          Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
                          BorderBrush="{StaticResource HairlineBrush}"
                          KeyDown="OnFindTextKeyDown" TextChanged="OnFindTextChanged"
-                         AutomationProperties.Name="Find in page"/>
+                         AutomationProperties.Name="{loc:Loc Find_in_page_9962}"/>
                 <TextBlock x:Name="FindCountText" Text="" Margin="8,0" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                <!-- Enhancement pack: find options, handed to WebView2's own
-                     finder (whole word / match case / regular expression). -->
-                <Button x:Name="FindOptionsButton" Style="{StaticResource BarButton}" Content="&#x2699;" Width="28"
-                        ToolTip="Find options: whole word and match case"
-                        Click="OnFindOptionsPopup" AutomationProperties.Name="Find options">
-                    <Button.ContextMenu>
-                        <ContextMenu x:Name="FindOptionsMenu">
-                            <MenuItem x:Name="FindWholeWordItem" Header="Whole word" IsCheckable="True"
-                                      Click="OnFindOptionChanged"
-                                      ToolTip="Match only whole words"/>
-                            <MenuItem x:Name="FindMatchCaseItem" Header="Match case" IsCheckable="True"
-                                      Click="OnFindOptionChanged"
-                                      ToolTip="Match only the exact capitalisation"/>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
                 <Button Style="{StaticResource BarButton}" Content="&#x2191;" Width="28"
-                        ToolTip="Previous match (Shift+Enter)" Click="OnFindPrevious" AutomationProperties.Name="Previous match"/>
-                <Button x:Name="NextMatchButton" Style="{StaticResource BarButton}" Content="&#x2193;" Width="28"
-                        ToolTip="Next match (Enter)" Click="OnFindNext" AutomationProperties.Name="Next match"/>
+                        ToolTip="{loc:Loc Previous_match_Shift_Enter}" Click="OnFindPrevious" AutomationProperties.Name="{loc:Loc Previous_match}"/>
+                <Button Style="{StaticResource BarButton}" Content="&#x2193;" Width="28"
+                        ToolTip="{loc:Loc Next_match_Enter}" Click="OnFindNext" AutomationProperties.Name="{loc:Loc Next_match}"/>
                 <Button Style="{StaticResource BarButton}" Content="&#x2715;" Width="28"
-                        ToolTip="Close find (Esc)" Click="OnFindClose" AutomationProperties.Name="Close find"/>
+                        ToolTip="{loc:Loc Close_find_Esc}" Click="OnFindClose" AutomationProperties.Name="{loc:Loc Close_find}"/>
             </StackPanel>
         </Border>
 
         <!-- Web content. The first-run / error overlay sits above it until the page loads.
              ContentGrid is named because S8 #71's recovery replaces the web
              view controls inside it when the browser process exits. -->
-        <!-- v0.8.0: the content area is a two-pane split. The Arena page
-             keeps column 0 and takes all the space while the side pane is
-             closed — same grid, same row, so nothing about the page's
-             layout changes when the pane is hidden. SplitWorkspace owns
-             the arithmetic for how wide the pane may be. -->
-        <!-- Tab strip (completeness slice D1; multi-view follow-up):
-             one live WebView2 view per tab — see TabSet in Core and
-             docs/MULTI_VIEW_TABS.md. -->
-        <Border x:Name="TabStrip" Grid.Row="2" Grid.Column="1" Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1">
-            <StackPanel Orientation="Horizontal">
-                <ItemsControl x:Name="TabItems">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <Button x:Name="NewTabButton" Content="+" Width="28" Height="24" Margin="2,2,0,2" Click="OnNewTab"
-                        ToolTip="New tab (Ctrl+T)" AutomationProperties.Name="New tab"/>
-            </StackPanel>
-        </Border>
-
-        <Grid Grid.Row="3" Grid.Column="1" x:Name="ContentSplit" SizeChanged="OnContentSplitSizeChanged">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="PageColumn" Width="*"/>
-                <ColumnDefinition x:Name="PaneSplitterColumn" Width="0"/>
-                <ColumnDefinition x:Name="PaneColumn" Width="0"/>
-            </Grid.ColumnDefinitions>
-
-            <Grid x:Name="ContentGrid" Grid.Column="0">
+        <Grid Grid.Row="2" Grid.Column="1" x:Name="ContentGrid">
             <!-- Focus ring (S6 #58): the border is always 2px (so the
                  page never shifts); its brush turns accent-colored
                  while keyboard focus is inside the page, transparent
                  while focus is on the shell chrome. -->
             <Border x:Name="WebFocusRing" BorderThickness="2" BorderBrush="Transparent">
-                <!-- Multi-view tabs: the active tab's WebView2 control
-                     is created in code (one per tab, all on the one
-                     shared environment) and placed here by MainWindow;
-                     switching tabs swaps the child. -->
+                <wv2:WebView2 x:Name="Browser" DefaultBackgroundColor="#0B0B0D"
+                              AutomationProperties.Name="{loc:Loc Arena_web_content}"/>
             </Border>
             <!-- Hidden retry view (S2 #15): same environment/profile, used only to
                  re-issue a download that failed in this session. Never shown. -->
@@ -425,7 +273,7 @@
                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,12"
                     Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource HairlineBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="10,5" MaxWidth="520"
-                    AutomationProperties.Name="Status pill">
+                    AutomationProperties.Name="{loc:Loc Status_pill}">
                 <TextBlock x:Name="StatusPillText" Text="" FontSize="11"
                            Foreground="{StaticResource MutedBrush}"
                            TextTrimming="CharacterEllipsis"/>
@@ -437,68 +285,38 @@
                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
                     Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="12,9"
-                    AutomationProperties.Name="Page not responding notice">
+                    AutomationProperties.Name="{loc:Loc Page_not_responding_notice}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" MaxWidth="420"
                                TextWrapping="Wrap"
-                               Text="The page hasn't answered ArenaDesktop's last two checks — it may be busy or hung. Nothing has been reloaded; reload only when it won't interrupt you."/>
-                    <Button Content="Reload the page" Margin="12,0,0,0" Padding="10,4" Click="OnWatchdogReload"
-                            ToolTip="Reload now — chat drafts and scroll position can be lost"/>
-                    <Button Content="Wait" Margin="8,0,0,0" Padding="10,4" Click="OnWatchdogWait"
-                            ToolTip="Leave the page exactly as it is; don't check again for 2 minutes"/>
+                               Text="{loc:Loc The_page_hasn_t_answered_ArenaDesktop}"/>
+                    <Button Content="{loc:Loc Reload_the_page}" Margin="12,0,0,0" Padding="10,4" Click="OnWatchdogReload"
+                            ToolTip="{loc:Loc Reload_now_chat_drafts_and_scroll}"/>
+                    <Button Content="{loc:Loc Wait}" Margin="8,0,0,0" Padding="10,4" Click="OnWatchdogWait"
+                            ToolTip="{loc:Loc Leave_the_page_exactly_as_it}"/>
                 </StackPanel>
             </Border>
             <Border x:Name="Overlay" Background="{StaticResource BgBrush}" Visibility="Visible">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520">
-                    <TextBlock x:Name="OverlayTitle" Text="Connecting to Arena…" FontSize="20"
+                    <TextBlock x:Name="OverlayTitle" Text="{loc:Loc Connecting_to_Arena}" FontSize="20"
                                FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock x:Name="OverlayBody" Text="" FontSize="13" Margin="0,10,0,0"
                                Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
-                    <!-- Enhancement pack: the raw error code, its plain-English
-                         cause and the next step, so a bug report carries both. -->
-                    <TextBlock x:Name="OverlayCodeText" Text="" FontSize="11" Margin="0,8,0,0"
-                               Foreground="{StaticResource FaintBrush}" TextAlignment="Center" TextWrapping="Wrap"
-                               Visibility="Collapsed"/>
-                    <Button x:Name="OverlayButton" Content="Retry" Width="110" Height="32" Margin="0,18,0,0"
+                    <Button x:Name="OverlayButton" Content="{loc:Loc Retry}" Width="110" Height="32" Margin="0,18,0,0"
                             Visibility="Collapsed" Click="OnReload" HorizontalAlignment="Center"
                             Background="{StaticResource AccentFillBrush}" Foreground="{StaticResource AccentTextBrush}" BorderThickness="0"/>
                 </StackPanel>
             </Border>
-            </Grid>
-
-            <!-- The divider. It is a real splitter, not a fixed gutter:
-                 dragging it is the only way to change the pane width, and
-                 SplitWorkspace clamps the result so the page keeps its
-                 floor. Collapsed with the pane, so the page gets the full
-                 width back rather than a dead 6px strip. -->
-            <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="6"
-                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                          Background="{StaticResource HairlineBrush}"
-                          Visibility="Collapsed"
-                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                          ShowsPreview="False"
-                          ToolTip="Drag to resize the Battle Lab pane"
-                          AutomationProperties.Name="Resize the Battle Lab pane"
-                          DragCompleted="OnPaneSplitterDragCompleted"/>
-
-            <!-- The side pane itself. Built once and kept, so closing and
-                 reopening it lands on the same prompt, filters and scroll
-                 position rather than starting over. -->
-            <Border x:Name="SidePane" Grid.Column="2" Visibility="Collapsed"
-                    Background="{StaticResource BgBrush}"
-                    BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1,0,0,0">
-                <Grid x:Name="SidePaneHost"/>
-            </Border>
         </Grid>
 
         <!-- Status bar -->
-        <Border x:Name="StatusBar" Grid.Row="4" Grid.Column="1" Background="{StaticResource SurfaceBrush}"
+        <Border x:Name="StatusBar" Grid.Row="3" Grid.Column="1" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="True" Margin="8,0">
                 <Button x:Name="CancelDownloadButton" DockPanel.Dock="Right" Content="&#x2715;" Width="22" Height="18"
-                        Visibility="Collapsed" ToolTip="Cancel the most recent download (Downloads… manages each one)" Click="OnCancelDownload"
+                        Visibility="Collapsed" ToolTip="{loc:Loc Cancel_the_most_recent_download_Downloads}" Click="OnCancelDownload"
                         Background="Transparent" Foreground="{StaticResource MutedBrush}" BorderThickness="0"
-                        AutomationProperties.Name="Cancel download"/>
+                        AutomationProperties.Name="{loc:Loc Cancel_download}"/>
                 <!-- Live regions (S6 #54): zero-width, invisible, not
                      hit-testable — present in the UIA tree only, so
                      screen readers speak download/update events. -->
@@ -507,10 +325,8 @@
                 <TextBlock x:Name="LiveRegionAssertive" DockPanel.Dock="Right" Width="0" Opacity="0"
                            IsHitTestVisible="False" AutomationProperties.LiveSetting="Assertive"/>
                 <TextBlock x:Name="StatusRight" DockPanel.Dock="Right" FontSize="11"
-                           Foreground="{StaticResource FaintBrush}" VerticalAlignment="Center"
-                           MouseLeftButtonUp="OnStatusRightClick"
-                           Cursor="Arrow"/>
-                <TextBlock x:Name="StatusText" Text="Starting…" FontSize="11"
+                           Foreground="{StaticResource FaintBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusText" AutomationProperties.AutomationId="MainStatusText" Text="{loc:Loc Starting}" FontSize="11"
                            Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" MouseLeftButtonUp="OnStatusTextClick"
                            ToolTip=""/>

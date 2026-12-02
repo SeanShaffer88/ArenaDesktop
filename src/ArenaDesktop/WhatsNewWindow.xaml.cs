@@ -16,7 +16,7 @@ public partial class WhatsNewWindow : Window
     {
         InitializeComponent();
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
-        HeadlineText.Text = $"What's new in ArenaDesktop {version}";
+        HeadlineText.Text = Strings.Format("What_s_new_in_ArenaDesktop_arg0", version);
         BodyText.Text = bodyMarkdown;
     }
 

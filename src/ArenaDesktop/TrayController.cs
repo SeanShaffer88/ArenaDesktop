@@ -60,17 +60,8 @@ public sealed class TrayController : IDisposable
     private readonly Func<IReadOnlyList<string>>? _favoriteModeIds;
     // Battle Lab (v0.2.0): optional like Quick ask.
     private readonly Action? _openBattleLab;
-    // Prompt pad (v0.9.0): optional like the rest of the tool windows.
-    private readonly Action? _openPromptPad;
-    private Forms.ToolStripMenuItem? _promptPadItem;
-    private readonly Action? _openCommandPalette;
-    private readonly Func<bool>? _simpleMode;
-    private Forms.ContextMenuStrip? _menu;
-    private Forms.ToolStripMenuItem? _exitItem;
-    private Forms.ToolStripMenuItem? _commandPaletteItem;
     private Forms.ToolStripMenuItem? _battleLabItem;
     private Forms.ToolStripMenuItem? _modesItem;
-    private Forms.ToolStripMenuItem? _favoritesItem;
 
     private Forms.NotifyIcon? _icon;
     private Forms.ToolStripMenuItem? _openItem;
@@ -127,10 +118,7 @@ public sealed class TrayController : IDisposable
         Action? quickDictate = null,
         Action<string>? openArenaMode = null,
         Action? openBattleLab = null,
-        Func<IReadOnlyList<string>>? favoriteModeIds = null,
-        Action? openPromptPad = null,
-        Action? openCommandPalette = null,
-        Func<bool>? simpleMode = null)
+        Func<IReadOnlyList<string>>? favoriteModeIds = null)
     {
         _log = log;
         _dispatcher = dispatcher;
@@ -160,9 +148,6 @@ public sealed class TrayController : IDisposable
         _quickDictate = quickDictate;
         _openArenaMode = openArenaMode;
         _openBattleLab = openBattleLab;
-        _openPromptPad = openPromptPad;
-        _openCommandPalette = openCommandPalette;
-        _simpleMode = simpleMode;
         _favoriteModeIds = favoriteModeIds;
     }
 
@@ -182,8 +167,7 @@ public sealed class TrayController : IDisposable
                 Icon = _baseIcon,
             };
             var menu = new Forms.ContextMenuStrip();
-            _menu = menu;
-            _openItem = new Forms.ToolStripMenuItem("Open Arena");
+            _openItem = new Forms.ToolStripMenuItem(Strings.Get("Open_Arena"));
             _openItem.Click += (_, _) => _dispatcher.Invoke(_showWindow);
             menu.Items.Add(_openItem);
             // Quick ask (S11 #97): one click to a window whose
@@ -193,7 +177,7 @@ public sealed class TrayController : IDisposable
             // braces — a voice session is content).
             if (_quickDictate is not null)
             {
-                _dictateItem = new Forms.ToolStripMenuItem("Quick ask");
+                _dictateItem = new Forms.ToolStripMenuItem(Strings.Get("Quick_ask"));
                 _dictateItem.Click += (_, _) => _dispatcher.Invoke(_quickDictate);
                 menu.Items.Add(_dictateItem);
             }
@@ -201,69 +185,42 @@ public sealed class TrayController : IDisposable
             // (favorites first — see RebuildModesMenu).
             if (_openArenaMode is not null)
             {
-                _modesItem = new Forms.ToolStripMenuItem("Arena modes");
+                _modesItem = new Forms.ToolStripMenuItem(Strings.Get("Arena_modes"));
                 RebuildModesMenu();
                 menu.Items.Add(_modesItem);
-                // Favorite modes: a second submenu holding ONLY the
-                // favorites, so a favorite is never more than two
-                // clicks away even though the full list lives next
-                // door. Same delegate, same dispatch (see
-                // RebuildFavoritesMenu).
-                _favoritesItem = new Forms.ToolStripMenuItem("Favorite modes");
-                RebuildFavoritesMenu();
-                menu.Items.Add(_favoritesItem);
             }
-            _newWindowItem = new Forms.ToolStripMenuItem("New window");
+            _newWindowItem = new Forms.ToolStripMenuItem(Strings.Get("New_window"));
             _newWindowItem.Click += (_, _) => _dispatcher.Invoke(_openNewWindow);
             menu.Items.Add(_newWindowItem);
-            _reloadItem = new Forms.ToolStripMenuItem("Reload");
+            _reloadItem = new Forms.ToolStripMenuItem(Strings.Get("Reload"));
             _reloadItem.Click += (_, _) => _dispatcher.Invoke(_reload);
             menu.Items.Add(_reloadItem);
             menu.Items.Add(new Forms.ToolStripSeparator());
             // Downloads (S4 #32): the window action plus the newest
             // completed files, rebuilt on every open.
-            _downloadsItem = new Forms.ToolStripMenuItem("Downloads");
+            _downloadsItem = new Forms.ToolStripMenuItem(Strings.Get("Downloads"));
             menu.Items.Add(_downloadsItem);
             // Battle Lab (v0.2.0): present only when the shell wired it.
             if (_openBattleLab is not null)
             {
-                // v0.8.0: the Lab is a pane in the main window, not a
-                // dialog — no ellipsis, and the tray always shows it
-                // rather than toggling what you cannot see from here.
-                _battleLabItem = new Forms.ToolStripMenuItem("Battle Lab");
+                _battleLabItem = new Forms.ToolStripMenuItem(Strings.Get("Battle_Lab_a59e"));
                 _battleLabItem.Click += (_, _) => _dispatcher.Invoke(_openBattleLab);
                 menu.Items.Add(_battleLabItem);
             }
-            // Prompt pad (v0.9.0): the scratchpad, one click from the tray.
-            if (_openPromptPad is not null)
-            {
-                _promptPadItem = new Forms.ToolStripMenuItem("Prompt pad");
-                _promptPadItem.Click += (_, _) => _dispatcher.Invoke(_openPromptPad);
-                menu.Items.Add(_promptPadItem);
-            }
-            // Command palette (v0.10.0): the keyboard launcher, one
-            // click from the tray. Everything it lists lives behind the
-            // main window, so while locked this item is disabled.
-            if (_openCommandPalette is not null)
-            {
-                _commandPaletteItem = new Forms.ToolStripMenuItem("Command palette");
-                _commandPaletteItem.Click += (_, _) => _dispatcher.Invoke(_openCommandPalette);
-                menu.Items.Add(_commandPaletteItem);
-            }
-            _settingsItem = new Forms.ToolStripMenuItem("Settings…");
+            _settingsItem = new Forms.ToolStripMenuItem(Strings.Get("Settings"));
             _settingsItem.Click += (_, _) => _dispatcher.Invoke(_openSettings);
             menu.Items.Add(_settingsItem);
             // App lock (S7 #64): visible only while a lock is set and
             // the app isn't already locked (refreshed on every open).
             if (_lockNow is not null)
             {
-                _lockItem = new Forms.ToolStripMenuItem("Lock now");
+                _lockItem = new Forms.ToolStripMenuItem(Strings.Get("Lock_now"));
                 _lockItem.Click += (_, _) => _dispatcher.Invoke(_lockNow);
                 menu.Items.Add(_lockItem);
             }
             // Switch profile (S3 #25): rebuilt on every open so it always
             // reflects the current list/active profile.
-            _switchItem = new Forms.ToolStripMenuItem("Switch profile");
+            _switchItem = new Forms.ToolStripMenuItem(Strings.Get("Switch_profile"));
             menu.Items.Add(_switchItem);
             // Suspend status (S4 #32): informational, refreshed on open.
             _statusItem = new Forms.ToolStripMenuItem { Enabled = false };
@@ -273,15 +230,11 @@ public sealed class TrayController : IDisposable
                 RebuildDownloadsMenu();
                 RebuildSwitchMenu();
                 RebuildModesMenu();
-                RebuildFavoritesMenu();
                 RefreshLockState();
                 RefreshStatusItem();
-                ApplySimpleModeToMenu();
             };
             menu.Items.Add(new Forms.ToolStripSeparator());
-            _exitItem = new Forms.ToolStripMenuItem("Exit");
-            _exitItem.Click += (_, _) => _dispatcher.Invoke(_exitApp);
-            menu.Items.Add(_exitItem);
+            menu.Items.Add("Exit", null, (_, _) => _dispatcher.Invoke(_exitApp));
             _icon.ContextMenuStrip = menu;
             _icon.MouseClick += (_, e) =>
             {
@@ -329,51 +282,6 @@ public sealed class TrayController : IDisposable
     }
 
     /// <summary>
-    /// Simple Mode on the tray menu: Core's policy
-    /// (<see cref="SimpleModePolicy.SimpleTrayItemIds"/>) keeps only
-    /// Open and Exit; everything else — items and separators alike —
-    /// is hidden for this opening. Runs on every menu open like the
-    /// other refreshes, so a Settings change applies without a
-    /// restart. With no simple-mode delegate wired, nothing changes.
-    /// </summary>
-    private void ApplySimpleModeToMenu()
-    {
-        if (_menu is null || _simpleMode is null)
-            return;
-        var simple = _simpleMode();
-        foreach (Forms.ToolStripItem item in _menu.Items)
-        {
-            // The lock item's visibility in the full menu belongs to
-            // RefreshLockState (it appears only when a lock exists and
-            // isn't engaged) — Simple Mode may hide it, never show it.
-            if (!simple && ReferenceEquals(item, _lockItem))
-                continue;
-            item.Visible = SimpleModePolicy.IsTrayItemVisible(TrayItemId(item), simple);
-        }
-    }
-
-    /// <summary>The Core policy id for one tray menu item, matched by the reference the Build method kept. Separators and anything unrecognised map to null, which Simple Mode hides and the full menu shows.</summary>
-    private string? TrayItemId(Forms.ToolStripItem item)
-    {
-        if (ReferenceEquals(item, _openItem)) return "open";
-        if (ReferenceEquals(item, _dictateItem)) return "quick-ask";
-        if (ReferenceEquals(item, _modesItem)) return "modes";
-        if (ReferenceEquals(item, _favoritesItem)) return "favorite-modes";
-        if (ReferenceEquals(item, _newWindowItem)) return "new-window";
-        if (ReferenceEquals(item, _reloadItem)) return "reload";
-        if (ReferenceEquals(item, _downloadsItem)) return "downloads";
-        if (ReferenceEquals(item, _battleLabItem)) return "battle-lab";
-        if (ReferenceEquals(item, _promptPadItem)) return "prompt-pad";
-        if (ReferenceEquals(item, _commandPaletteItem)) return "command-palette";
-        if (ReferenceEquals(item, _settingsItem)) return "settings";
-        if (ReferenceEquals(item, _lockItem)) return "lock";
-        if (ReferenceEquals(item, _switchItem)) return "switch-profile";
-        if (ReferenceEquals(item, _statusItem)) return "status";
-        if (ReferenceEquals(item, _exitItem)) return "exit";
-        return null;
-    }
-
-    /// <summary>
     /// (Re)build the Arena modes submenu (v0.3.0): the user's
     /// favorite modes first — starred, in their order, with one
     /// separator before the rest — then the remaining modes in
@@ -404,49 +312,9 @@ public sealed class TrayController : IDisposable
                 separatorAdded = true;
             }
             var modeId = mode.Id;
-            var item = new Forms.ToolStripMenuItem(isFavorite ? $"★ {mode.Label}" : mode.Label);
+            var item = new Forms.ToolStripMenuItem(isFavorite ? $"★ {Strings.Core($"mode.{mode.Id}.label")}" : Strings.Core($"mode.{mode.Id}.label"));
             item.Click += (_, _) => _dispatcher.Invoke(() => _openArenaMode(modeId));
             _modesItem.DropDownItems.Add(item);
-        }
-    }
-
-    /// <summary>
-    /// (Re)build the Favorite modes submenu: one item per favorite,
-    /// in the user's order, and nothing else. Clicking one switches
-    /// mode through the very same delegate the Arena modes submenu
-    /// uses — the main window's NavigateArenaMode, the dispatch the
-    /// window's own mode jumps, the keyboard shortcuts and the
-    /// arenadesktop:// links all share. With no favorites set, the
-    /// submenu holds a single disabled "No favorites yet" item, so
-    /// the menu's shape is stable and the feature is discoverable.
-    /// Runs at Build and on every menu open (like the other
-    /// rebuilds), so a Settings change shows up without a restart.
-    /// </summary>
-    private void RebuildFavoritesMenu()
-    {
-        if (_favoritesItem is null || _openArenaMode is null)
-            return;
-        while (_favoritesItem.DropDownItems.Count > 0)
-        {
-            var old = _favoritesItem.DropDownItems[0];
-            _favoritesItem.DropDownItems.RemoveAt(0);
-            old.Dispose();
-        }
-        var favorites = FavoriteModes.Sanitize(_favoriteModeIds?.Invoke());
-        if (favorites.Count == 0)
-        {
-            _favoritesItem.DropDownItems.Add(
-                new Forms.ToolStripMenuItem("No favorites yet") { Enabled = false });
-            return;
-        }
-        foreach (var favoriteId in favorites)
-        {
-            if (!ArenaModes.TryGet(favoriteId, out var mode))
-                continue;
-            var modeId = mode.Id;
-            var item = new Forms.ToolStripMenuItem(mode.Label);
-            item.Click += (_, _) => _dispatcher.Invoke(() => _openArenaMode(modeId));
-            _favoritesItem.DropDownItems.Add(item);
         }
     }
 
@@ -484,8 +352,6 @@ public sealed class TrayController : IDisposable
         // except while locked, where it is forced off.
         if (_newWindowItem is not null) _newWindowItem.Enabled = !locked;
         if (_dictateItem is not null) _dictateItem.Enabled = !locked;
-        if (_promptPadItem is not null) _promptPadItem.Enabled = !locked;
-        if (_commandPaletteItem is not null) _commandPaletteItem.Enabled = !locked;
         if (_reloadItem is not null) _reloadItem.Enabled = !locked;
         if (_downloadsItem is not null) _downloadsItem.Enabled = !locked;
         if (_settingsItem is not null) _settingsItem.Enabled = !locked;
@@ -512,11 +378,11 @@ public sealed class TrayController : IDisposable
                 // File names are content — behind the lock they don't
                 // appear even in a disabled submenu's items.
                 _downloadsItem.DropDownItems.Add(
-                    new Forms.ToolStripMenuItem("Locked") { Enabled = false });
+                    new Forms.ToolStripMenuItem(Strings.Get("Locked")) { Enabled = false });
                 return;
             }
 
-            _downloadsItem.DropDownItems.Add("Open Downloads window…", null,
+            _downloadsItem.DropDownItems.Add(Strings.Get("Open_Downloads_window"), null,
                 (_, _) => _dispatcher.Invoke(_openDownloads));
 
             var recent = _recentDownloads()
@@ -525,7 +391,7 @@ public sealed class TrayController : IDisposable
                 .ToList();
             if (recent.Count == 0)
             {
-                _downloadsItem.DropDownItems.Add(new Forms.ToolStripMenuItem("No downloads yet") { Enabled = false });
+                _downloadsItem.DropDownItems.Add(new Forms.ToolStripMenuItem(Strings.Get("No_downloads_yet")) { Enabled = false });
                 return;
             }
             _downloadsItem.DropDownItems.Add(new Forms.ToolStripSeparator());
@@ -593,7 +459,7 @@ public sealed class TrayController : IDisposable
         if (_statusItem is null)
             return;
         _statusItem.Text = _locked
-            ? "Locked — open Arena to unlock"
+            ? Strings.Get("Locked_open_Arena_to_unlock")
             : TrayStatusText.SuspendLine(
                 _hidden, _suspended, _suspendEnabled(), _suspendTimeout());
     }
@@ -614,6 +480,13 @@ public sealed class TrayController : IDisposable
     /// The quiet-hours gate every tray surface passes through: a
     /// suppression is always logged with its reason (never silent).
     /// </summary>
+    private static string NotificationReason(NotificationSuppression suppression) => suppression switch
+    {
+        NotificationSuppression.WindowsDoNotDisturb => Strings.Core("notification.reason.do-not-disturb"),
+        NotificationSuppression.QuietHours => Strings.Core("notification.reason.quiet-hours"),
+        _ => "",
+    };
+
     private bool NotificationAllowed(string what)
     {
         var suppression = _notificationGate();
@@ -624,24 +497,21 @@ public sealed class TrayController : IDisposable
     }
 
     /// <summary>
-    /// Download-complete balloon (S2 #18; enhancement pack): shown only
-    /// when the caller has checked the opt-in setting and that the
-    /// window is hidden, and quiet hours (S4 #38) allow it. The title
-    /// names the file and the body says its size and where it landed —
-    /// both composed in Core (<see cref="DownloadNotificationText"/>)
-    /// so the wiring stays testable. No sound (NotifyIcon balloons are
-    /// silent unless the app asks otherwise — it doesn't), and a
-    /// failure here is cosmetic.
+    /// Download-complete balloon (S2 #18): shown only when the caller has
+    /// checked the opt-in setting and that the window is hidden, and
+    /// quiet hours (S4 #38) allow it. No sound (NotifyIcon balloons are
+    /// silent unless the app asks otherwise — it doesn't), and a failure
+    /// here is cosmetic.
     /// </summary>
-    public void ShowDownloadComplete(string title, string body)
+    public void ShowDownloadComplete(string fileName)
     {
         try
         {
             if (_icon is null) return;
             if (!NotificationAllowed("Download-complete balloon"))
                 return;
-            _icon.BalloonTipTitle = title;
-            _icon.BalloonTipText = body;
+            _icon.BalloonTipTitle = Strings.Get("Download_complete");
+            _icon.BalloonTipText = fileName;
             _icon.ShowBalloonTip(4000);
         }
         catch (Exception ex)
@@ -649,13 +519,6 @@ public sealed class TrayController : IDisposable
             _log.Warn($"Download-complete balloon failed: {ex.Message}");
         }
     }
-
-    /// <summary>
-    /// A general notification-centre balloon (completeness slice D3):
-    /// same quiet gate and mechanics as the download balloon; the
-    /// centre's store is the durable record, this is the glance.
-    /// </summary>
-    public void ShowNotification(string title, string body) => ShowDownloadComplete(title, body);
 
     /// <summary>
     /// The Settings test notification (S10 #92): shown even when the
@@ -672,12 +535,12 @@ public sealed class TrayController : IDisposable
         {
             if (_icon is null)
                 return (suppression, false);
-            _icon.BalloonTipTitle = "ArenaDesktop test notification";
-            _icon.BalloonTipText = "This is the test notification you asked for in Settings — ArenaDesktop's notifications work.";
+            _icon.BalloonTipTitle = Strings.Get("ArenaDesktop_test_notification");
+            _icon.BalloonTipText = Strings.Get("This_is_the_test_notification_you");
             _icon.ShowBalloonTip(4000);
             _log.Info(suppression == NotificationSuppression.None
-                ? "Test notification shown (asked for in Settings)"
-                : $"Test notification shown (asked for in Settings) while automatic notifications are held back: {NotificationPolicy.ReasonText(suppression)}");
+                ? Strings.Get("Test_notification_shown_asked_for_in")
+                : Strings.Format("Test_notification_shown_asked_for_in", NotificationReason(suppression)));
             return (suppression, true);
         }
         catch (Exception ex)
@@ -728,7 +591,7 @@ public sealed class TrayController : IDisposable
     {
         if (_icon is not null)
             _icon.Text = _locked
-                ? "ArenaDesktop — locked"
+                ? Strings.Get("ArenaDesktop_locked")
                 : _baseText + TrayIconPlanner.TooltipSuffix(_attention);
     }
 
@@ -768,10 +631,10 @@ public sealed class TrayController : IDisposable
             && NotificationAllowed("First-hide balloon"))
         {
             _balloonShown = true;
-            _icon.BalloonTipTitle = "ArenaDesktop is still running";
+            _icon.BalloonTipTitle = Strings.Get("ArenaDesktop_is_still_running");
             _icon.BalloonTipText = _singleClickRestore()
-                ? "Arena keeps working in the cloud. Click the tray icon to come back."
-                : "Arena keeps working in the cloud. Double-click the tray icon to come back.";
+                ? Strings.Get("Arena_keeps_working_in_the_cloud")
+                : Strings.Get("Arena_keeps_working_in_the_cloud_9540");
             _icon.ShowBalloonTip(4000);
         }
     }

@@ -47,11 +47,10 @@ public partial class SecondaryWindow : Window
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsBuiltInErrorPageEnabled = false;
             core.NewWindowRequested += OnNewWindowRequested;
-            core.NavigationStarting += OnNavigationStarting;
             core.DocumentTitleChanged += (_, _) =>
             {
                 var t = core.DocumentTitle;
-                Title = string.IsNullOrWhiteSpace(t) ? "Arena — second window" : $"{t} — ArenaDesktop";
+                Title = string.IsNullOrWhiteSpace(t) ? Strings.Get("Arena_second_window") : Strings.Format("arg0_ArenaDesktop", t);
             };
             core.Navigate(_initialUrl);
             _log.Info($"Secondary window opened: {UrlPolicy.RedactForLog(_initialUrl)}");
@@ -60,26 +59,6 @@ public partial class SecondaryWindow : Window
         {
             _log.Error($"Secondary window WebView2 init failed: {ex.Message}");
             Close();
-        }
-    }
-
-    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
-    {
-        // Same top-level policy as the main window: only Arena and the
-        // sign-in hosts load in-app; other HTTPS destinations go to the
-        // user's default browser instead of leaving Arena.
-        switch (UrlPolicy.ClassifyNavigation(e.Uri))
-        {
-            case LinkDisposition.Block:
-                e.Cancel = true;
-                _log.Warn($"Blocked navigation (secondary): {UrlPolicy.RedactForLog(e.Uri)}");
-                break;
-            case LinkDisposition.ExternalBrowser:
-                e.Cancel = true;
-                _log.Info($"Navigation diverted to browser (secondary): {UrlPolicy.RedactForLog(e.Uri)}");
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri) { UseShellExecute = true }); }
-                catch { /* no default browser etc. */ }
-                break;
         }
     }
 

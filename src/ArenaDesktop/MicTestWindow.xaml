@@ -1,8 +1,9 @@
 <Window x:Class="ArenaDesktop.MicTestWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ArenaDesktop"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="Test microphone"
+        Title="{loc:Loc Test_microphone}"
         Width="520" Height="360" MinWidth="440" MinHeight="300"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -17,16 +18,16 @@
 
     <DockPanel Margin="14,12,14,12">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap"
-                   Text="This test asks for the microphone exactly the way a page does, then listens for a few seconds. Say something while it listens — that's how it knows sound actually arrives, not just that permission was granted."/>
+                   Text="{loc:Loc This_test_asks_for_the_microphone}"/>
         <TextBlock DockPanel.Dock="Top" x:Name="StatusText" Margin="0,10,0,0" TextWrapping="Wrap"
-                   FontWeight="SemiBold" Text="Starting…"
-                   AutomationProperties.Name="Microphone test status"/>
+                   FontWeight="SemiBold" Text="{loc:Loc Starting}"
+                   AutomationProperties.Name="{loc:Loc Microphone_test_status}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="Close" Width="86" Height="30" IsCancel="True" Click="OnClose"/>
+            <Button Content="{loc:Loc Close}" Width="86" Height="30" IsCancel="True" Click="OnClose"/>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" x:Name="ResultText" Style="{StaticResource Note}" Margin="0,8,0,0"
-                   AutomationProperties.Name="Microphone test result"/>
+                   AutomationProperties.Name="{loc:Loc Microphone_test_result}"/>
         <wv2:WebView2 x:Name="TestView" Margin="0,10,0,0" DefaultBackgroundColor="#141417"
-                      AutomationProperties.Name="Microphone test page"/>
+                      AutomationProperties.Name="{loc:Loc Microphone_test_page}"/>
     </DockPanel>
 </Window>
