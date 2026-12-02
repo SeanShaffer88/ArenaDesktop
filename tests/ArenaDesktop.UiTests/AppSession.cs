@@ -249,12 +249,43 @@ internal sealed class AppSession : IDisposable
         }
     }
 
-    /// <summary>Finds a descendant by AutomationId within a root element, waiting for it.</summary>
-    public static AutomationElement WaitForById(AutomationElement root, string automationId) =>
-        Retry.WhileNull(
+    /// <summary>
+    /// Finds a descendant by AutomationId within a root element, waiting
+    /// for it. On timeout the message lists every descendant AutomationId
+    /// that IS in the tree: a bare "did not appear" cannot distinguish
+    /// "the content never loaded" from "the element exists but UIA does
+    /// not expose it" (layout panels and Borders carry AutomationIds in
+    /// XAML yet never enter the control view — the Settings sections
+    /// panel taught us that), and the dump settles it in one run.
+    /// </summary>
+    public static AutomationElement WaitForById(AutomationElement root, string automationId)
+    {
+        var found = Retry.WhileNull(
             () => root.FindFirstDescendant(cf => cf.ByAutomationId(automationId)),
-            DefaultTimeout).Result
-        ?? throw new TimeoutException($"Element with AutomationId '{automationId}' did not appear.");
+            DefaultTimeout).Result;
+        return found ?? throw new TimeoutException(
+            $"Element with AutomationId '{automationId}' did not appear. " +
+            $"Descendant AutomationIds present under the root: {DescribeDescendantIds(root)}");
+    }
+
+    /// <summary>Every distinct non-empty descendant AutomationId under a root (never throws).</summary>
+    private static string DescribeDescendantIds(AutomationElement root)
+    {
+        try
+        {
+            var ids = root.FindAllDescendants()
+                .Select(e => SafeAutomationId(e))
+                .Where(id => id.Length > 0)
+                .Distinct()
+                .Take(80)
+                .ToList();
+            return ids.Count == 0 ? "(none)" : string.Join(", ", ids);
+        }
+        catch (Exception ex)
+        {
+            return $"(descendant scan failed: {ex.Message})";
+        }
+    }
 
     public void Dispose()
     {
