@@ -39,7 +39,7 @@ internal sealed class AppSession : IDisposable
     public required string ExePath { get; init; }
 
     public Window MainWindow => App.GetMainWindow(Automation, DefaultTimeout)
-        ?? throw new TimeoutException("The main window did not appear.");
+        ?? throw new TimeoutException($"The main window did not appear. App log tail: {LogTail()}");
 
     /// <summary>
     /// Finds the app executable: ARENADESKTOP_EXE wins; otherwise the
@@ -84,8 +84,11 @@ internal sealed class AppSession : IDisposable
         // Pre-seed settings: first-run wizard completed (no modal on
         // startup) and What's New suppressed (same reason). Schema 2 is
         // the current settings schema the app upgrades to on load.
+        // Language is pinned to English: window titles and shell text
+        // are localized, and a CI runner's Windows culture is whatever
+        // the image defaults to — the tests must not depend on it.
         File.WriteAllText(Path.Combine(home, "settings.json"),
-            """{"schemaVersion":2,"firstRunCompleted":true,"showWhatsNew":false}""");
+            """{"schemaVersion":2,"firstRunCompleted":true,"showWhatsNew":false,"language":"en"}""");
 
         var startInfo = new ProcessStartInfo(exe)
         {
@@ -108,13 +111,29 @@ internal sealed class AppSession : IDisposable
     /// running instance (the same route a tray double-click or the global
     /// hotkey takes). The second process exits on its own.
     /// </summary>
-    public void RelaunchToShowWindow()
+    public void RelaunchToShowWindow() => RelaunchWith();
+
+    /// <summary>
+    /// Starts a second process carrying launch flags: the running
+    /// instance applies them as a launch intent — the exact route the
+    /// Jump List tasks take (--settings, --palette, --downloads are how
+    /// Windows itself asks the running app to open those windows).
+    /// Tests open secondary windows this way rather than with synthetic
+    /// key chords: after startup the keyboard focus lives inside the
+    /// WebView2 child window, whose input never reaches the shell's
+    /// PreviewKeyDown dispatch, so a chord sent to the "foreground
+    /// window" is not a reliable way to drive the shell (and on a
+    /// headless CI runner there is no reliable foreground at all).
+    /// </summary>
+    public void RelaunchWith(params string[] args)
     {
         var startInfo = new ProcessStartInfo(ExePath)
         {
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(ExePath)!,
         };
+        foreach (var arg in args)
+            startInfo.ArgumentList.Add(arg);
         startInfo.Environment["ARENADESKTOP_HOME"] = HomeDir;
         using var second = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Second launch did not start.");
@@ -126,7 +145,55 @@ internal sealed class AppSession : IDisposable
         Retry.WhileNull(
             () => App.GetAllTopLevelWindows(Automation).FirstOrDefault(w => w.Title == title),
             DefaultTimeout).Result
-        ?? throw new TimeoutException($"Window '{title}' did not appear.");
+        ?? throw new TimeoutException($"Window '{title}' did not appear. App log tail: {LogTail()}");
+
+    /// <summary>
+    /// Finds a top-level window of this app by its AutomationId, waiting
+    /// for it. Preferred over title matching: every shell window exposes
+    /// a stable AutomationId (MainWindow, SettingsWindow, DownloadsWindow,
+    /// CommandPaletteWindow), while titles are localized display text —
+    /// a title-based wait fails as a bare 30-second timeout the moment
+    /// the two drift apart, with nothing in the failure to say why.
+    /// </summary>
+    public Window WaitForWindowById(string automationId) =>
+        Retry.WhileNull(
+            () => App.GetAllTopLevelWindows(Automation).FirstOrDefault(w => SafeAutomationId(w) == automationId),
+            DefaultTimeout).Result
+        ?? throw new TimeoutException(
+            $"Window with AutomationId '{automationId}' did not appear. App log tail: {LogTail()}");
+
+    /// <summary>True when a top-level window carries this AutomationId (never throws).</summary>
+    public static bool HasAutomationId(AutomationElement window, string automationId) =>
+        SafeAutomationId(window) == automationId;
+
+    private static string SafeAutomationId(AutomationElement element)
+    {
+        try { return element.AutomationId ?? ""; }
+        catch { return ""; }
+    }
+
+    /// <summary>
+    /// The tail of the app's own diagnostic log for this session, folded
+    /// into wait-timeout failures: a window that never appeared usually
+    /// left its reason in the log (a startup failure, a queued intent),
+    /// and the isolated home folder is deleted on Dispose — without
+    /// this, a CI failure is a bare timeout with no evidence at all.
+    /// </summary>
+    private string LogTail()
+    {
+        try
+        {
+            var log = Path.Combine(HomeDir, "logs", "arenadesktop.log");
+            if (!File.Exists(log))
+                return "(no app log was written)";
+            var lines = File.ReadAllLines(log);
+            return string.Join(" | ", lines.TakeLast(10));
+        }
+        catch (Exception ex)
+        {
+            return $"(app log unreadable: {ex.Message})";
+        }
+    }
 
     /// <summary>Finds a descendant by AutomationId within a root element, waiting for it.</summary>
     public static AutomationElement WaitForById(AutomationElement root, string automationId) =>
