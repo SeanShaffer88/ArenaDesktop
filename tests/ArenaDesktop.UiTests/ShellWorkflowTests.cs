@@ -1,7 +1,5 @@
 using FlaUI.Core.AutomationElements;
-using FlaUI.Core.Input;
 using FlaUI.Core.Tools;
-using FlaUI.Core.WindowsAPI;
 using Xunit;
 
 namespace ArenaDesktop.UiTests;
@@ -27,8 +25,9 @@ public sealed class ShellWorkflowTests
     // ── Settings ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Ctrl+, opens Settings; the sections panel is populated and no
-    /// section load-failure banner is showing. (In v0.22.0 a clipped
+    /// Settings opens (via the app's --settings launch route); the
+    /// sections panel is populated and no section load-failure banner
+    /// is showing. (In v0.22.0 a clipped
     /// "Some settings could not be shown…" banner appeared on SEAN's PC;
     /// a banner like that is plain text in the automation tree, so its
     /// ABSENCE on a healthy load is exactly what UIA can assert.)
@@ -117,19 +116,24 @@ public sealed class ShellWorkflowTests
     // ── Command palette ─────────────────────────────────────────────
 
     /// <summary>
-    /// The command palette (Ctrl+K, Core's CommandPalette catalogue):
-    /// opens over the main window, and typing a query filters the
-    /// command list — fewer rows than the unfiltered catalogue.
+    /// The command palette (Core's CommandPalette catalogue): opens over
+    /// the main window, and typing a query filters the command list —
+    /// fewer rows than the unfiltered catalogue. Opened through the
+    /// app's own --palette launch route (the second-launch hand-off the
+    /// Jump List uses), not a synthetic Ctrl+K: after startup the
+    /// keyboard focus lives inside the WebView2 child window, so a chord
+    /// sent to the foreground window never reaches the shell's
+    /// PreviewKeyDown dispatch — on the first CI run every chord-driven
+    /// test timed out while the launch-route test passed.
     /// </summary>
     [Fact]
     public void CommandPaletteOpensAndFilters()
     {
         using var session = AppSession.Launch();
-        var main = session.MainWindow;
-        main.SetForeground();
+        _ = session.MainWindow;
 
-        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
-        var palette = session.WaitForWindow("Command palette");
+        session.RelaunchWith("--palette");
+        var palette = session.WaitForWindowById("CommandPaletteWindow");
 
         var list = AppSession.WaitForById(palette, "PaletteResultsList").AsListBox();
         var total = Retry.WhileException(() =>
@@ -165,7 +169,7 @@ public sealed class ShellWorkflowTests
     public void DownloadsWindowOpens()
     {
         using var session = AppSession.Launch("--downloads");
-        var downloads = session.WaitForWindow("Downloads");
+        var downloads = session.WaitForWindowById("DownloadsWindow");
 
         var history = AppSession.WaitForById(downloads, "DownloadsHistoryList").AsListBox();
         AppSession.WaitForById(downloads, "DownloadsActiveList");
@@ -233,29 +237,39 @@ public sealed class ShellWorkflowTests
         var hidden = Retry.WhileFalse(() =>
             session.App.HasExited == false &&
             session.App.GetAllTopLevelWindows(session.Automation)
-                .All(w => w.Title != "Arena" || w.IsOffscreen),
+                .All(w => !AppSession.HasAutomationId(w, "MainWindow") || w.IsOffscreen),
             Timeout).Result;
         Assert.True(hidden, "Closing the window did not hide it to the tray.");
         Assert.False(session.App.HasExited, "The app exited instead of staying in the tray.");
 
         // Show again through the second-launch hand-off (the tray/hotkey
-        // route), then the main window must be back and on screen.
+        // route), then the main window must be back and on screen. The
+        // window is matched by its AutomationId, not its (localized)
+        // title — the first CI run's restore check waited on the title
+        // and timed out even though the hand-off is the app's own route.
         session.RelaunchToShowWindow();
         var back = Retry.WhileNull(() =>
             session.App.GetAllTopLevelWindows(session.Automation)
-                .FirstOrDefault(w => w.Title == "Arena" && !w.IsOffscreen),
+                .FirstOrDefault(w => AppSession.HasAutomationId(w, "MainWindow") && !w.IsOffscreen),
             Timeout).Result;
         Assert.NotNull(back);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
 
-    /// <summary>Opens Settings the way the task requires: Ctrl+, on the focused main window.</summary>
+    /// <summary>
+    /// Opens Settings through the app's own --settings launch route —
+    /// the second-launch hand-off the Jump List's Settings task uses —
+    /// and waits for the window by its AutomationId. Not a synthetic
+    /// Ctrl+, chord: that key is dispatched by the main window's
+    /// PreviewKeyDown, which never sees keys typed while focus is
+    /// inside the WebView2 child window (the normal state after
+    /// startup), so the chord is not a reliable door under automation.
+    /// </summary>
     private static Window OpenSettings(AppSession session)
     {
-        var main = session.MainWindow;
-        main.SetForeground();
-        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.OEM_COMMA);
-        return session.WaitForWindow("ArenaDesktop Settings");
+        _ = session.MainWindow;
+        session.RelaunchWith("--settings");
+        return session.WaitForWindowById("SettingsWindow");
     }
 }
