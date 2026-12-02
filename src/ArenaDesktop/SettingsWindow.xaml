@@ -219,6 +219,7 @@
                          "Privacy & security") used to clip behind a
                          horizontal scrollbar (SEAN's v0.22.0 screenshot). -->
                     <ListBox x:Name="SectionNavigation" SelectionChanged="OnSectionNavigationChanged"
+                             AutomationProperties.AutomationId="SettingsSectionNavigation"
                              BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
