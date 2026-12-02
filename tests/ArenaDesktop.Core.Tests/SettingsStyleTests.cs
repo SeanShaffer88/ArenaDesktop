@@ -29,7 +29,7 @@ public class SettingsStyleTests
         Assert.Contains("Value=\"{StaticResource HairlineBrush}\"", xaml);
         // Every section carries it…
         foreach (var section in SectionNames)
-            Assert.Contains($"<Border x:Name=\"{section}\" Style=\"{{StaticResource SectionCard}}\">", xaml);
+            Assert.Contains($"<Border x:Name=\"{section}\" Style=\"{{StaticResource SectionCard}}\"", xaml);
         // …and the named card is a direct child of SectionsPanel, so
         // left-nav selection can hide the whole card without an empty wrapper.
         var panelTagEnd = xaml.IndexOf('>', xaml.IndexOf("x:Name=\"SectionsPanel\"", StringComparison.Ordinal));
@@ -225,7 +225,7 @@ public class SettingsStyleTests
     }
 
     private static string Source(string relativePath) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), relativePath)).Replace("\r\n", "\n");
+        LocText.Resolve(File.ReadAllText(Path.Combine(RepoRoot(), relativePath))).Replace("\r\n", "\n");
 
     private static string RepoRoot()
     {
