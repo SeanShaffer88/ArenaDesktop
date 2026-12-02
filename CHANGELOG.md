@@ -4,6 +4,12 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Added — session log (run.log) with write-time redaction and crash auto-open
+
+- **run.log** — a session log beside `arenadesktop.log` recording the run's main flows with timestamps: session start, window open, mode jumps, downloads (started / completed / failed), settings changes, and errors. Ids and kinds only — never page content or prompt text.
+- **One redactor, write-time and share-time** — every log line (both files) now passes through Core's `RedactionAudit` before it is written; the redactor also grew Authorization headers (Bearer/Basic), bare scheme credentials, JSON credential fields, `refresh_token` and `client_secret`. The log viewer's share-time check uses the same code, so the two can never drift. Covered by headless Core tests (`SessionLogTests`).
+- **Crash auto-open** — when a GUI session ends in an error (a terminating unhandled exception, or an error exit code), ArenaDesktop opens `run.log` in the default text editor, once. Clean exits, `--smoke-test` and headless CLI paths never open it. The existing crash ledger and CrashWindow behaviour are unchanged.
+
 ### Changed
 
 - **MainWindow refactored around a Core command registry (Phase 3, internal).** The shortcut catalog in Core (`ShortcutCatalog`) is now a full command registry — every command carries a category, and Core provides search/filter, gesture resolution, and catalog validation, all headless-tested. The main window's command execution switches were replaced by a single delegate map (catalog id → handler) in a new `MainWindow.Commands.cs`, with a Core drift-guard test pinning that the shell's registered ids and the catalog's ids are exactly the same set. Layout and navigation methods moved verbatim into `MainWindow.Layout.cs` and `MainWindow.Navigation.cs`, bringing `MainWindow.xaml.cs` from 3,611 to 3,172 lines. No behaviour, UI, or wording changed. See `docs/ARCHITECTURE_AUDIT.md` (Phase 3 addendum) for what moved, what deliberately remains, and why.
