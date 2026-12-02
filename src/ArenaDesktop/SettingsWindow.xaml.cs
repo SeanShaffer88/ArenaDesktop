@@ -545,7 +545,8 @@ public partial class SettingsWindow : Window
     {
         ProfileCombo.ItemsSource = null;
         ProfileCombo.ItemsSource = _working.Profiles;
-        ProfileCombo.DisplayMemberPath = nameof(AccountProfile.Name);
+        // No DisplayMemberPath here: ProfileCombo has an ItemTemplate in XAML
+        // (color dot + Name), and WPF throws InvalidOperationException when both are set.
         ProfileCombo.SelectedItem = _working.Profiles.FirstOrDefault(p => p.Id == selectId)
                                     ?? _working.Profiles.FirstOrDefault();
         RefreshCopyFromCombo();

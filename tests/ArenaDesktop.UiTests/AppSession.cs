@@ -156,11 +156,65 @@ internal sealed class AppSession : IDisposable
     /// the two drift apart, with nothing in the failure to say why.
     /// </summary>
     public Window WaitForWindowById(string automationId) =>
-        Retry.WhileNull(
-            () => App.GetAllTopLevelWindows(Automation).FirstOrDefault(w => SafeAutomationId(w) == automationId),
-            DefaultTimeout).Result
+        Retry.WhileNull(() => FindWindowById(automationId), DefaultTimeout).Result
         ?? throw new TimeoutException(
-            $"Window with AutomationId '{automationId}' did not appear. App log tail: {LogTail()}");
+            $"Window with AutomationId '{automationId}' did not appear. " +
+            $"Windows this app has: {DescribeWindows()}. App log tail: {LogTail()}");
+
+    /// <summary>
+    /// Finds a window of this app by AutomationId, wherever UIA put it.
+    /// The shell's secondary windows (Settings, command palette,
+    /// Downloads) are MODAL dialogs owned by the main window
+    /// (FocusReturn.ShowDialog with Owner = main window). An owned
+    /// dialog can surface in the UIA tree nested under its owner
+    /// instead of as a desktop-level window, so scanning only
+    /// GetAllTopLevelWindows misses it while it sits open — the
+    /// failure mode behind the palette/Downloads CI timeouts, where
+    /// the app log showed a clean startup and no error because the
+    /// dialog HAD opened. Search both levels: top-level first, then
+    /// each top-level window's descendant tree.
+    /// </summary>
+    private Window? FindWindowById(string automationId)
+    {
+        var tops = App.GetAllTopLevelWindows(Automation);
+        var hit = tops.FirstOrDefault(w => SafeAutomationId(w) == automationId);
+        if (hit is not null)
+            return hit;
+        foreach (var top in tops)
+        {
+            try
+            {
+                var nested = top.FindFirstDescendant(cf => cf.ByAutomationId(automationId));
+                if (nested is not null)
+                    return nested.AsWindow();
+            }
+            catch { /* a window mid-teardown must not fail the search */ }
+        }
+        return null;
+    }
+
+    /// <summary>Every window this app currently shows, for wait-timeout failure messages.</summary>
+    private string DescribeWindows()
+    {
+        try
+        {
+            var tops = App.GetAllTopLevelWindows(Automation);
+            if (tops.Length == 0)
+                return "(none — the app has no top-level windows)";
+            return string.Join(", ", tops.Select(w =>
+                $"[id={SafeAutomationId(w)} name='{SafeName(w)}']"));
+        }
+        catch (Exception ex)
+        {
+            return $"(window list unreadable: {ex.Message})";
+        }
+    }
+
+    private static string SafeName(AutomationElement element)
+    {
+        try { return element.Name ?? ""; }
+        catch { return ""; }
+    }
 
     /// <summary>True when a top-level window carries this AutomationId (never throws).</summary>
     public static bool HasAutomationId(AutomationElement window, string automationId) =>
@@ -209,6 +263,17 @@ internal sealed class AppSession : IDisposable
         {
             if (!App.HasExited)
                 App.Kill();
+            // Wait for the exit to actually land. The app is
+            // single-instance behind a SESSION-GLOBAL mutex
+            // (Local\ArenaDesktop.SingleInstance) while the launch
+            // intent file is per-home: if this process were still
+            // shutting down when the next test launches, that launch
+            // would hand its intent to this dying instance (which
+            // reads a different home's intent file — i.e. nobody's)
+            // and exit, leaving the next test talking to a dead
+            // process. Close-to-tray makes a graceful Close() a hide,
+            // not an exit, so the kill + wait is the real guarantee.
+            Retry.WhileFalse(() => App.HasExited, TimeSpan.FromSeconds(10));
         }
         catch { /* the process this test started is gone; nothing else is ever killed */ }
         Automation.Dispose();
