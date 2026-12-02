@@ -2,7 +2,7 @@
 
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
-## [Unreleased]
+## [0.23.0] - 2026-12-02
 
 ### Added — session log (run.log) with write-time redaction and crash auto-open
 
@@ -12,13 +12,17 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ### Changed
 
-- **MainWindow refactored around a Core command registry (Phase 3, internal).** The shortcut catalog in Core (`ShortcutCatalog`) is now a full command registry — every command carries a category, and Core provides search/filter, gesture resolution, and catalog validation, all headless-tested. The main window's command execution switches were replaced by a single delegate map (catalog id → handler) in a new `MainWindow.Commands.cs`, with a Core drift-guard test pinning that the shell's registered ids and the catalog's ids are exactly the same set. Layout and navigation methods moved verbatim into `MainWindow.Layout.cs` and `MainWindow.Navigation.cs`, bringing `MainWindow.xaml.cs` from 3,611 to 3,172 lines. No behaviour, UI, or wording changed. See `docs/ARCHITECTURE_AUDIT.md` (Phase 3 addendum) for what moved, what deliberately remains, and why.
+- **MainWindow refactored around a Core command registry (Phase 3, internal).** The shortcut catalog in Core (`ShortcutCatalog`) is now a full command registry — every command carries a category, and Core provides search/filter, gesture resolution, and catalog validation, all headless-tested. The main window's command execution switches were replaced by a single delegate map (catalog id → handler) in a new `MainWindow.Commands.cs`, with a Core drift-guard test pinning that the shell's registered ids and the catalog's ids are exactly the same set. Layout and navigation methods moved verbatim into `MainWindow.Layout.cs` and `MainWindow.Navigation.cs`, bringing `MainWindow.xaml.cs` from 5,920 to 5,799 lines. No behaviour, UI, or wording changed. See `docs/ARCHITECTURE_AUDIT.md` (Phase 3 addendum) for what moved, what deliberately remains, and why.
 
 ### Added
 
 - **Full-shell localization (Phase 4).** Every shell string — all 22 windows' XAML, menus, the tray, dialogs, status and announcement text — now resolves through resources (`Strings.resx` + a `{loc:Loc}` markup extension in the shell; a `CoreUiStrings` catalog in Core for Core-originated text such as mode labels, shortcut titles, and Field pass steps). English remains the neutral source text, unchanged; Spanish ships as a complete second language with exactly the same key set, guard-tested. Settings → Appearance gains a language choice (System default / English / Español, applied at the next start, as the UI states); culture resolution (setting → Windows → English fallback) lives in Core and is headless-tested, as are the resource key-set guards and a no-hardcoded-XAML-strings guard. No new dependencies — framework .resx only. See `docs/LOCALIZATION.md` for how it works, how to add a language, and the honest remainder (Help/What's New document content and the CLI usage text stay English for now).
 - **UI automation tests for the shell (FlaUI).** A new test project, `tests/ArenaDesktop.UiTests`, drives the real published app over Windows UI Automation (FlaUI Core + UIA3, pinned 5.0.0, MIT, test-only — never part of the shipped app) and covers the critical shell workflows the Core-only suite cannot see: Settings opening with its sections loaded and no load-failure banner, the Settings ComboBox selection contract (the v0.22.0 invisible-selected-text regression class), the searchable Keyboard shortcuts list filtering, the Downloads window, Battle Lab's prompt library, and the tray hide/show cycle. Stable AutomationIds were added to the shell windows to support this. The tests are `Category=UI` — the headless Core gate never runs them; a new dedicated `ui-tests` CI job on windows-latest runs only them. See `docs/UI_TESTS.md` for how to run them locally and their honest limits (UIA exposes state, not pixels; the tray icon itself is not an automation target).
 - **A plain-language SmartScreen explanation.** The README's Install section now has a dedicated "Why Windows shows a SmartScreen warning" section: ArenaDesktop is free and open source and unsigned because a code-signing certificate costs money, SmartScreen warns about any new unsigned app rather than because it found anything wrong, the exact More info → Run anyway steps, and how to verify a download first by comparing its SHA-256 against `SHA256SUMS.txt` on the official GitHub Releases page (with the PowerShell `Get-FileHash` command). The same explanation is now an offline Help topic ("Windows SmartScreen warning", in the Help window), and the unsigned-binaries entry in KNOWN_LIMITATIONS.md was expanded to match and cross-link the README section. Documentation and help only — no app behaviour changed.
+
+### Fixed
+
+- **Settings window failed to open its profile list.** The profile ComboBox carried both an item template (colour dot + name) in XAML and a `DisplayMemberPath` set in code — WPF refuses the combination and throws, so the profile list failed to load and Settings showed its load-failure banner. The redundant `DisplayMemberPath` assignment was removed; the template already renders the profile name, so what the list shows is unchanged. Found by the new UI automation tests, which caught it in CI before this release shipped.
 
 ## [0.22.2] - 2026-12-01
 
