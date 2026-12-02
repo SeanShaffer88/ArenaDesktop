@@ -189,6 +189,8 @@ Since v0.13.0 the box says **what** failed and **where** in the app it was throw
 
 **Open log folder** takes you to `arenadesktop.log` if you would rather read it yourself: plain text, one line per event, rolled to `arenadesktop.log.old` at about 1 MB.
 
+Beside it sits `run.log`, the session log: one run's trail of what you did — windows opening, mode jumps, downloads starting and finishing, settings changes — plus the errors that interrupted it. Every line passes through the same redactor the log viewer uses before it is written, so API keys, passwords and tokens never reach the file. If ArenaDesktop ever exits because of an error, it opens `run.log` in your text editor itself, so the trail is in front of you without being asked for; a normal, clean exit never does.
+
 If it happens **every time you open Settings**, look at the top of the Settings window: since v0.13.0 a panel that cannot be read is named in a banner ("Some settings could not be shown") and the rest of the window still works. The name in that banner is the part worth reporting.
 
 Settings is searchable: type a word to keep matching sections and controls visible. Down and Up browse matching controls; Enter scrolls to and focuses the selected one. Since v0.15.0, each section is grouped in a card and OK/Cancel stay at the bottom while you scroll.
