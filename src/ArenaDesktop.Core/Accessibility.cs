@@ -253,6 +253,29 @@ public static class ShortcutCatalog
             new[] { "Ctrl+D8" }, "Arena modes"),
         new ShortcutAction("mode-search", "Go to Web Search", ShortcutScope.InApp, Remappable: false,
             new[] { "Ctrl+D9" }, "Arena modes"),
+        // Hardening pack: the two "where did focus go?" keys. A keyboard
+        // user who tabs into the page has no gesture that comes back to
+        // the shell, and a sighted user reading the status bar has no way
+        // to reach it; both are one key away now, and both are listed
+        // here so the cheat sheet stays complete.
+        new ShortcutAction("focus-page", "Focus the Arena page (start typing without clicking)", ShortcutScope.InApp, Remappable: false,
+            new[] { "F6" }, "Page"),
+        new ShortcutAction("status-line", "Read the status line (copy it with Ctrl+C)", ShortcutScope.InApp, Remappable: false,
+            new[] { "Ctrl+Shift+S" }, "Page"),
+        // v0.8.0: Battle Lab is a pane, so it needs a way in and out
+        // that doesn't mean two mouse trips through the ⋯ menu.
+        new ShortcutAction("side-pane", "Open or close the Battle Lab pane", ShortcutScope.InApp, Remappable: false,
+            new[] { "Ctrl+Shift+B" }, "Window"),
+        // v0.9.0: the prompt pad is the one surface you want WHILE
+        // reading something else, so it is a single fixed key rather
+        // than a trip through the menu.
+        new ShortcutAction("prompt-pad", "Open the prompt pad", ShortcutScope.InApp, Remappable: false,
+            new[] { "Ctrl+Shift+P" }, "App"),
+        // v0.10.0: the command palette. Ctrl+K is free here — the
+        // browser key of that name belongs to an address bar this app
+        // does not have, and the page never sees it.
+        new ShortcutAction("command-palette", "Open the command palette", ShortcutScope.InApp, Remappable: false,
+            new[] { "Ctrl+K" }, "App"),
         new ShortcutAction("fullscreen", "Full screen", ShortcutScope.InApp, Remappable: false,
             new[] { "F11" }, "Window"),
         new ShortcutAction("escape", "Close find / leave focus mode or full screen", ShortcutScope.InApp, Remappable: false,
