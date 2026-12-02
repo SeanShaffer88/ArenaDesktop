@@ -85,3 +85,14 @@ startup.
   Spanish, tray/menus/dialogs render from the satellite assembly) is
   **Unverified** — it can only be proven on a Windows PC; the
   headless gate proves the resources, key sets, and resolution logic.
+
+## Port note (PR #67)
+
+The batch was ported onto the real v0.22.2 tree after its first
+version was built on a stale snapshot. The port extended coverage to
+the windows and features the snapshot predated — the command palette,
+Battle Lab as a pane, Scratch comparison, providers (BYOK), Git,
+terminal, library search, notifications, prompt pad, scripts and
+session windows — bringing the shell resource set to 1,272 keys and
+the Core catalog to 138 keys, English + Spanish in lockstep, with the
+same guard tests pinning completeness.
