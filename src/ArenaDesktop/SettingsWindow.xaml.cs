@@ -39,32 +39,37 @@ public partial class SettingsWindow : Window
     private readonly DiagnosticLog _log;
     private readonly WebPrivacyGateway? _privacy;
     private readonly Action<AppSettings, string> _switchProfile;
+    private readonly Action<string, string>? _audit;
     private readonly Func<string>? _notificationTest;
     private readonly Func<string>? _globalHotkeyStatus;
+    private readonly List<System.Windows.FrameworkElement> _searchControlMatches = new();
+    private readonly List<string> _searchControlSectionIds = new();
+    private int _searchControlMatchIndex;
 
     public SettingsWindow(AppSettings working, DiagnosticLog log, WebPrivacyGateway? privacy,
         Action<AppSettings, string> switchProfile, Func<string>? notificationTest = null,
-        Func<string>? globalHotkeyStatus = null)
+        Func<string>? globalHotkeyStatus = null, Action<string, string>? audit = null)
     {
         _working = working;
         _log = log;
         _privacy = privacy;
         _switchProfile = switchProfile;
+        _audit = audit;
         _notificationTest = notificationTest;
         _globalHotkeyStatus = globalHotkeyStatus;
         InitializeComponent();
 
-        // S5 #48: reopen at the remembered size; the last section is
-        // restored on Loaded (once layout exists to scroll).
+        // Restore the remembered size and section after the left navigation
+        // and its page viewport have been created.
         Width = _working.SettingsWindowWidth;
         if (_working.SettingsWindowHeight > 0)
             Height = _working.SettingsWindowHeight;
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         Loaded += OnSettingsLoaded;
 
-        // The section registry (S5 #41/#48): id ↔ container ↔ header,
-        // in layout order — shared by search and the scroll tracker.
-        _sections = new (string, System.Windows.Controls.StackPanel, System.Windows.Controls.TextBlock)[]
+        // The section registry (S5 #41/#48): id ↔ page container ↔ header,
+        // in layout order — shared by navigation, search and memory.
+        _sections = new (string, System.Windows.FrameworkElement, System.Windows.Controls.TextBlock)[]
         {
             (SettingsSearch.BehaviorId, SectionBehavior, HeaderBehavior),
             (SettingsSearch.TrayId, SectionTray, HeaderTray),
@@ -76,6 +81,7 @@ public partial class SettingsWindow : Window
             (SettingsSearch.DataId, SectionData, HeaderData),
             (SettingsSearch.PrivacyId, SectionPrivacy, HeaderPrivacy),
         };
+        SectionNavigation.ItemsSource = SettingsSearch.Sections;
 
         // S6 #57: the zoom lists come from the step table for the
         // working extended-range choice; the toggle rebuilds them.
@@ -216,9 +222,11 @@ public partial class SettingsWindow : Window
     /// <summary>(Re)fill every control from the working settings — at open and after an import.</summary>
     private void LoadControls()
     {
+        _loadFailures.Clear();
         StartWithWindowsCheck.IsChecked = _working.StartWithWindows;
         StartMinimizedCheck.IsChecked = _working.StartMinimizedToTray;
         CloseToTrayCheck.IsChecked = _working.CloseToTray;
+        SimpleModeCheck.IsChecked = _working.SimpleMode;
         SuspendInTrayCheck.IsChecked = _working.SuspendWhenInTray;
         var timeoutIndex = Array.FindIndex(SuspendTimeoutChoices, c => c.Value == _working.TraySuspendTimeout);
         SuspendTimeoutCombo.SelectedIndex = timeoutIndex >= 0 ? timeoutIndex : 1;
@@ -234,7 +242,7 @@ public partial class SettingsWindow : Window
         var channelIndex = Array.FindIndex(UpdateChannelChoices, c => c.Value == _working.UpdateChannel);
         UpdateChannelCombo.SelectedIndex = channelIndex >= 0 ? channelIndex : 0;
         ShowWhatsNewCheck.IsChecked = _working.ShowWhatsNew;
-        RefreshUpdateSnoozeNote();
+        Guard("the update snooze line", RefreshUpdateSnoozeNote);
         // Modes pack (v0.3.0): the startup-mode shape picks the combo;
         // the specific combo follows the stored mode id; each
         // favorite combo shows its stored pick (or "None").
@@ -260,6 +268,11 @@ public partial class SettingsWindow : Window
         CollisionPolicyCombo.SelectedIndex = _working.CollisionPolicy == DownloadCollisionPolicy.AskWhereToSave ? 1 : 0;
         HistoryCapCombo.SelectedItem = DownloadHistoryStore.SanitizeCap(_working.DownloadHistoryCap).ToString();
         DownloadsFolderText.Text = _working.DownloadsFolder ?? "";
+        // Enhancement pack: the folder health check and the pinned-mode row.
+        Guard("the downloads-folder check", RefreshDownloadsFolderHealth);
+        Guard("the pinned-mode row", RefreshPinnedModeRow);
+        // (Behavior also owns the pinned-mode row; its note above the
+        // row points at ⋯ → Pin this mode for setting it.)
 
         // S6: extended zoom range (its handler rebuilds the step lists
         // when it changes), reduce motion, the shortcut editor rows.
@@ -272,7 +285,9 @@ public partial class SettingsWindow : Window
         // the LIVE registration, which the main window owns) and the
         // arenadesktop:// links toggle (#99 — its status line reads the
         // actual registration, not the clone).
-        RefreshGlobalHotkeyControls();
+        // A lambda, not a method group: RefreshGlobalHotkeyControls takes an
+        // optional override, and an optional parameter does not convert to Action.
+        Guard("the global hotkey row", () => RefreshGlobalHotkeyControls());
         ProtocolLinksCheck.IsChecked = _working.RegisterProtocolLinks;
         ProtocolStatus.Text = ProtocolRegistration.StatusText(_working);
 
@@ -284,15 +299,23 @@ public partial class SettingsWindow : Window
         var languageIndex = _languageKeys.IndexOf(_working.Language);
         LanguageCombo.SelectedIndex = languageIndex >= 0 ? languageIndex : 0;
         LayoutCombo.SelectedIndex = (int)_working.ShellLayout;
+        DimToolbarCheck.IsChecked = _working.DimToolbarWhenReading;
+        SpeakStatusCheck.IsChecked = _working.SpeakStatusMessages;
+        RebuildClipboardLifetimeCombo();
         var accentIndex = _accentKeys.IndexOf(_working.AccentColor);
         AccentCombo.SelectedIndex = accentIndex >= 0 ? accentIndex : 0;
         TextScaleCombo.SelectedItem = ShellTextScale.FormatPercent(_working.ShellFontScale);
         RebuildToolbarEditor();
+        PermissionsTransparencyText.Text = PermissionsTransparency.RenderText();
+        AuditList.ItemsSource = AuditLog.ReadRecent(AppPaths.AuditLogPath, 100)
+            .Select(a => $"{a.Utc.LocalDateTime:yyyy-MM-dd HH:mm} — {a.Kind}: {a.Detail}").ToList();
         PortableNote.Text = AppPaths.IsPortable
             ? Strings.Format("Portable_mode_is_ON_settings_download", AppPaths.RootDir)
             : Strings.Format("Settings_download_history_and_logs_live", AppPaths.RootDir);
 
-        RefreshProfileCombo(_working.ActiveProfileId);
+        // Reading a profile's folder size touches the disk, which is the one
+        // part of this that can fail on a machine that is not ours.
+        Guard("the profile list", () => RefreshProfileCombo(_working.ActiveProfileId));
 
         // S7: privacy section state — the autofill toggles (#68), the
         // clear-data plan note (#61), the app lock (#64), the privacy
@@ -300,17 +323,67 @@ public partial class SettingsWindow : Window
         // forget: they fill their rows when WebView2 answers).
         PasswordAutosaveCheck.IsChecked = _working.PasswordAutosaveEnabled;
         GeneralAutofillCheck.IsChecked = _working.GeneralAutofillEnabled;
-        UpdateClearPlanNote();
-        RefreshLockUi();
-        RefreshPrivacyReport();
-        _ = RefreshPermissionsAsync();
-        _ = RefreshSiteDataAsync();
-        RefreshBackupRows(); // S8 #79: the rotating-backup list
+        SharedFolderCheck.IsChecked = _working.SharedFolderEnabled;
+        SharedFolderText.Text = _working.SharedFolderPath ?? "";
+        Guard("the clear-data note", UpdateClearPlanNote);
+        Guard("the app-lock row", RefreshLockUi);
+        Guard("the privacy report", RefreshPrivacyReport);
+        // Both of these are fire-and-forget reads that fill their rows when
+        // WebView2 answers; guarding them keeps an immediate failure from
+        // escaping the load.
+        Guard("the permissions row", () => _ = RefreshPermissionsAsync());
+        Guard("the site-data row", () => _ = RefreshSiteDataAsync());
+        Guard("the backup list", RefreshBackupRows); // S8 #79: the rotating-backup list
 
         // S5 #46: the Settings window's own text follows the scale
         // (re-applied after every LoadControls — the design sizes are
         // remembered, so this never compounds).
-        ShellTextScaling.Apply(this, _working.ShellFontScale);
+        Guard("text scaling", () => ShellTextScaling.Apply(this, _working.ShellFontScale));
+
+        ShowLoadFailures();
+    }
+
+    /// <summary>Load-time steps that threw (v0.13.0), named in the banner and the log.</summary>
+    private readonly List<string> _loadFailures = new();
+
+    /// <summary>
+    /// Run one load step. A failure is logged with the step's name and listed
+    /// in the banner; the rest of the window still loads and still works.
+    /// Before this, any single throw here meant Settings never appeared and the
+    /// user got a message box pointing at a log file (the v0.12.0 report).
+    /// </summary>
+    private void Guard(string step, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            _loadFailures.Add(step);
+            _log.Error($"Settings: {step} failed: {ex}");
+        }
+    }
+
+    /// <summary>Show what did not load, or hide the banner when everything did.</summary>
+    private void ShowLoadFailures()
+    {
+        if (LoadFailureBanner is null)
+            return;
+        if (_loadFailures.Count == 0)
+        {
+            LoadFailureBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+        // Whole sentences, no fragment: the old text led with the bare step
+        // name ("the profile list. The rest of this window works…"), which
+        // read as a sentence cut off mid-thought. Name what could not be
+        // shown, say the rest works, and say where the details live.
+        LoadFailureDetail.Text =
+            $"Could not show: {string.Join("; ", _loadFailures)}. " +
+            "Everything else in this window works as normal. " +
+            "The log has the technical details — open it from the ⋯ menu: Help → View log.";
+        LoadFailureBanner.Visibility = Visibility.Visible;
     }
 
     /// <summary>The snooze line + its cancel button (S9 #83): visible only while a snooze is actually in force.</summary>
@@ -347,9 +420,16 @@ public partial class SettingsWindow : Window
     /// <summary>Read the plain controls back into the working settings (OK and Export share this).</summary>
     private void HarvestControls()
     {
+        // Enhancement pack: the toolbar-dimming preference.
+        _working.DimToolbarWhenReading = DimToolbarCheck.IsChecked == true;
+        // Hardening pack: the status announcements and the clipboard lifetime.
+        _working.SpeakStatusMessages = SpeakStatusCheck.IsChecked == true;
+        _working.ClipboardClearMinutes =
+            ClipboardClearCombo.SelectedItem is ClipboardLifetimeOption clipOption ? clipOption.Minutes : 0;
         _working.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         _working.StartMinimizedToTray = StartMinimizedCheck.IsChecked == true;
         _working.CloseToTray = CloseToTrayCheck.IsChecked == true;
+        _working.SimpleMode = SimpleModeCheck.IsChecked == true;
         _working.SuspendWhenInTray = SuspendInTrayCheck.IsChecked == true;
         if (SuspendTimeoutCombo.SelectedIndex >= 0 && SuspendTimeoutCombo.SelectedIndex < SuspendTimeoutChoices.Length)
             _working.TraySuspendTimeout = SuspendTimeoutChoices[SuspendTimeoutCombo.SelectedIndex].Value;
@@ -437,8 +517,16 @@ public partial class SettingsWindow : Window
         // (AppLock.IsLockActive enforces the same rule everywhere).
         _working.PasswordAutosaveEnabled = PasswordAutosaveCheck.IsChecked == true;
         _working.GeneralAutofillEnabled = GeneralAutofillCheck.IsChecked == true;
+        // Shared folder (2026-12-01): the toggle + the picked folder
+        // text (blank = nothing shared, even with the switch on).
+        _working.SharedFolderEnabled = SharedFolderCheck.IsChecked == true;
+        _working.SharedFolderPath = string.IsNullOrWhiteSpace(SharedFolderText.Text)
+            ? null
+            : SharedFolderText.Text.Trim();
         _working.AppLockEnabled = AppLockEnabledCheck.IsChecked == true && AppLock.HasValidRecord(_working);
         _working.AppLockOnTrayHide = AppLockTrayHideCheck.IsChecked == true;
+        _working.AppLockIdleMinutes = (AppLockIdleCombo.SelectedItem as IdleLockOption)?.Minutes
+                                      ?? IdleLock.NeverMinutes;
         // S5 #48: remember where Settings was left (size + section).
         if (ActualWidth > 0)
             _working.SettingsWindowWidth = ActualWidth;
@@ -494,6 +582,9 @@ public partial class SettingsWindow : Window
                                          && selected.Id != _working.ActiveProfileId
                                          && _working.Profiles.Count > 1;
         CreateShortcutButton.IsEnabled = selected is not null;
+        ExportProfileSettingsButton.IsEnabled = selected is not null;
+        ImportProfileSettingsButton.IsEnabled = selected is not null;
+        OpenProfileDataFolderButton.IsEnabled = selected is not null;
         // S5 #47: the 3-way start-page choice (replaces the old
         // StartAtHome checkbox; EnsureValid keeps the bool in sync).
         _syncingStartPage = true;
@@ -586,6 +677,28 @@ public partial class SettingsWindow : Window
         ProfileDownloadsFolderText.Text = "";
         ClearProfileFolderButton.IsEnabled = false;
     }
+
+    // ── Shared folder (2026-12-01): pick / clear the one folder the
+    // bridge may expose. The text box is read-only; the value is
+    // harvested with the other Privacy controls on OK. ──
+    private void OnBrowseSharedFolder(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = Strings.Get("Choose_the_folder_Arena_may_read"),
+            InitialDirectory = Directory.Exists(SharedFolderText.Text)
+                ? SharedFolderText.Text
+                : AppPaths.DownloadsHint,
+        };
+        var invoker = FocusReturn.Capture();
+        var chosen = dialog.ShowDialog(this) == true;
+        FocusReturn.Restore(invoker);
+        if (chosen)
+            SharedFolderText.Text = dialog.FolderName;
+    }
+
+    private void OnClearSharedFolder(object sender, RoutedEventArgs e) =>
+        SharedFolderText.Text = "";
 
     // ── S5 #47: start-page write-through, like the other per-profile controls ──
     private bool _syncingStartPage;
@@ -708,6 +821,143 @@ public partial class SettingsWindow : Window
     private void OnProfileSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
         UpdateProfileButtons();
 
+    private void OnExportProfileSettings(object sender, RoutedEventArgs e)
+    {
+        HarvestControls();
+        if (SelectedProfile is not { } selected)
+            return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"arenadesktop-profile-{selected.Id}.json",
+            Filter = "Profile settings (*.json)|*.json|All files (*.*)|*.*",
+            Title = Strings.Get("Export_profile_settings_2"),
+        };
+        var invoker = FocusReturn.Capture();
+        var chosen = dialog.ShowDialog(this) == true;
+        FocusReturn.Restore(invoker);
+        if (!chosen)
+            return;
+        invoker = FocusReturn.Capture();
+        var encrypt = System.Windows.MessageBox.Show(this,
+            "Encrypt this profile export with a password?\n\n" +
+            "Yes — encrypted; you'll choose a password next.\n" +
+            "No — plain JSON, readable by anyone who opens it. It contains the profile name, custom start page and local folder choices, but not sign-in cookies or site data.",
+            "Export profile settings", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        FocusReturn.Restore(invoker);
+        if (encrypt == MessageBoxResult.Cancel)
+            return;
+        string contents = ProfileSettingsTransfer.Export(selected);
+        if (encrypt == MessageBoxResult.Yes)
+        {
+            var prompt = new PasswordPromptWindow(
+                "Choose a password for this encrypted profile export. You'll need it to restore the file; it can't be recovered.",
+                confirm: true) { Owner = this };
+            if (FocusReturn.ShowDialog(prompt) != true)
+                return;
+            contents = EncryptedExport.Encrypt(contents, prompt.Password);
+        }
+        try
+        {
+            File.WriteAllText(dialog.FileName, contents);
+            ProfileNote.Text = encrypt == MessageBoxResult.Yes
+                ? $"Encrypted profile preferences exported to {dialog.FileName}. Sign-in cookies and site data are not included."
+                : $"Profile preferences exported to {dialog.FileName} as plain JSON. It contains the profile name, custom start page and local folder choices, but no sign-in cookies or site data.";
+            _log.Info(encrypt == MessageBoxResult.Yes
+                ? "Profile settings exported (encrypted) from Settings window"
+                : "Profile settings exported (plain) from Settings window");
+        }
+        catch (Exception ex)
+        {
+            ProfileNote.Text = $"Couldn't export profile settings ({ex.Message}).";
+            _log.Warn($"Profile settings export failed: {ex.Message}");
+        }
+    }
+
+    private void OnOpenProfileDataFolder(object sender, RoutedEventArgs e)
+    {
+        if (SelectedProfile is not { } selected)
+            return;
+        var path = AppPaths.ProfileDir(selected.Id);
+        var invoker = FocusReturn.Capture();
+        var confirm = System.Windows.MessageBox.Show(this,
+            $"Open this profile's WebView2 site-data folder?\n\n{path}\n\n" +
+            "It contains sign-in cookies and private site data. Do not copy or replace its files while ArenaDesktop is running. " +
+            "Exit ArenaDesktop fully before backing it up or restoring it. A copy usually works only for the same Windows user on the same PC.",
+            "Profile site data", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        FocusReturn.Restore(invoker);
+        if (confirm != MessageBoxResult.OK)
+            return;
+        try
+        {
+            Directory.CreateDirectory(path);
+            var start = new ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = true };
+            start.ArgumentList.Add(path);
+            Process.Start(start);
+            ProfileNote.Text = $"Opened {path}. Exit ArenaDesktop before copying or restoring files in this folder.";
+        }
+        catch (Exception ex)
+        {
+            ProfileNote.Text = $"Couldn't open the profile data folder ({ex.Message}).";
+        }
+    }
+
+    private void OnImportProfileSettings(object sender, RoutedEventArgs e)
+    {
+        HarvestControls();
+        if (SelectedProfile is not { } selected)
+            return;
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Profile settings (*.json)|*.json|All files (*.*)|*.*",
+            Title = Strings.Get("Restore_profile_settings_2"),
+        };
+        var invoker = FocusReturn.Capture();
+        var chosen = dialog.ShowDialog(this) == true;
+        FocusReturn.Restore(invoker);
+        if (!chosen)
+            return;
+        string json;
+        try { json = File.ReadAllText(dialog.FileName); }
+        catch (Exception ex)
+        {
+            ProfileNote.Text = $"Couldn't read profile settings ({ex.Message}).";
+            return;
+        }
+        if (EncryptedExport.IsEncrypted(json))
+        {
+            var prompt = new PasswordPromptWindow(
+                "This profile settings export is encrypted. Type its password to restore it:",
+                confirm: false) { Owner = this };
+            if (FocusReturn.ShowDialog(prompt) != true)
+                return;
+            if (!EncryptedExport.TryDecrypt(json, prompt.Password, out var plain, out _, out var decryptMessage)
+                || plain is null)
+            {
+                ProfileNote.Text = decryptMessage ?? "That encrypted profile file couldn't be opened.";
+                return;
+            }
+            json = plain;
+        }
+        if (!ProfileSettingsTransfer.TryImport(json, out var snapshot, out var error) || snapshot is null)
+        {
+            ProfileNote.Text = error ?? "That profile settings file couldn't be used.";
+            return;
+        }
+        invoker = FocusReturn.Capture();
+        var confirm = System.Windows.MessageBox.Show(this,
+            $"Restore the preferences from profile \"{snapshot.Name}\" into \"{selected.Name}\"?\n\n" +
+            "This replaces the selected profile's name, start page, downloads folder, color, zoom and data cap. " +
+            "Its sign-in, cookies, site data, profile id and session history are not changed. Review the result, then choose OK to save.",
+            "Restore profile settings", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        FocusReturn.Restore(invoker);
+        if (confirm != MessageBoxResult.Yes)
+            return;
+        ProfileSettingsTransfer.Apply(snapshot, selected);
+        RefreshProfileCombo(selected.Id);
+        ProfileNote.Text = $"Preferences restored into {selected.Name}. Sign-in and site data were left untouched; choose OK to save.";
+        _log.Info("Profile settings restored in Settings window");
+    }
+
     private void OnAddProfile(object sender, RoutedEventArgs e)
     {
         if (_working.Profiles.Count >= Profiles.MaxProfiles)
@@ -789,7 +1039,123 @@ public partial class SettingsWindow : Window
         var chosen = dialog.ShowDialog(this) == true;
         FocusReturn.Restore(invoker);
         if (chosen)
+        {
             DownloadsFolderText.Text = dialog.FolderName;
+            RefreshDownloadsFolderHealth();
+        }
+    }
+
+    /// <summary>
+    /// Enhancement pack: check that the chosen downloads folder exists,
+    /// can be written to, and has room, and say so in one plain line.
+    /// The check is a single tiny probe file, created and deleted at
+    /// once; a folder that can't be probed is reported as unprobed,
+    /// never as healthy.
+    /// </summary>
+    private void RefreshDownloadsFolderHealth()
+    {
+        if (DownloadsFolderHealthText is null)
+            return;
+        var folder = DownloadsFolderText?.Text;
+        DownloadsFolderCheck check;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                check = new DownloadsFolderCheck(null, false, false, null, null);
+            }
+            else if (!Directory.Exists(folder))
+            {
+                check = new DownloadsFolderCheck(folder, Exists: false, Writable: false, FreeBytes: null, Error: null);
+            }
+            else
+            {
+                var probe = Path.Combine(folder, $".arenadesktop-write-test-{Guid.NewGuid():N}.tmp");
+                try
+                {
+                    File.WriteAllText(probe, "probe");
+                    File.Delete(probe);
+                }
+                catch
+                {
+                    check = new DownloadsFolderCheck(folder, Exists: true, Writable: false, FreeBytes: null, Error: null);
+                    DownloadsFolderHealthText.Text = check.Line;
+                    DownloadsFolderHealthText.Visibility = Visibility.Visible;
+                    return;
+                }
+                long? free = null;
+                try
+                {
+                    free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)) ?? "").AvailableFreeSpace;
+                }
+                catch
+                {
+                    free = null; // a UNC path or an odd drive — the line says space unknown
+                }
+                check = new DownloadsFolderCheck(folder, Exists: true, Writable: true, FreeBytes: free, Error: null);
+            }
+        }
+        catch (Exception ex)
+        {
+            check = DownloadsFolderCheck.Failed(folder, ex.Message);
+        }
+        DownloadsFolderHealthText.Text = check.Line;
+        DownloadsFolderHealthText.Visibility = Visibility.Visible;
+        _log.Info($"Downloads folder check: {check.Line}");
+    }
+
+    /// <summary>Enhancement pack: the toolbar-dimming toggle, written straight into the working clone (OK still decides whether it ships).</summary>
+    private void OnDimToolbarChanged(object sender, RoutedEventArgs e)
+    {
+        if (DimToolbarCheck is not null)
+            _working.DimToolbarWhenReading = DimToolbarCheck.IsChecked == true;
+    }
+
+    /// <summary>One choice in the clipboard-lifetime combo (hardening pack).</summary>
+    private sealed record ClipboardLifetimeOption(string Label, int Minutes)
+    {
+        public override string ToString() => Label;
+    }
+
+    /// <summary>
+    /// Fill the clipboard-lifetime combo with "Never" plus the offered
+    /// delays, and select the stored one (hardening pack). An unknown
+    /// stored value reads as Never — the sanitizer's answer, restated
+    /// here so the UI and the model can never disagree.
+    /// </summary>
+    private void RebuildClipboardLifetimeCombo()
+    {
+        if (ClipboardClearCombo is null)
+            return;
+        var options = new List<ClipboardLifetimeOption> { new("Never", 0) };
+        options.AddRange(ClipboardLifetime.OfferedMinutes.Select(m =>
+            new ClipboardLifetimeOption(m == 1 ? "1 minute" : $"{m} minutes", m)));
+        var selectedMinutes = ClipboardLifetime.Sanitize(_working.ClipboardClearMinutes);
+        ClipboardClearCombo.ItemsSource = options;
+        ClipboardClearCombo.SelectedItem = options.FirstOrDefault(o => o.Minutes == selectedMinutes) ?? options[0];
+    }
+
+    /// <summary>Hardening pack: the status-announcement toggle, written into the working clone like every other checkbox here.</summary>
+    private void OnSpeakStatusChanged(object sender, RoutedEventArgs e)
+    {
+        if (SpeakStatusCheck is not null)
+            _working.SpeakStatusMessages = SpeakStatusCheck.IsChecked == true;
+    }
+
+    /// <summary>Enhancement pack: the pinned-mode row in Behavior — what is pinned, and a one-click way to clear it.</summary>
+    private void RefreshPinnedModeRow()
+    {
+        if (PinnedModeText is null)
+            return;
+        var mode = PinnedMode.Resolve(_working.PinnedModeId);
+        PinnedModeText.Text = mode is null ? "Nothing pinned." : $"Pinned: {mode.Label}";
+        UnpinModeButton.Visibility = mode is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnUnpinModeSetting(object sender, RoutedEventArgs e)
+    {
+        _working.PinnedModeId = null;
+        RefreshPinnedModeRow();
     }
 
     // ───────────────────────── S7: privacy & security ─────────────────────────
@@ -842,6 +1208,8 @@ public partial class SettingsWindow : Window
         {
             var result = await _privacy.ClearAsync(choice, targets);
             ClearResultNote.Text = result.Summary;
+            if (result.Success)
+                _audit?.Invoke(AuditLog.DataCleared, $"{choice} / {scope}");
             _ = RefreshSiteDataAsync();
             // The pre-v0.11.0 flow, preserved: a successful clear that
             // signed the RUNNING profile out closes Settings (adopting
@@ -1196,18 +1564,76 @@ public partial class SettingsWindow : Window
     // discards them, exactly like every other setting here.
     private bool _syncingLockControls;
 
+    /// <summary>One entry in the idle-lock picker (enhancement pack 10).</summary>
+    private sealed record IdleLockOption(int Minutes, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    /// <summary>
+    /// Fill the idle picker from <see cref="IdleLock.OfferedMinutes"/>.
+    /// Rebuilt (not appended to) so reopening Settings cannot duplicate
+    /// entries, and the stored value is selected when it is one of the
+    /// offered ones — an out-of-range value would already have been
+    /// sanitized to "never" on load.
+    /// </summary>
+    private void RebuildIdleLockCombo(int selectedMinutes)
+    {
+        if (AppLockIdleCombo is null)
+            return;
+        AppLockIdleCombo.Items.Clear();
+        foreach (var minutes in IdleLock.OfferedMinutes)
+        {
+            var label = minutes == IdleLock.NeverMinutes
+                ? "Never"
+                : minutes < 60
+                    ? $"{minutes} minutes"
+                    : $"{minutes / 60} hour{(minutes == 60 ? "" : "s")}";
+            AppLockIdleCombo.Items.Add(new IdleLockOption(minutes, label));
+        }
+        // OfType, not a cast: ComboBox.Items is only the non-generic
+        // ICollection, so `as IEnumerable<IdleLockOption>` would quietly
+        // be null and the picker would always sit on "Never" no matter
+        // what had been saved.
+        var wanted = AppLockIdleCombo.Items
+            .OfType<IdleLockOption>()
+            .FirstOrDefault(o => o.Minutes == IdleLock.Sanitize(selectedMinutes));
+        AppLockIdleCombo.SelectedItem = wanted ?? AppLockIdleCombo.Items[0];
+    }
+
+    /// <summary>Keep the explanatory line in step with the picker.</summary>
+    private void OnAppLockIdleChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_syncingLockControls || AppLockIdleNote is null)
+            return;
+        var minutes = (AppLockIdleCombo.SelectedItem as IdleLockOption)?.Minutes ?? IdleLock.NeverMinutes;
+        AppLockIdleNote.Text = AppLock.HasValidRecord(_working)
+            ? IdleLock.SummaryText(minutes)
+            : "Set a password first — ArenaDesktop never locks itself while no password is set.";
+    }
+
     private void RefreshLockUi()
     {
         var hasRecord = AppLock.HasValidRecord(_working);
         _syncingLockControls = true;
         AppLockEnabledCheck.IsChecked = _working.AppLockEnabled && hasRecord;
         AppLockTrayHideCheck.IsChecked = _working.AppLockOnTrayHide;
+        RebuildIdleLockCombo(_working.AppLockIdleMinutes);
+        AppLockIdleNote.Text = hasRecord
+            ? IdleLock.SummaryText(_working.AppLockIdleMinutes)
+            : "Set a password first — ArenaDesktop never locks itself while no password is set.";
         _syncingLockControls = false;
         AppLockTrayHideCheck.IsEnabled = hasRecord;
+        AppLockIdleCombo.IsEnabled = hasRecord;
         RemoveLockPasswordButton.Visibility = hasRecord ? Visibility.Visible : Visibility.Collapsed;
+        // The idle-lock sentence is only added when it is actually set:
+        // naming a lock that never fires would be worse than silence.
+        var idleSentence = IdleLock.IsEnabled(_working.AppLockIdleMinutes)
+            ? $" It also locks itself after {IdleLock.Sanitize(_working.AppLockIdleMinutes)} minutes with no input."
+            : "";
         AppLockStatusText.Text = hasRecord
             ? _working.AppLockEnabled
-                ? Strings.Get("App_lock_is_ON_your_password")
+                ? Strings.Get("App_lock_is_ON_your_password") + idleSentence
                 : Strings.Get("A_password_is_set_but_the")
             : Strings.Get("App_lock_is_off_Set_a");
     }
@@ -1507,87 +1933,239 @@ public partial class SettingsWindow : Window
     // ───────────────────────── S5: search, memory, appearance, reset, wizard ─────────────────────────
 
     /// <summary>Section registry (S5 #41/#48), built in the constructor: (Core section id, container, header) in layout order.</summary>
-    private readonly (string Id, System.Windows.Controls.StackPanel Container, System.Windows.Controls.TextBlock Header)[] _sections = null!;
+    private readonly (string Id, System.Windows.FrameworkElement Container, System.Windows.Controls.TextBlock Header)[] _sections = null!;
 
     /// <summary>Accent keys parallel to AccentCombo's items (S5 #44).</summary>
     private readonly List<string> _accentKeys = new();
         private readonly List<string> _languageKeys = new();
 
-    /// <summary>The section currently at the top of the viewport (S5 #48), tracked by the scroll handler.</summary>
+    /// <summary>The section currently selected in the left navigation (S5 #48).</summary>
     private string? _currentSectionId;
 
     private void OnSettingsLoaded(object sender, RoutedEventArgs e)
     {
-        // S5 #48: scroll back to the section Settings was left on.
-        if (_working.SettingsLastSection is { } last)
-        {
-            foreach (var (id, container, _) in _sections)
-            {
-                if (id == last)
-                {
-                    _currentSectionId = last;
-                    Dispatcher.BeginInvoke(new Action(() => container.BringIntoView()));
-                    break;
-                }
-            }
-        }
+        var remembered = SettingsSearch.Sections.FirstOrDefault(section => section.Id == _working.SettingsLastSection)
+                         ?? SettingsSearch.Sections[0];
+        SectionNavigation.SelectedItem = remembered;
+        UpdateSectionNavigationVisibility(null);
+        ShowSection(remembered.Id, scrollToTop: true);
     }
 
-    private void OnSettingsScrolled(object sender, System.Windows.Controls.ScrollChangedEventArgs e)
+    private void OnSectionNavigationChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        // The current section is the last visible one whose top has
-        // reached the viewport top (within a small slack) — the same
-        // "where am I" a reader would report.
-        try
-        {
-            string? current = null;
-            foreach (var (id, container, _) in _sections)
-            {
-                if (container.Visibility != Visibility.Visible)
-                    continue;
-                if (container.TranslatePoint(new System.Windows.Point(0, 0), SettingsScroller).Y <= 24)
-                    current = id;
-            }
-            if (current is not null)
-                _currentSectionId = current;
-        }
-        catch { /* layout not ready — the previous value stands */ }
+        if (SectionNavigation.SelectedItem is SettingsSectionInfo section)
+            ShowSection(section.Id, scrollToTop: true);
+        else
+            ShowSection(null, scrollToTop: false);
     }
 
-    // ── #41 search: section-level filter + highlight ──
+    private void ShowSection(string? sectionId, bool scrollToTop)
+    {
+        foreach (var (id, container, _) in _sections)
+            container.Visibility = id == sectionId ? Visibility.Visible : Visibility.Collapsed;
+        _currentSectionId = SettingsSearch.IsKnownSection(sectionId) ? sectionId : null;
+        if (_currentSectionId is not null)
+            _working.SettingsLastSection = _currentSectionId;
+        if (scrollToTop)
+            SettingsScroller.ScrollToTop();
+    }
+
+    private void UpdateSectionNavigationVisibility(ISet<string>? matchingIds)
+    {
+        foreach (var section in SettingsSearch.Sections)
+        {
+            if (SectionNavigation.ItemContainerGenerator.ContainerFromItem(section)
+                is System.Windows.Controls.ListBoxItem item)
+                item.Visibility = matchingIds is null || matchingIds.Contains(section.Id)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+        }
+    }
+
+    // ── #41 search: section + control filter, highlight, and keyboard navigation ──
 
     private void OnSearchTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplySearch();
 
+    private void OnSearchPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (_searchControlMatches.Count == 0)
+            return;
+        if (e.Key is System.Windows.Input.Key.Down or System.Windows.Input.Key.Up)
+        {
+            var direction = e.Key == System.Windows.Input.Key.Down ? 1 : -1;
+            _searchControlMatchIndex = (_searchControlMatchIndex + direction + _searchControlMatches.Count)
+                                       % _searchControlMatches.Count;
+            ShowSearchControl(_searchControlMatchIndex, focus: false);
+            UpdateSearchSummary();
+            e.Handled = true;
+        }
+        else if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            ShowSearchControl(_searchControlMatchIndex, focus: true);
+            e.Handled = true;
+        }
+    }
+
+    private void ShowSearchControl(int index, bool focus)
+    {
+        var selected = _searchControlMatches[index];
+        var sectionId = _searchControlSectionIds[index];
+        var navigationItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == sectionId);
+        if (navigationItem is not null)
+            SectionNavigation.SelectedItem = navigationItem;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            selected.BringIntoView();
+            if (focus)
+                selected.Focus();
+        }));
+    }
+
     private void ApplySearch()
     {
         var query = SettingsSearchText.Text;
+        _searchControlMatches.Clear();
+        _searchControlSectionIds.Clear();
+        _searchControlMatchIndex = 0;
         if (string.IsNullOrWhiteSpace(query))
         {
-            foreach (var (_, container, header) in _sections)
-            {
-                container.Visibility = Visibility.Visible;
+            foreach (var (_, _, header) in _sections)
                 header.Background = null;
-            }
+            UpdateSectionNavigationVisibility(null);
+            if (SectionNavigation.SelectedItem is not SettingsSectionInfo current)
+                SectionNavigation.SelectedItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == _currentSectionId)
+                                                ?? SettingsSearch.Sections.FirstOrDefault(section => section.Id == _working.SettingsLastSection)
+                                                ?? SettingsSearch.Sections[0];
             SearchSummary.Text = "";
             return;
         }
-        var matches = SettingsSearch.Search(query);
-        var matchIds = new HashSet<string>(matches.Select(m => m.Id));
-        System.Windows.FrameworkElement? firstMatch = null;
+
+        var matchingSections = new HashSet<string>(SettingsSearch.Search(query).Select(section => section.Id));
         foreach (var (id, container, header) in _sections)
         {
-            var hit = matchIds.Contains(id);
-            container.Visibility = hit ? Visibility.Visible : Visibility.Collapsed;
-            header.Background = hit ? SearchHighlightBrush() : null;
-            if (hit && firstMatch is null)
-                firstMatch = container;
+            var hits = EnumerateSearchControls(container)
+                .Where(control => SearchControlMatches(control, query))
+                .ToList();
+            _searchControlMatches.AddRange(hits);
+            _searchControlSectionIds.AddRange(Enumerable.Repeat(id, hits.Count));
+            if (hits.Count > 0)
+                matchingSections.Add(id);
+            header.Background = matchingSections.Contains(id) ? SearchHighlightBrush() : null;
         }
-        SearchSummary.Text = matches.Count == 0
-            ? "No section matches that search — clear the search box to see everything again."
-            : $"{matches.Count} of {_sections.Length} sections match — the others are hidden while you search.";
-        if (firstMatch is not null)
-            Dispatcher.BeginInvoke(new Action(() => firstMatch.BringIntoView()));
+
+        UpdateSectionNavigationVisibility(matchingSections);
+        string? firstMatchSection = _searchControlSectionIds.FirstOrDefault();
+        firstMatchSection ??= _sections.Where(section => matchingSections.Contains(section.Id))
+            .Select(section => section.Id).FirstOrDefault();
+        if (firstMatchSection is null)
+            SectionNavigation.SelectedIndex = -1;
+        else
+            SectionNavigation.SelectedItem = SettingsSearch.Sections.FirstOrDefault(section => section.Id == firstMatchSection);
+
+        UpdateSearchSummary(matchingSections.Count);
+        if (_searchControlMatches.Count > 0)
+            Dispatcher.BeginInvoke(new Action(() => _searchControlMatches[0].BringIntoView()));
+    }
+
+    private void UpdateSearchSummary(int? matchingSectionCount = null)
+    {
+        if (_searchControlMatches.Count == 0)
+        {
+            SearchSummary.Text = matchingSectionCount is > 0
+                ? $"{matchingSectionCount} sections match. No individual control matched; clear or refine the search."
+                : "No setting matches that search — clear the search box to see everything again.";
+            return;
+        }
+        var selected = _searchControlMatches[_searchControlMatchIndex];
+        var label = SearchControlLabel(selected);
+        SearchSummary.Text = $"{_searchControlMatches.Count} control{(_searchControlMatches.Count == 1 ? "" : "s")} match — " +
+                             $"{_searchControlMatchIndex + 1} of {_searchControlMatches.Count}: {label}. " +
+                             "Use Down/Up to browse; Enter to move focus.";
+    }
+
+    private static IEnumerable<System.Windows.FrameworkElement> EnumerateSearchControls(System.Windows.DependencyObject root)
+    {
+        foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>())
+        {
+            if (child is System.Windows.Controls.Control control
+                && control.IsEnabled
+                && control.Visibility == Visibility.Visible
+                && control.Focusable
+                && (control is System.Windows.Controls.TextBox
+                    or System.Windows.Controls.ComboBox
+                    or System.Windows.Controls.Button
+                    or System.Windows.Controls.CheckBox
+                    or System.Windows.Controls.RadioButton))
+                yield return control;
+            foreach (var descendant in EnumerateSearchControls(child))
+                yield return descendant;
+        }
+    }
+
+    private static bool SearchControlMatches(System.Windows.FrameworkElement control, string query) =>
+        SettingsControlSearch.Matches(query, SearchControlDescription(control) + " " + SearchControlOptions(control));
+
+    private static string SearchControlLabel(System.Windows.FrameworkElement element)
+    {
+        var automation = System.Windows.Automation.AutomationProperties.GetName(element);
+        if (!string.IsNullOrWhiteSpace(automation)) return automation;
+        if (element is System.Windows.Controls.ContentControl content && content.Content is string text && !string.IsNullOrWhiteSpace(text))
+            return text;
+        if (element is System.Windows.Controls.TextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text))
+            return textBox.Text.Length > 48 ? textBox.Text[..45] + "…" : textBox.Text;
+        if (element.Parent is System.Windows.Controls.Panel panel)
+        {
+            var index = panel.Children.IndexOf(element);
+            for (var i = index - 1; i >= 0 && i >= index - 2; i--)
+                if (panel.Children[i] is System.Windows.Controls.TextBlock label && !string.IsNullOrWhiteSpace(label.Text))
+                    return label.Text;
+        }
+        if (!string.IsNullOrWhiteSpace(element.Name)) return HumanizeSearchName(element.Name);
+        if (element.ToolTip is string tip) return tip.Length > 48 ? tip[..45] + "…" : tip;
+        return element.GetType().Name;
+    }
+
+    private static string SearchControlDescription(System.Windows.FrameworkElement element)
+    {
+        var parts = new List<string>();
+        var automation = System.Windows.Automation.AutomationProperties.GetName(element);
+        if (!string.IsNullOrWhiteSpace(automation)) parts.Add(automation);
+        if (element.ToolTip is string tip) parts.Add(tip);
+        if (element is System.Windows.Controls.ContentControl content && content.Content is string text) parts.Add(text);
+        if (element is System.Windows.Controls.TextBox textBox) parts.Add(textBox.Text);
+        if (!string.IsNullOrWhiteSpace(element.Name)) parts.Add(HumanizeSearchName(element.Name));
+        if (element.Parent is System.Windows.Controls.Panel panel)
+        {
+            var index = panel.Children.IndexOf(element);
+            for (var i = index - 1; i >= 0 && i >= index - 2; i--)
+                if (panel.Children[i] is System.Windows.Controls.TextBlock label && !string.IsNullOrWhiteSpace(label.Text))
+                    parts.Add(label.Text);
+        }
+        return string.Join(" ", parts);
+    }
+
+    private static string SearchControlOptions(System.Windows.FrameworkElement element)
+    {
+        if (element is not System.Windows.Controls.ComboBox combo)
+            return "";
+        return string.Join(" ", combo.Items.Cast<object>().Select(item => item switch
+        {
+            string text => text,
+            System.Windows.Controls.ContentControl content when content.Content is string text => text,
+            _ => "",
+        }));
+    }
+
+    private static string HumanizeSearchName(string name)
+    {
+        var result = new StringBuilder();
+        for (var i = 0; i < name.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(name[i]) && char.IsLower(name[i - 1])) result.Append(' ');
+            result.Append(name[i]);
+        }
+        return result.ToString();
     }
 
     /// <summary>A translucent wash of the current accent behind a matched section's header.</summary>
@@ -1790,14 +2368,6 @@ public partial class SettingsWindow : Window
         var invoker = FocusReturn.Capture();
         if (backup.Kind == "settings")
         {
-            var confirm = System.Windows.MessageBox.Show(this,
-                $"Restore settings from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup?\n\n" +
-                "The settings in this window are replaced by the backup's — choose OK here to apply them, Cancel to discard. " +
-                "Sign-ins and profile data folders are not part of a settings backup.",
-                "Restore settings backup", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            FocusReturn.Restore(invoker);
-            if (confirm != MessageBoxResult.Yes)
-                return;
             string json;
             try { json = File.ReadAllText(path); }
             catch (Exception ex)
@@ -1810,6 +2380,22 @@ public partial class SettingsWindow : Window
                 BackupNote.Text = Strings.Format("That_backup_isn_t_a_settings", error);
                 return;
             }
+
+            HarvestControls();
+            var preview = SettingsRestorePreview.Compare(_working, imported);
+            var profileNames = preview.ProfileNames.Count == 0
+                ? "(none)"
+                : string.Join(", ", preview.ProfileNames);
+            var confirm = System.Windows.MessageBox.Show(this,
+                $"Restore settings from the {backup.Stamp.LocalDateTime:yyyy-MM-dd HH:mm} backup?\n\n" +
+                preview.Summary + "\n\n" +
+                $"Profiles in this backup: {profileNames}.\n\n" +
+                "This only replaces the settings in this window. Choose OK here to apply them, or Cancel to discard. " +
+                "Sign-ins, cookies and profile data folders are not part of a settings backup.",
+                "Preview settings restore", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            FocusReturn.Restore(invoker);
+            if (confirm != MessageBoxResult.Yes)
+                return;
             CopySettingsInto(imported, _working);
             LoadControls();
             BackupNote.Text = Strings.Format("Settings_restored_from_the_arg0_backup", backup.Stamp.LocalDateTime);
@@ -1958,6 +2544,7 @@ public partial class SettingsWindow : Window
         target.WindowMaximized = source.WindowMaximized;
         target.ZoomFactor = source.ZoomFactor;
         target.CloseToTray = source.CloseToTray;
+        target.SimpleMode = source.SimpleMode;
         target.StartWithWindows = source.StartWithWindows;
         target.DownloadsFolder = source.DownloadsFolder;
         target.AskWhereToSave = source.AskWhereToSave;

@@ -4,6 +4,8 @@ using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Windows.Threading;
 using ContextMenu = System.Windows.Controls.ContextMenu;
+using Button = System.Windows.Controls.Button;
+using StackPanel = System.Windows.Controls.StackPanel;
 using MenuItem = System.Windows.Controls.MenuItem;
 using TextChangedEventArgs = System.Windows.Controls.TextChangedEventArgs;
 using System.IO;
@@ -29,6 +31,26 @@ public partial class MainWindow : Window
     private bool _reallyExit;
     private bool _webReady;
 
+    // Multi-view tabs (docs/MULTI_VIEW_TABS.md): Browser is the
+    // ACTIVE tab's WebView2 control — the field is repointed on every
+    // tab switch, so the window's many call sites keep meaning "the
+    // page the user is looking at". Every tab's view is created from
+    // the profile's ONE environment (_env), so sign-in is shared.
+    // Assigned in the constructor before anything can read it.
+    private Microsoft.Web.WebView2.Wpf.WebView2 Browser = null!;
+    private CoreWebView2Environment? _env;
+    private readonly Dictionary<string, TabView> _views = new();
+    private TabView? _activeView;
+
+    // Shared-folder bridge (2026-12-01): the one script/message
+    // surface, wired per tab view through WireView. Lazy because it
+    // captures this window's Audit/log, which exist after the fields
+    // above are set.
+    private SharedFolderBridgeHost? _sharedFolderBridge;
+    private SharedFolderBridgeHost BridgeHost =>
+        _sharedFolderBridge ??= new SharedFolderBridgeHost(
+            () => _settings, Audit, message => _log.Warn(message));
+
     // v0.5.0 (S1) — navigation history model, focus mode, find, auto-retry.
     private readonly NavigationHistory _history = new();
     private bool _focusMode;
@@ -41,7 +63,13 @@ public partial class MainWindow : Window
     private WindowStyle _preFullScreenStyle;
 
     // v0.2.0 — update check (the check itself lives in UpdateService)
-    private bool _checkingUpdate;
+    /// <summary>
+    /// Re-entry guard for the update check (hardening pack). Disposing the
+    /// scope is what clears it, so no return or throw path can leave the
+    /// check permanently refused.
+    /// </summary>
+    private readonly BusyGuard _updateCheckGuard = new();
+
     private string? _updateTag;
     private string? _updateUrl;
     // v0.13.0 (S9 #81/#88) — the full selected release (assets included),
@@ -62,9 +90,25 @@ public partial class MainWindow : Window
     // the microphone-grant heuristic for tray suspend (#35). The pinned
     // WebView2 SDK exposes no microphone-capture state (see DECISIONS),
     // so a grant is remembered for the session and treated as "a voice
-    // session may be live" until the page navigates.
+    // session may be live" until the page navigates. Multi-view tabs:
+    // the flag lives per view (TabView.MicGrantedThisSession); this
+    // field mirrors the ACTIVE view's flag for the watchdog and the
+    // other single-page readers, and AnyMicGranted answers for the
+    // whole window (tray suspend offers every live view).
     private AttentionSignal _lastAttention = AttentionSignal.None;
     private bool _micGrantedThisSession;
+
+    private bool AnyMicGranted =>
+        _micGrantedThisSession || _views.Values.Any(v => v.MicGrantedThisSession);
+
+    // Enhancement pack (v0.4.0) — the session's own facts (counted in
+    // memory, saved nowhere), the visibility clock the reading time is
+    // measured against, and the find bar's options.
+    private readonly SessionStats _session = new();
+    private readonly DispatcherTimer _readingTimer = new();
+    private DateTimeOffset? _visibleSince;
+    private bool _findWholeWord;
+    private bool _findMatchCase;
 
     // v0.11.0 (S7) — privacy: the Settings gateway to the live profile,
     // the counts-only privacy report state, and this session's
@@ -85,14 +129,35 @@ public partial class MainWindow : Window
     private readonly AppLockThrottle _lockThrottle = new();
     private LockWindow? _lockWindow;
 
-    // Battle Lab (v0.2.0): one modeless window per main window, so a
-    // copied prompt can bring Battle forward while the Lab stays open.
-    private BattleLabWindow? _battleLabWindow;
+    // Battle Lab (v0.8.0): a side pane of this window, not a window of
+    // its own — a prompt can be read while writing the battle it
+    // belongs to. Built on first open and kept afterwards, so closing
+    // and reopening lands back on the same prompt and filters.
+    private BattleLabView? _battleLab;
+    private bool _sidePaneOpen;
+    private double _paneWidthRemembered;
 
     // Field pass (v0.2.0): also modeless, for the same reason — its
     // "Open feature" buttons bring Settings / Battle Lab / Downloads
     // forward while the pass stays open.
     private FieldPassWindow? _fieldPassWindow;
+
+    // Prompt pad (v0.9.0): modeless like the field pass, but deliberately
+    // single-instance — one pad, and asking for it again brings it forward
+    // rather than stacking a second window on the same file.
+    private PromptPadWindow? _promptPadWindow;
+
+    /// <summary>True when the pad was hidden by the lock rather than closed, so unlocking can bring it back.</summary>
+    private bool _promptPadHiddenForLock;
+
+    // Clipboard lifetime for a pad copy (v0.9.0): Battle Lab arms its own
+    // timer, but the pad closes the moment it copies, so the clear is
+    // armed HERE, on the window that outlives it — otherwise the opt-in
+    // "clear copied prompts" setting would quietly stop applying to pad
+    // copies. One timer, one copied text, same Core rules.
+    private string? _padClipboardCopiedText;
+    private DateTimeOffset? _padClipboardClearAtUtc;
+    private DispatcherTimer? _padClipboardTimer;
 
     // v1.0.0 (S11) — the global show/hide hotkey (#96: its manager
     // owns the RegisterHotKey registration on this window's handle),
@@ -142,10 +207,12 @@ public partial class MainWindow : Window
         // shell palette (App applied the theme before constructing us),
         // the toolbar strips are rebuilt from the user's layout (#45),
         // shell text is scaled (#46), and later theme changes re-sync
-        // the title bar + web background.
-        Browser.DefaultBackgroundColor = ThemeManager.BrowserBackground;
+        // the title bar + web background. (Per-view backgrounds are
+        // set when each tab's control is created, and re-synced for
+        // all live views in OnThemeChanged.)
         ApplyToolbarLayout();
         ApplyShellLayout();
+        ApplySimpleMode();
         ShellTextScaling.Apply(this, _settings.ShellFontScale);
         ThemeManager.Changed += OnThemeChanged;
 
@@ -173,6 +240,12 @@ public partial class MainWindow : Window
             if (active) StatusText.ToolTip = "";
         };
         _downloads.Completed += () => StatusText.ToolTip = Strings.Get("Click_to_open_the_file");
+        // Phase 5: the session log's download trail (kinds only — the
+        // tracker already keeps file names out of its events, and the
+        // redactor backstops the log itself).
+        _downloads.Started += () => SessionLog.Record(AppPaths.RunLogPath, "download-started");
+        _downloads.Completed += () => SessionLog.Record(AppPaths.RunLogPath, "download-completed");
+        _downloads.Failed += () => SessionLog.Record(AppPaths.RunLogPath, "download-failed");
         // S2 #19: taskbar progress mirror. A failure latches the Error
         // state until the next download starts.
         _downloads.Started += () => { _downloadError = false; UpdateTaskbarProgress(); };
@@ -198,7 +271,7 @@ public partial class MainWindow : Window
             OpenRecentDownload,
             RecentDownloadsForTray,
             () => _settings.TraySuspendTimeout,
-            () => _micGrantedThisSession,
+            () => AnyMicGranted,
             () => _settings.TraySingleClickRestore,
             CurrentNotificationSuppression,
             () => _isLocked,
@@ -207,7 +280,10 @@ public partial class MainWindow : Window
             quickDictate: QuickDictate,
             openArenaMode: NavigateArenaMode,
             openBattleLab: OpenBattleLabFromTray,
-            favoriteModeIds: () => _settings.FavoriteModeIds);
+            favoriteModeIds: () => _settings.FavoriteModeIds,
+            openPromptPad: OpenPromptPadWindow,
+            openCommandPalette: OpenCommandPaletteWindow,
+            simpleMode: () => _settings.SimpleMode);
 
         // S6 #54: live regions for assistive-tech announcements, and
         // the download events that feed them (the wording is Core's).
@@ -224,11 +300,10 @@ public partial class MainWindow : Window
 
         // S6 #58: the ring around the web view lights up while
         // keyboard focus is inside the page, so a keyboard user can
-        // always tell page focus from shell focus. (Named handlers,
+        // always tell page focus from shell focus. The focus handlers
+        // are attached per control in CreateTabView (named handlers,
         // not lambdas: the S8 #71 recreate path re-attaches them to
-        // the replacement control.)
-        Browser.GotKeyboardFocus += OnBrowserGotKeyboardFocus;
-        Browser.LostKeyboardFocus += OnBrowserLostKeyboardFocus;
+        // the replacement controls).
 
         PinItem.IsChecked = _settings.AlwaysOnTop;
         Topmost = _settings.AlwaysOnTop;
@@ -248,6 +323,37 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         Closed += (_, _) => _hotkeyManager?.Dispose();
         PreviewKeyDown += OnPreviewKeyDown;
+        EnsureInitialTab();
+        // Multi-view tabs: the initial tab's control exists from the
+        // start (its CoreWebView2 is ensured by InitWebViewAsync), so
+        // Browser is never null after construction — the same shape
+        // the single XAML control used to give every call site.
+        var initialView = CreateTabView(Tabs.Active!);
+        _activeView = initialView;
+        Browser = initialView.Control;
+        WebFocusRing.Child = initialView.Control;
+        RefreshTabStrip();
+        // Slice D4: the tab strip is the first surface on the
+        // externalized string table (ShellStrings).
+        NewTabButton.ToolTip = ShellStrings.Get(UiCulture, "tab.new.tip");
+        System.Windows.Automation.AutomationProperties.SetName(NewTabButton, ShellStrings.Get(UiCulture, "tab.new"));
+        // v0.14.0: if the ledger says the last run ended in an error, say so
+        // once, in the status bar — the ledger is cleared on a clean exit, so
+        // this cannot nag a user whose runs are fine.
+        NotePreviousRunOnce();
+    }
+
+    /// <summary>
+    /// The one-line notice that the previous run ended in a crash (v0.14.0).
+    /// The detail — exception summary, time, and the data-file inventory —
+    /// lives in Diagnostics, which this line points at.
+    /// </summary>
+    private void NotePreviousRunOnce()
+    {
+        if (CrashHistory.LastCrashLine(CrashHistoryStore.Load(AppPaths.CrashHistoryPath)) is not { } line)
+            return;
+        _log.Warn(line);
+        SetStatus("The last run ended in an error — Diagnostics (⋯ → Help) has the details.");
     }
 
     /// <summary>
@@ -273,12 +379,14 @@ public partial class MainWindow : Window
     {
         _browserFocused = true;
         RefreshWebFocusRing();
+        RefreshToolbarOpacity();
     }
 
     private void OnBrowserLostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
     {
         _browserFocused = false;
         RefreshWebFocusRing();
+        RefreshToolbarOpacity();
     }
 
     private void RefreshWebFocusRing() =>
@@ -286,6 +394,200 @@ public partial class MainWindow : Window
             ? (System.Windows.Media.Brush)FindResource("AccentBrush")
             : System.Windows.Media.Brushes.Transparent;
 
+
+    // ───────────── enhancement pack: reading time, dimming, arrival ─────────────
+
+    /// <summary>
+    /// The window's own visibility is the session clock's only input
+    /// (enhancement pack): the timer below adds elapsed time to the
+    /// current visit only while the window is on screen, so a session
+    /// left hidden in the tray never counts as reading. Nothing is
+    /// persisted — the numbers live as long as the process does.
+    /// </summary>
+    private void OnShellVisibilityChanged(object? sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible)
+        {
+            _visibleSince = DateTimeOffset.UtcNow;
+            _readingTimer.Start();
+        }
+        else
+        {
+            FlushReadingTime();
+            _readingTimer.Stop();
+        }
+        RefreshToolbarOpacity();
+    }
+
+    /// <summary>Hand the time since the last flush to the session stats (skipped while hidden or after a clock jump).</summary>
+    private void FlushReadingTime()
+    {
+        if (_visibleSince is not { } since)
+            return;
+        _visibleSince = DateTimeOffset.UtcNow;
+        // Only a live web view is "on Arena"; a hidden or failed page is
+        // not reading time, and AddTime already drops absurd gaps.
+        if (Browser.CoreWebView2 is not null)
+            _session.AddTime(DateTimeOffset.UtcNow - since);
+    }
+
+    private void OnReadingTimerTick(object? sender, EventArgs e)
+    {
+        if (!IsVisible)
+            return;
+        FlushReadingTime();
+        // The pointer/focus state can change without a focus event (a
+        // menu closing, a window switch), so the dim state re-resolves on
+        // the same slow tick — cheap, and never more than 30 s stale.
+        RefreshToolbarOpacity();
+    }
+
+    /// <summary>
+    /// Enhancement pack: dim the toolbar while the Arena page has focus,
+    /// when the setting asks for it. The page is never touched — this is
+    /// the shell's own toolbar, and it returns to full strength on hover
+    /// or as soon as focus moves back to the shell.
+    /// </summary>
+    private void RefreshToolbarOpacity() =>
+        Toolbar.Opacity = ShellQuiet.ToolbarOpacity(
+            _settings.DimToolbarWhenReading, _browserFocused, Toolbar.IsMouseOver);
+
+    private void OnToolbarMouseEnter(object sender, System.Windows.Input.MouseEventArgs e) => RefreshToolbarOpacity();
+
+    private void OnToolbarMouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => RefreshToolbarOpacity();
+
+    /// <summary>
+    /// Enhancement pack: the Session window's timer starts with the web
+    /// view; the hooks live here so the constructor's ordering stays as
+    /// it was.
+    /// </summary>
+    private bool _sessionClockWired;
+
+    /// <summary>
+    /// One-shot timer behind the arrival notice (enhancement pack): the
+    /// status line says where you just landed for a few seconds, then
+    /// returns to Ready. Restarted by every notice, so two quick jumps
+    /// never leave the second one expiring on the first one's schedule.
+    /// </summary>
+    private readonly DispatcherTimer _arrivalTimer = new();
+
+    /// <summary>
+    /// Polls the OS idle time for the idle lock (enhancement pack 10).
+    /// Created once and left stopped unless the setting is on — an off-by-
+    /// default feature must not tick in the background.
+    /// </summary>
+    private DispatcherTimer? _idleLockTimer;
+
+    /// <summary>How often the idle lock asks the OS. A minute's resolution needs nothing faster, and a slow tick cannot lock anyone early.</summary>
+    private static readonly TimeSpan IdleCheckInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Set when the idle watchdog is the thing that locked the app, and
+    /// consumed on unlock (enhancement pack 10).
+    ///
+    /// The status line is the wrong place to report this when it happens:
+    /// the window is hidden a moment later, so the message would never be
+    /// read — and it would still be sitting there on the status bar the
+    /// next time the user looked, describing something that finished. The
+    /// useful moment to say "it locked itself" is the unlock, which is
+    /// exactly when the user is wondering why.
+    /// </summary>
+    private int? _lockedAfterIdleMinutes;
+
+
+    private void StartSessionClock()
+    {
+        // The web view can initialize more than once (a deferred unlock,
+        // a recovery recreate); the clock is wired exactly once so the
+        // tick never flushes the same span twice.
+        if (!_sessionClockWired)
+        {
+            _sessionClockWired = true;
+            _readingTimer.Interval = TimeSpan.FromSeconds(30);
+            _readingTimer.Tick += OnReadingTimerTick;
+            IsVisibleChanged += OnShellVisibilityChanged;
+        }
+        if (IsVisible)
+        {
+            _visibleSince = DateTimeOffset.UtcNow;
+            _readingTimer.Start();
+        }
+    }
+
+    /// <summary>Show a finished jump's notice and start its clock (enhancement pack).</summary>
+    /// <summary>
+    /// Move the keyboard into the Arena page (hardening pack, F6). The
+    /// web view's own child window is what actually takes focus; the
+    /// control's Focus() is the supported way in, and a failure (the
+    /// runtime hasn't started) says so rather than doing nothing.
+    /// </summary>
+    private void FocusArenaPage()
+    {
+        if (!_webReady || Browser.CoreWebView2 is null)
+        {
+            SetStatus("The page isn't ready yet");
+            return;
+        }
+        // The WPF control's Focus() is what moves keyboard focus into the
+        // web content; CoreWebView2 itself has no Focus method (that
+        // lives on CoreWebView2Controller.MoveFocus, which the WPF
+        // wrapper does not expose). A refusal is worth saying out loud
+        // rather than leaving the key silently doing nothing.
+        try
+        {
+            if (!Browser.Focus())
+                _log.Warn("Focusing the page was refused (the host window may not be active)");
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Focusing the page failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Copy the status bar's text (hardening pack, Ctrl+Shift+S): the
+    /// left segment and the right segment, when one is showing. Uses the
+    /// same clipboard handling as every other copy in the shell.
+    /// </summary>
+    private void CopyStatusLine()
+    {
+        var left = StatusText.Text ?? "";
+        var right = StatusRight.Text ?? "";
+        var text = string.IsNullOrWhiteSpace(right) ? left : $"{left} — {right}";
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            SetStatus("There's nothing in the status bar to copy");
+            return;
+        }
+        try
+        {
+            System.Windows.Clipboard.SetText(text);
+            SetStatus("Status line copied");
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Status line copy failed: {ex.Message}");
+            SetStatus("Copying to the clipboard failed — try again.");
+        }
+    }
+
+    private void ShowArrivalNotice(ArenaMode mode)
+    {
+        SetStatus(ArrivalNotice.ForMode(mode));
+        _arrivalTimer.Stop();
+        _arrivalTimer.Interval = ArrivalNotice.DisplayDuration;
+        _arrivalTimer.Tick -= OnArrivalTimerTick;
+        _arrivalTimer.Tick += OnArrivalTimerTick;
+        _arrivalTimer.Start();
+    }
+
+    /// <summary>The notice has had its few seconds: put the ordinary status back, unless something newer has spoken.</summary>
+    private void OnArrivalTimerTick(object? sender, EventArgs e)
+    {
+        _arrivalTimer.Stop();
+        if (StatusText.Text.StartsWith("Arrived at ", StringComparison.Ordinal))
+            SetStatus(Strings.Get("Ready"));
+    }
 
     private void OnThemeChanged(object? sender, EventArgs e)
     {
@@ -295,7 +597,11 @@ public partial class MainWindow : Window
             return;
         }
         ApplyDarkTitleBar();
-        Browser.DefaultBackgroundColor = ThemeManager.BrowserBackground;
+        // Every live tab view re-syncs its pre-load background, not
+        // just the visible one — a background tab switched to later
+        // must not flash the old palette while it repaints.
+        foreach (var view in _views.Values)
+            view.Control.DefaultBackgroundColor = ThemeManager.BrowserBackground;
     }
 
     /// <summary>
@@ -335,6 +641,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        SessionLog.Record(AppPaths.RunLogPath, "window-open");
         ApplyDarkTitleBar();
         // S8 #73: the window is up — the first startup milestone.
         _startupClock?.MarkWindowShown();
@@ -343,6 +650,10 @@ public partial class MainWindow : Window
             _taskbar = new TaskbarProgress(new WindowInteropHelper(this).Handle, _log);
         }
         catch (Exception ex) { _log.Warn($"Taskbar progress init failed: {ex.Message}"); }
+        // User shortcuts and the idle watchdog are independent of the web
+        // view, so they start even on a locked launch: the unlock path
+        // restarts the watchdog from the unlock itself.
+        SyncIdleLockTimer();
         // S7 #64: locked at start (background launch) — the web view
         // does not initialize, let alone navigate, until unlock. The
         // deferred work runs in OnAppUnlocked.
@@ -439,7 +750,15 @@ public partial class MainWindow : Window
         OnDownloads(this, new RoutedEventArgs());
     }
 
-    private void OnBattleLab(object sender, RoutedEventArgs e) => OpenBattleLabWindow();
+    private void OnBattleLab(object sender, RoutedEventArgs e)
+    {
+        // One item, two states: open the pane, or close it if it is
+        // already on screen. The label follows (RefreshBattleLabItem).
+        if (SidePaneShowing)
+            HideSidePane();
+        else
+            OpenBattleLabPane();
+    }
 
     /// <summary>Open Battle Lab from the tray — behind the lock like every other window (S7 #64).</summary>
     private void OpenBattleLabFromTray()
@@ -450,36 +769,721 @@ public partial class MainWindow : Window
             return;
         }
         ShowFromTray();
-        OpenBattleLabWindow();
+        OpenBattleLabPane();
     }
 
     /// <summary>
-    /// Battle Lab (v0.2.0): a single modeless window. Copying a prompt
-    /// there brings this window forward on the page the Lab picked
-    /// (see <see cref="OpenBattleWithCopiedPrompt"/>), so the Lab must
-    /// not be a modal dialog.
+    /// Battle Lab (v0.8.0): a side pane of THIS window, not a window of
+    /// its own. Copying a prompt still brings the page the Lab picked
+    /// forward (see <see cref="OpenBattleWithCopiedPrompt"/>), so the
+    /// two-ways-at-once promise is now literal: the page and the Lab are
+    /// side by side in one window. Every entry point — the ⋯ menu, the
+    /// tray, --battle-lab and arenadesktop://battle-lab — lands here.
     /// </summary>
-    public void OpenBattleLabWindow()
+    public void OpenBattleLabPane()
     {
         if (_isLocked)
         {
             PresentLockWindow();
             return;
         }
-        if (_battleLabWindow is not null)
+        // Simple Mode: every door (menu, tray, key, CLI, link) lands
+        // here, so this one check retires the Lab completely.
+        if (!SimpleModePolicy.AllowsBattleLab(_settings.SimpleMode))
         {
-            _battleLabWindow.Activate();
+            SetStatus("Battle Lab is hidden in Simple Mode — turn Simple Mode off in Settings → Behavior to bring it back");
             return;
         }
-        var window = new BattleLabWindow(_log, OpenBattleWithCopiedPrompt) { Owner = this };
-        window.SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(window);
-        ShellTextScaling.Apply(window, _settings.ShellFontScale);
-        window.Closed += (_, _) => _battleLabWindow = null;
-        _battleLabWindow = window;
-        window.Show();
+        ShowSidePane();
+    }
+
+    /// <summary>
+    /// Simple Mode, applied to the live shell: the Battle Lab, prompt
+    /// pad and command palette items leave the ⋯ menu, and anything
+    /// already open closes. Runs at startup (the persisted setting is
+    /// respected from the first frame) and again when Settings is OK'd.
+    /// The tray reads the same setting live on every menu open, and the
+    /// open-methods above refuse while it is on, so the keyboard
+    /// shortcuts (Ctrl+Shift+B, Ctrl+Shift+P, Ctrl+K) — which all route
+    /// through those methods — are disabled by the same rule.
+    /// </summary>
+    private void ApplySimpleMode()
+    {
+        var simple = _settings.SimpleMode;
+        var visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+        BattleLabItem.Visibility = visibility;
+        PromptPadItem.Visibility = visibility;
+        CommandPaletteItem.Visibility = visibility;
+        BattleNextQueuedItem.Visibility = visibility;
+        if (simple)
+        {
+            if (SidePaneShowing)
+                HideSidePane();
+            if (_promptPadWindow is not null)
+            {
+                _promptPadWindow.Close();
+                _promptPadWindow = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Open the Battle Lab pane. When the window is too narrow to hold
+    /// both panes at their floors it widens first rather than squeezing
+    /// the page — SplitWorkspace owns that arithmetic and refuses the
+    /// split outright below its minimum.
+    /// </summary>
+    public void ShowSidePane()
+    {
+        if (_battleLab is null)
+        {
+            // The Lab reads the clipboard lifetime from the live
+            // settings, so a change made in Settings applies the next
+            // time it is built.
+            _battleLab = new BattleLabView(_log, OpenBattleWithCopiedPrompt, _settings);
+            _battleLab.CloseRequested += (_, _) => HideSidePane();
+            SidePaneHost.Children.Add(_battleLab);
+        }
+        if (!SplitWorkspace.CanSplit(ContentSplit.ActualWidth))
+            WidenForSidePane();
+        _sidePaneOpen = true;
+        // A window too narrow even after widening keeps the single-pane
+        // promise: say so instead of showing two slivers.
+        if (!SplitWorkspace.CanSplit(ContentSplit.ActualWidth))
+        {
+            _sidePaneOpen = false;
+            RefreshBattleLabItem();
+            SetStatus("Battle Lab needs a wider window — enlarge it and try again");
+            return;
+        }
+        ApplySidePaneWidth();
+        ShellTextScaling.Apply(_battleLab, _settings.ShellFontScale);
+        RefreshBattleLabItem();
+        _log.Info("Battle Lab opened in the side pane");
+    }
+
+    /// <summary>Close the Lab pane and give the page its full width back (the control and its state are kept).</summary>
+    public void HideSidePane()
+    {
+        if (!_sidePaneOpen)
+            return;
+        _sidePaneOpen = false;
+        ApplySidePaneWidth();
+        RefreshBattleLabItem();
+        Browser.Focus();
+        SetStatus("Battle Lab closed");
+    }
+
+    /// <summary>Whether the Lab pane is on screen. One answer, used by every caller — including the field pass.</summary>
+    public bool SidePaneOpen => SidePaneShowing;
+
+    /// <summary>
+    /// True only when the Lab is actually on screen. The pane can be open
+    /// by intent and still hidden — a window shrunk below the split floor
+    /// keeps the Lab loaded but gives the page the width — and the menu
+    /// must not claim "Hide" for something the user cannot see.
+    /// </summary>
+    private bool SidePaneShowing => _sidePaneOpen && SidePane.Visibility == Visibility.Visible;
+
+    /// <summary>The ⋯ item names the action it will perform: show the pane, or hide the one on screen.</summary>
+    private void RefreshBattleLabItem()
+    {
+        // MenuItem.Header is an object; the automation name is a string.
+        var label = SidePaneShowing ? "Hide Battle Lab pane" : "Show Battle Lab pane";
+        BattleLabItem.Header = label;
+        System.Windows.Automation.AutomationProperties.SetName(BattleLabItem, label);
+    }
+
+    /// <summary>
+    /// Put the split in its current state: the remembered (or default)
+    /// pane width, clamped by Core so the page keeps its floor, and the
+    /// columns collapsed to nothing when the pane is closed so the page
+    /// gets the whole width rather than a dead gutter.
+    /// </summary>
+    private void ApplySidePaneWidth()
+    {
+        if (!_sidePaneOpen)
+        {
+            PageColumn.Width = new GridLength(1, GridUnitType.Star);
+            PaneSplitterColumn.Width = new GridLength(0);
+            PaneColumn.Width = new GridLength(0);
+            PaneSplitter.Visibility = Visibility.Collapsed;
+            SidePane.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var paneWidth = SplitWorkspace.ResolvePaneWidth(ContentSplit.ActualWidth, _paneWidthRemembered);
+        if (paneWidth <= 0)
+        {
+            _sidePaneOpen = false;
+            SetStatus("Battle Lab needs a wider window — enlarge it and try again");
+            return;
+        }
+        PaneSplitter.Visibility = Visibility.Visible;
+        SidePane.Visibility = Visibility.Visible;
+        PaneSplitterColumn.Width = new GridLength(SplitWorkspace.SplitterWidth);
+        PaneColumn.Width = new GridLength(paneWidth, GridUnitType.Pixel);
+        PageColumn.Width = new GridLength(1, GridUnitType.Star);
+        _battleLab?.ApplyArrangement(paneWidth);
+    }
+
+    /// <summary>
+    /// Widening for the pane: grow the window by however much the split
+    /// is short, up to the screen it is on. The user asked for the Lab,
+    /// so it is better to give them room than to refuse on a window they
+    /// simply had not sized for two panes yet.
+    /// </summary>
+    private void WidenForSidePane()
+    {
+        var deficit = SplitWorkspace.MinSplitContentWidth - ContentSplit.ActualWidth;
+        if (deficit <= 0 || WindowState != WindowState.Normal)
+            return;
+        var work = SystemParameters.WorkArea;
+        var grown = Math.Min(Width + deficit + 12, work.Width);
+        if (grown <= Width)
+            return;
+        Width = grown;
+        UpdateLayout();
+    }
+
+    /// <summary>
+    /// The splitter moved. The new width is the pane's, clamped by Core
+    /// and remembered so reopening the pane comes back to it — this is
+    /// the only place the remembered width changes.
+    /// </summary>
+    private void OnPaneSplitterDragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (!_sidePaneOpen || PaneColumn.Width.GridUnitType != GridUnitType.Pixel)
+            return;
+        var wanted = PaneColumn.Width.Value;
+        _paneWidthRemembered = wanted;
+        ApplySidePaneWidth();
+        _battleLab?.ApplyArrangement(PaneColumn.Width.Value);
+    }
+
+    /// <summary>Keep the split legal as the window resizes: the page never drops below its floor, and the Lab reflows.</summary>
+    private void OnContentSplitSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_sidePaneOpen)
+            return;
+        var paneWidth = SplitWorkspace.ResolvePaneWidth(e.NewSize.Width, _paneWidthRemembered);
+        if (paneWidth <= 0)
+        {
+            // Too narrow to hold both: keep the Lab loaded but hand the
+            // page the width, rather than showing two unusable columns.
+            PaneSplitter.Visibility = Visibility.Collapsed;
+            SidePane.Visibility = Visibility.Collapsed;
+            PaneSplitterColumn.Width = new GridLength(0);
+            PaneColumn.Width = new GridLength(0);
+            PageColumn.Width = new GridLength(1, GridUnitType.Star);
+            RefreshBattleLabItem();
+            return;
+        }
+        PaneSplitter.Visibility = Visibility.Visible;
+        SidePane.Visibility = Visibility.Visible;
+        PaneSplitterColumn.Width = new GridLength(SplitWorkspace.SplitterWidth);
+        PaneColumn.Width = new GridLength(paneWidth, GridUnitType.Pixel);
+        _battleLab?.ApplyArrangement(paneWidth);
+        RefreshBattleLabItem();
+    }
+
+    // ───────────────────────── tabs (slice D1 + multi-view) ─────────────────────────
+    // The Core TabSet is the durable model (persisted per profile).
+    // Each tab owns a live WebView2 view (TabView) on the profile's
+    // one shared environment, created lazily on first activation and
+    // capped by Core's LRU bookkeeping: beyond TabSet.MaxLiveViews
+    // the least-recently-used background view is disposed and its tab
+    // falls back to a state tab (page reloads on next activation).
+    // Browser always points at the ACTIVE tab's control.
+
+    /// <summary>The shell UI culture for externalized strings (slice D4).</summary>
+    private string UiCulture =>
+        ShellStrings.ResolveCulture(_settings.UiLanguage, System.Globalization.CultureInfo.CurrentUICulture.Name);
+
+    private TabSet Tabs
+    {
+        get
+        {
+            var id = _settings.ActiveProfileId;
+            if (!_settings.OpenTabsByProfile.TryGetValue(id, out var set) || set is null)
+            {
+                set = new TabSet();
+                _settings.OpenTabsByProfile[id] = set;
+            }
+            return set;
+        }
+    }
+
+    private bool _switchingTab;
+
+    private void EnsureInitialTab()
+    {
+        if (Tabs.Tabs.Count == 0)
+            Tabs.Open(_settings.ActiveLastUrl ?? UrlPolicy.HomeUrl);
+    }
+
+    /// <summary>
+    /// Create a tab's view control (no core yet — that is ensured
+    /// against the shared environment when the tab is shown) and
+    /// register it with Core's live-view bookkeeping, disposing the
+    /// evicted least-recently-used background view when the cap is
+    /// exceeded. The control is NOT placed in the window here; the
+    /// caller puts the active tab's control into WebFocusRing.
+    /// </summary>
+    private TabView CreateTabView(BrowserTab tab)
+    {
+        var control = new Microsoft.Web.WebView2.Wpf.WebView2
+        {
+            DefaultBackgroundColor = ThemeManager.BrowserBackground,
+        };
+        System.Windows.Automation.AutomationProperties.SetName(control, Strings.Get("Arena_web_content"));
+        // S6 #58 focus ring: named handlers, re-attached per control.
+        control.GotKeyboardFocus += OnBrowserGotKeyboardFocus;
+        control.LostKeyboardFocus += OnBrowserLostKeyboardFocus;
+        control.ZoomFactorChanged += (s, _) =>
+        {
+            // The zoom label belongs to the visible page only.
+            if (s is Microsoft.Web.WebView2.Wpf.WebView2 c && ReferenceEquals(c, Browser))
+                ZoomLabel.Text = ZoomMath.FormatPercent(c.ZoomFactor);
+        };
+        var view = new TabView { TabId = tab.Id, Control = control };
+        _views[tab.Id] = view;
+        if (Tabs.RegisterLiveView(tab.Id) is { } evictId && _views.TryGetValue(evictId, out var evicted))
+        {
+            _log.Info($"Tab view cap reached: disposing the least-recently-used background view (tab '{evicted.TabId}')");
+            DisposeTabView(evicted);
+        }
+        return view;
+    }
+
+    /// <summary>Dispose a tab's view and forget it in Core's bookkeeping. Never called on the active view by eviction (Core guarantees that); tab close disposes the active view only after activation has moved.</summary>
+    private void DisposeTabView(TabView view)
+    {
+        _views.Remove(view.TabId);
+        Tabs.UnregisterLiveView(view.TabId);
+        if (ReferenceEquals(WebFocusRing.Child, view.Control))
+            WebFocusRing.Child = null;
+        try { view.Control.Dispose(); } catch { /* a dead view is why some callers are here */ }
+    }
+
+    /// <summary>The live view for a tab, or null when the tab is currently a state tab.</summary>
+    private TabView? ViewForTab(string tabId) =>
+        _views.TryGetValue(tabId, out var view) ? view : null;
+
+    /// <summary>The live view owning a CoreWebView2 (event senders are cores), or null for the retry view / unknown cores.</summary>
+    private TabView? ViewForCore(CoreWebView2? core) =>
+        core is null ? null : _views.Values.FirstOrDefault(v => ReferenceEquals(v.Core, core));
+
+    private bool IsActiveView(TabView? view) => view is not null && ReferenceEquals(view, _activeView);
+
+    /// <summary>
+    /// True when an event sender belongs to the active view — or to
+    /// no tab view at all (the retry view), whose events have always
+    /// driven the chrome. Chrome effects (status, overlay, titles)
+    /// are gated on this; policy and durable-state effects are not.
+    /// </summary>
+    private bool SenderIsActive(object? sender) =>
+        ViewForCore(sender as CoreWebView2) is not { } view || IsActiveView(view);
+
+    /// <summary>
+    /// Ensure a view's CoreWebView2 against the shared environment and
+    /// wire it (the one WireView path — every tab gets identical
+    /// settings and policy handlers by construction).
+    /// </summary>
+    private async Task EnsureTabViewCoreAsync(TabView view)
+    {
+        if (view.Core is not null || _env is null) return;
+        await view.Control.EnsureCoreWebView2Async(_env);
+        WireView(view);
+        view.Control.ZoomFactor = EffectiveZoom();
+        view.Ready = true;
+    }
+
+    /// <summary>
+    /// Make a tab the visible one: swap its control into the focus
+    /// ring, repoint Browser and the active-view mirrors, refresh the
+    /// chrome from the incoming view, and — for a tab with no live
+    /// view yet — create its view and navigate to its persisted URL.
+    /// Background tabs' pages are never touched: they keep running.
+    /// </summary>
+    private async Task ShowActiveTabAsync()
+    {
+        var tab = Tabs.Active;
+        if (tab is null) return;
+        var view = ViewForTab(tab.Id) ?? CreateTabView(tab);
+        _activeView = view;
+        Browser = view.Control;
+        if (!ReferenceEquals(WebFocusRing.Child, view.Control))
+            WebFocusRing.Child = view.Control;
+        _webReady = view.Ready;
+        _pageTitle = tab.Title;
+        _lastGoodUrl = view.LastGoodUrl;
+        _micGrantedThisSession = view.MicGrantedThisSession;
+        RefreshChromeFromActiveView();
+        if (view.Core is null)
+        {
+            // No environment yet (locked launch, or init still in
+            // flight): InitWebViewAsync creates the active view's
+            // core with the full startup resolution when it runs.
+            if (_env is null) return;
+            _switchingTab = true;
+            try
+            {
+                await EnsureTabViewCoreAsync(view);
+                _webReady = view.Ready;
+                view.Core?.Navigate(tab.Url);
+            }
+            catch (Exception ex)
+            {
+                _log.Warn($"Tab view init failed: {ex.GetType().Name}: {ex.Message}");
+                ShowOverlay(
+                    "Arena could not start",
+                    $"Something went wrong starting the web view ({ex.Message}). " +
+                    $"The log at {AppPaths.LogPath} has the details.",
+                    "Retry", null);
+            }
+            finally { _switchingTab = false; }
+        }
+    }
+
+    /// <summary>Repaint the window chrome (address, titles, nav buttons, zoom, overlay) from the active view's current state.</summary>
+    private void RefreshChromeFromActiveView()
+    {
+        var view = _activeView;
+        var src = view?.Control.Source?.ToString() ?? "";
+        AddressText.Text = Uri.TryCreate(src, UriKind.Absolute, out var u) ? u.Host : src;
+        TitleText.Text = string.IsNullOrWhiteSpace(_pageTitle) ? "Arena" : _pageTitle;
+        ApplyWindowTitle();
+        if (view is not null && view.Ready)
+        {
+            Overlay.Visibility = Visibility.Collapsed;
+            ZoomLabel.Text = ZoomMath.FormatPercent(view.Control.ZoomFactor);
+        }
+        UpdateNavButtons();
+    }
+
+    private void RefreshTabStrip()
+    {
+        TabItems.Items.Clear();
+        foreach (var tab in Tabs.Tabs)
+        {
+            var isActive = tab.Id == Tabs.ActiveTabId;
+            var panel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            var button = new Button
+            {
+                Content = tab.DisplayTitle.Length > 28 ? tab.DisplayTitle[..27] + "…" : tab.DisplayTitle,
+                Tag = tab.Id,
+                FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
+                Margin = new Thickness(2, 2, 0, 2),
+                ToolTip = tab.DisplayTitle,
+            };
+            button.Click += OnTabClicked;
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Tab: {tab.DisplayTitle}");
+            panel.Children.Add(button);
+            var close = new Button { Content = "×", Tag = tab.Id, Width = 20, Margin = new Thickness(0, 2, 2, 2), ToolTip = ShellStrings.Get(UiCulture, "tab.close.tip") };
+            close.Click += OnTabCloseClicked;
+            System.Windows.Automation.AutomationProperties.SetName(close, $"Close tab {tab.DisplayTitle}");
+            panel.Children.Add(close);
+            TabItems.Items.Add(panel);
+        }
+    }
+
+    /// <summary>Copy the ACTIVE view's current page into its tab (the wrapper most callers mean).</summary>
+    private void SyncActiveTabFromPage() => SyncTabFromView(_activeView);
+
+    /// <summary>
+    /// Copy one view's current page (URL + title) into its tab and
+    /// persist when anything changed. Runs for background views too —
+    /// a background tab's strip entry must name the page it is
+    /// actually on — but never while a switch is mid-flight.
+    /// </summary>
+    private void SyncTabFromView(TabView? view)
+    {
+        if (_switchingTab || view is null || !view.Ready) return;
+        var tab = Tabs.Tabs.FirstOrDefault(t => t.Id == view.TabId);
+        if (tab is null) return;
+        var src = view.Control.Source?.ToString() ?? "";
+        var changed = false;
+        if (src.Length > 0 && UrlPolicy.ClassifyNavigation(src) == LinkDisposition.InApp && tab.Url != src)
+        {
+            tab.Url = src;
+            changed = true;
+        }
+        var title = view.Core?.DocumentTitle ?? "";
+        if (title.Length > 0 && tab.Title != title)
+        {
+            tab.Title = title;
+            changed = true;
+        }
+        if (changed)
+        {
+            RefreshTabStrip();
+            SaveSettings();
+        }
+    }
+
+    private void SwitchToTab(string tabId)
+    {
+        SyncActiveTabFromPage();
+        if (!Tabs.Activate(tabId)) return;
+        RefreshTabStrip();
+        SaveSettings();
+        _ = ShowActiveTabAsync();
+    }
+
+    private void OnTabClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string id }) SwitchToTab(id);
+    }
+
+    private void OnTabCloseClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string id }) CloseTab(id);
+    }
+
+    private void OnNewTab(object sender, RoutedEventArgs e) => OpenNewTab();
+
+    private void OpenNewTab()
+    {
+        SyncActiveTabFromPage();
+        Tabs.Open(UrlPolicy.HomeUrl);
+        RefreshTabStrip();
+        SaveSettings();
+        _ = ShowActiveTabAsync();
+        SetStatus(ShellStrings.Get(UiCulture, "status.newtab"));
+    }
+
+    private void CloseActiveTab()
+    {
+        if (Tabs.Active is { } active) CloseTab(active.Id);
+    }
+
+    private void CloseTab(string tabId)
+    {
+        SyncActiveTabFromPage();
+        var closing = ViewForTab(tabId);
+        var wasActive = Tabs.ActiveTabId == tabId;
+        var next = Tabs.Close(tabId);
+        if (next is null)
+            next = Tabs.Open(UrlPolicy.HomeUrl);
+        // The closed tab's view dies with it (Tabs.Close already
+        // forgot it in the live-view bookkeeping; DisposeTabView's
+        // own unregister is then a no-op). A reopened tab gets a
+        // fresh view at its persisted URL.
+        if (closing is not null)
+            DisposeTabView(closing);
+        RefreshTabStrip();
+        SaveSettings();
+        if (wasActive)
+            _ = ShowActiveTabAsync();
+    }
+
+    private bool ReopenClosedTab()
+    {
+        var tab = Tabs.ReopenClosed();
+        if (tab is null) return false;
+        RefreshTabStrip();
+        SaveSettings();
+        _ = ShowActiveTabAsync();
+        return true;
     }
 
     private void OnFieldPass(object sender, RoutedEventArgs e) => OpenFieldPassWindow();
+
+    private void OnProviders(object sender, RoutedEventArgs e) => OpenProvidersWindow();
+
+    private void OnCompare(object sender, RoutedEventArgs e) => OpenCompareWindow();
+
+    private void OnGit(object sender, RoutedEventArgs e) => OpenGitWindow();
+
+    private void OnLibrary(object sender, RoutedEventArgs e) => OpenLibraryWindow();
+
+    private void OnNotifications(object sender, RoutedEventArgs e) => OpenNotificationsWindow();
+
+    private NotificationStore? _notificationStore;
+
+    /// <summary>The notification centre store, loaded on first use (slice D3).</summary>
+    internal NotificationStore Notifications => _notificationStore ??= NotificationStore.Load(AppPaths.NotificationsPath);
+
+    /// <summary>
+    /// Record a notification-centre entry (and a balloon when the
+    /// window is hidden and the category is not muted). Producers:
+    /// downloads, terminal/git tasks, scratch comparisons, updates.
+    /// </summary>
+    internal void RecordNotification(NotificationCategory category, string title, string body)
+    {
+        try
+        {
+            if (!NotificationStore.IsCategoryEnabled(_settings.MutedNotificationCategories, category))
+                return;
+            Notifications.Add(category, title, body);
+            if (!IsVisible && !_isLocked)
+                _tray.ShowNotification(title, body);
+        }
+        catch (Exception ex) { _log.Warn($"Notification record failed: {ex.Message}"); }
+    }
+
+    private NotificationsWindow? _notificationsWindow;
+
+    private void OpenNotificationsWindow()
+    {
+        if (_notificationsWindow is not null) { _notificationsWindow.Activate(); return; }
+        _notificationsWindow = new NotificationsWindow(Notifications, _settings, () => FlushSettings()) { Owner = this };
+        _notificationsWindow.Closed += (_, _) => _notificationsWindow = null;
+        _notificationsWindow.Show();
+    }
+
+    private LibraryWindow? _libraryWindow;
+
+    private void OpenLibraryWindow()
+    {
+        if (_libraryWindow is not null) { _libraryWindow.Activate(); return; }
+        _libraryWindow = new LibraryWindow(_log) { Owner = this };
+        _libraryWindow.Closed += (_, _) => _libraryWindow = null;
+        _libraryWindow.Show();
+    }
+
+    private void OnTerminal(object sender, RoutedEventArgs e) => OpenTerminalWindow();
+
+    private ProcessRunner? _processRunner;
+    private ProcessRunner Processes => _processRunner ??= new ProcessRunner();
+
+    private GitWindow? _gitWindow;
+
+    private void OpenGitWindow()
+    {
+        if (_gitWindow is not null) { _gitWindow.Activate(); return; }
+        _gitWindow = new GitWindow(_settings, Processes, _log, () => FlushSettings(),
+            summary => { SetStatus(summary); RecordNotification(NotificationCategory.Agent, "Git", summary); }) { Owner = this };
+        _gitWindow.Closed += (_, _) => _gitWindow = null;
+        _gitWindow.Show();
+    }
+
+    /// <summary>Run a user script command (slice D5) in the terminal, in its folder or the project folder.</summary>
+    private void RunScriptCommand(string paletteId)
+    {
+        if (ScriptCommandCatalog.ForPaletteId(_settings.ScriptCommands, paletteId) is not { } script)
+        {
+            SetStatus("That script command no longer exists.");
+            return;
+        }
+        OpenTerminalWindow();
+        _terminalWindow?.RunExternalCommand(script.Command, script.WorkingFolder ?? _settings.ProjectFolder);
+    }
+
+    private void OnScripts(object sender, RoutedEventArgs e) => OpenScriptsWindow();
+
+    private ScriptsWindow? _scriptsWindow;
+
+    private void OpenScriptsWindow()
+    {
+        if (_scriptsWindow is not null) { _scriptsWindow.Activate(); return; }
+        _scriptsWindow = new ScriptsWindow(_settings, () => FlushSettings()) { Owner = this };
+        _scriptsWindow.Closed += (_, _) => _scriptsWindow = null;
+        _scriptsWindow.Show();
+    }
+
+    private void OnProfileBackup(object sender, RoutedEventArgs e) => CreateProfileBackup();
+
+    private void OnProfileRestore(object sender, RoutedEventArgs e) => RestoreProfileBackup();
+
+    /// <summary>Encrypted profile backup (slice E): settings + profile metadata, never cookies.</summary>
+    private void CreateProfileBackup()
+    {
+        var prompt = new PasswordPromptWindow(
+            "Choose a passphrase for the profile backup. The backup holds your settings and profile preferences — never cookies or sign-ins (Windows binds those to this PC and user, so they cannot be restored from a file).",
+            confirm: true, minLength: 8) { Owner = this };
+        if (FocusReturn.ShowDialog(prompt) != true) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = "arenadesktop-profile-backup.txt",
+            Filter = "ArenaDesktop profile backup (*.txt)|*.txt",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, ProfileBackup.Create(_settings, prompt.Password));
+            Audit(AuditLog.BackupCreated, Path.GetFileName(dialog.FileName));
+            SetStatus("Profile backup written (settings + profile preferences; no sign-ins).");
+        }
+        catch (Exception ex) { SetStatus($"Profile backup failed: {ex.Message}"); }
+    }
+
+    private void RestoreProfileBackup()
+    {
+        var open = new Microsoft.Win32.OpenFileDialog { Filter = "ArenaDesktop profile backup (*.txt)|*.txt|All files (*.*)|*.*" };
+        if (open.ShowDialog(this) != true) return;
+        string text;
+        try { text = File.ReadAllText(open.FileName); }
+        catch (Exception ex) { SetStatus($"Could not read that file: {ex.Message}"); return; }
+        if (!ProfileBackup.IsBackup(text)) { SetStatus("That file is not an ArenaDesktop profile backup."); return; }
+        var prompt = new PasswordPromptWindow("Enter the backup's passphrase.", confirm: false) { Owner = this };
+        if (FocusReturn.ShowDialog(prompt) != true) return;
+        if (!ProfileBackup.TryRead(text, prompt.Password, out var payload, out var error) || payload is null)
+        {
+            SetStatus(error ?? "The backup could not be read.");
+            return;
+        }
+        if (!SettingsStore.TryImport(payload.SettingsJson, out var restored, out var importError) || restored is null)
+        {
+            SetStatus(importError ?? "The backup's settings could not be read.");
+            return;
+        }
+        var preview = SettingsRestorePreview.Compare(_settings, restored);
+        var confirm = System.Windows.MessageBox.Show(this,
+            $"Restore this backup? It was made {payload.CreatedUtc.LocalDateTime:yyyy-MM-dd HH:mm} and covers {payload.Profiles.Count} profile(s).\n\n{preview.Summary}\n\nSign-ins are not in the backup and are not touched. The app restarts after restoring.",
+            "Restore profile backup", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+        restored.Sanitized();
+        SettingsStore.Save(AppPaths.SettingsPath, restored);
+        Audit(AuditLog.BackupRestored, Path.GetFileName(open.FileName));
+        SetStatus("Backup restored — restarting ArenaDesktop…");
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+                Process.Start(new ProcessStartInfo("cmd.exe", $"/c timeout /t 2 /nobreak > NUL & start \"\" \"{exe}\"")
+                { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
+        }
+        catch (Exception ex) { _log.Warn($"Post-restore relaunch failed: {ex.Message}"); }
+        ExitApp();
+    }
+
+    private TerminalWindow? _terminalWindow;
+
+    private void OpenTerminalWindow()
+    {
+        if (_terminalWindow is not null) { _terminalWindow.Activate(); return; }
+        _terminalWindow = new TerminalWindow(Processes, () => _settings.ProjectFolder, _log,
+            summary => { SetStatus(summary); RecordNotification(NotificationCategory.Agent, "Terminal", summary); }) { Owner = this };
+        _terminalWindow.Closed += (_, _) => _terminalWindow = null;
+        _terminalWindow.Show();
+    }
+
+    private CompareWindow? _compareWindow;
+
+    private void OpenCompareWindow()
+    {
+        if (_compareWindow is not null) { _compareWindow.Activate(); return; }
+        _compareWindow = new CompareWindow(_settings, ApiKeys, _log,
+            summary => RecordNotification(NotificationCategory.Battle, "Scratch comparison", summary)) { Owner = this };
+        _compareWindow.Closed += (_, _) => _compareWindow = null;
+        _compareWindow.Show();
+    }
+
+    private ApiKeyVault? _apiKeyVault;
+
+    /// <summary>The BYOK key vault, loaded on first use. DPAPI on this machine; keys never enter settings.</summary>
+    private ApiKeyVault ApiKeys => _apiKeyVault ??= ApiKeyVault.Load(AppPaths.ApiKeysPath, new DpapiSecretProtector());
+
+    private ProvidersWindow? _providersWindow;
+
+    private void OpenProvidersWindow()
+    {
+        if (_providersWindow is not null) { _providersWindow.Activate(); return; }
+        _providersWindow = new ProvidersWindow(_settings, ApiKeys, () => FlushSettings(), _log) { Owner = this };
+        _providersWindow.Closed += (_, _) => _providersWindow = null;
+        _providersWindow.Show();
+    }
 
     /// <summary>Open the Field pass from a launch intent — behind the lock like every other window (S7 #64).</summary>
     private void OpenFieldPassFromLaunch()
@@ -529,7 +1533,7 @@ public partial class MainWindow : Window
                 OpenSettings();
                 break;
             case FieldPassTarget.BattleLab:
-                OpenBattleLabWindow();
+                OpenBattleLabPane();
                 break;
             case FieldPassTarget.Downloads:
                 OnDownloads(this, new RoutedEventArgs());
@@ -537,12 +1541,464 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Battle Lab copied a prompt: come forward on the page the Lab picked (Battle, Direct Chat or Side by Side), ready for the paste. Unknown ids fall back to Battle.</summary>
+    private void OnPromptPad(object sender, RoutedEventArgs e) => OpenPromptPadWindow();
+
+    /// <summary>
+    /// The prompt pad (v0.9.0): one modeless window, behind the app lock
+    /// like every other surface (S7 #64). The ⋯ menu, the tray,
+    /// Ctrl+Shift+P, <c>--prompt-pad</c> and an
+    /// <c>arenadesktop://prompt-pad</c> link all land here, so there is
+    /// only ever one pad.
+    /// </summary>
+    public void OpenPromptPadWindow()
+    {
+        if (_isLocked)
+        {
+            PresentLockWindow();
+            return;
+        }
+        if (!SimpleModePolicy.AllowsPromptPad(_settings.SimpleMode))
+        {
+            SetStatus("The prompt pad is hidden in Simple Mode — turn Simple Mode off in Settings → Behavior to bring it back");
+            return;
+        }
+        ShowFromTray();
+        if (_promptPadWindow is not null)
+        {
+            // It may be hidden because the app locked while it was open
+            // (see PresentLockWindow); showing it again returns the text
+            // the user left in the box.
+            if (!_promptPadWindow.IsVisible)
+                _promptPadWindow.Show();
+            _promptPadWindow.Activate();
+            return;
+        }
+        var window = new PromptPadWindow(_log, OnPromptPadCopied, PadKeepPrompt) { Owner = this };
+        window.SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(window);
+        ShellTextScaling.Apply(window, _settings.ShellFontScale);
+        window.Closed += (_, _) =>
+        {
+            _promptPadWindow = null;
+            _promptPadHiddenForLock = false;
+        };
+        _promptPadWindow = window;
+        window.Show();
+    }
+
+    private void OnCommandPalette(object sender, RoutedEventArgs e) => OpenCommandPaletteWindow();
+
+    /// <summary>
+    /// The command palette (v0.10.0). Ctrl+K, the ⋯ menu, the tray,
+    /// <c>--palette</c> and an <c>arenadesktop://palette</c> link all land
+    /// here. Behind the app lock like every other surface (S7 #64), and it
+    /// runs nothing itself: the chosen id comes back and goes through
+    /// <see cref="ExecutePaletteCommand"/> once the dialog has closed, so a
+    /// command that opens another window cannot do it while this one is
+    /// still modal.
+    /// </summary>
+    public void OpenCommandPaletteWindow()
+    {
+        if (_isLocked)
+        {
+            PresentLockWindow();
+            return;
+        }
+        // Simple Mode disables the palette entirely — Ctrl+K, the ⋯
+        // menu, the tray, --palette and arenadesktop://palette all
+        // land here, so this one check covers every door. Unlike the
+        // Lab and the pad there is no status line: the palette is a
+        // transient launcher, and silence is the honest "off".
+        if (!SimpleModePolicy.AllowsCommandPalette(_settings.SimpleMode))
+            return;
+        ShowFromTray();
+        var dialog = new CommandPaletteWindow(_settings, IsPaletteCommandAvailable, ScriptCommandCatalog.ToPaletteCommands(_settings.ScriptCommands)) { Owner = this };
+        dialog.SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(dialog);
+        // S5: transient shell windows follow the text scale too.
+        ShellTextScaling.Apply(dialog, _settings.ShellFontScale);
+        // S6 #56: focus returns to the invoker when the palette closes.
+        FocusReturn.ShowDialog(dialog);
+        if (dialog.SelectedCommandId is { } id)
+            ExecutePaletteCommand(id);
+    }
+
+    /// <summary>
+    /// Run an argumented palette query (v0.14.0). Every branch goes through the
+    /// same door the equivalent menu item uses — the zoom goes through the web
+    /// view's zoom, the profile through the existing switch-and-restart, the
+    /// mode through the mode registry — so the palette is still only a second
+    /// way to do things the app already does. The argument is never logged:
+    /// "find cables" is the user's text, not the app's business.
+    /// </summary>
+    private void RunPaletteArgument(PaletteQuery query)
+    {
+        switch (query.Kind)
+        {
+            case PaletteArgumentKind.Zoom:
+                if (!_webReady)
+                {
+                    SetStatus("The page isn't ready yet — zoom applies once it has loaded.");
+                    return;
+                }
+                if (!int.TryParse(query.Argument, System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture, out var percent))
+                    return;
+                Browser.ZoomFactor = Math.Clamp(
+                    percent / 100.0,
+                    ZoomMath.MinFor(_settings.ExtendedZoomRange),
+                    ZoomMath.MaxFor(_settings.ExtendedZoomRange));
+                SetStatus(ZoomMath.Report(Browser.ZoomFactor, atLimit: false, _settings.ExtendedZoomRange));
+                break;
+            case PaletteArgumentKind.Find:
+                ShowFindBar();
+                FindTextBox.Text = query.Argument;
+                FindTextBox.SelectAll();
+                break;
+            case PaletteArgumentKind.Profile:
+                // The menu's own path: it clones, flushes and restarts.
+                SwitchToProfileFromMenu(query.Argument);
+                break;
+            case PaletteArgumentKind.Mode:
+                NavigateArenaMode(query.Argument);
+                break;
+            case PaletteArgumentKind.Prompt:
+                RunSavedPrompt(query.Argument);
+                break;
+        }
+        _log.Info($"Palette argument: {query.Kind}");
+    }
+
+    /// <summary>
+    /// Which palette commands apply right now (v0.11.0). Two do not always:
+    /// a named zoom level that the active range cannot hold, and "Lock
+    /// ArenaDesktop" before there is a lock to open. Hiding them is better
+    /// than offering a command whose only outcome is a refusal.
+    /// </summary>
+    private bool IsPaletteCommandAvailable(PaletteCommand command)
+    {
+        if (!SimpleModePolicy.AllowsPaletteCommand(command.Id, _settings.SimpleMode))
+            return false;
+        if (CommandPalette.ZoomPresetFor(command.Id) is { } preset)
+            return ZoomPresets.IsAvailable(preset, _settings.ExtendedZoomRange);
+        return command.Id switch
+        {
+            "lock-now" => AppLock.IsLockActive(_settings),
+            _ => true,
+        };
+    }
+
+    /// <summary>
+    /// Run one palette command by id. Every branch mirrors a menu item or
+    /// a key handler that already existed — the palette is a second door
+    /// onto those, never a second implementation, which is why nothing
+    /// here reaches the page directly. <c>mode:</c> ids carry the mode to
+    /// navigate to. An id nobody recognises is logged and ignored: a
+    /// stale catalog entry must not close a window or move the page.
+    /// </summary>
+    private void ExecutePaletteCommand(string id)
+    {
+        if (_isLocked)
+        {
+            PresentLockWindow();
+            return;
+        }
+        // v0.14.0: an argumented palette row ("zoom 125", "find cables",
+        // "profile Work", "mode side") — the palette reports an id, this runs it.
+        if (PaletteArguments.FromId(id) is { } argumented)
+        {
+            RunPaletteArgument(argumented);
+            return;
+        }
+        if (id.StartsWith(ScriptCommandCatalog.Prefix, StringComparison.Ordinal))
+        {
+            RunScriptCommand(id);
+            return;
+        }
+        if (id.StartsWith(CommandPalette.ModePrefix, StringComparison.Ordinal))
+        {
+            NavigateArenaMode(id[CommandPalette.ModePrefix.Length..]);
+            return;
+        }
+        if (CommandPalette.ZoomPresetFor(id) is { } preset)
+        {
+            ApplyZoomPreset(preset);
+            return;
+        }
+        switch (id)
+        {
+            case "settings": OpenSettingsWindow(); break;
+            case "downloads": OnDownloads(this, new RoutedEventArgs()); break;
+            case "battle-lab-pane":
+                if (SidePaneShowing)
+                    HideSidePane();
+                else
+                    OpenBattleLabPane();
+                break;
+            case "prompt-pad": OpenPromptPadWindow(); break;
+            case "battle-next-queue": RunNextQueuedPrompt(); break;
+            case "field-pass": OpenFieldPassWindow(); break;
+            case "providers": OpenProvidersWindow(); break;
+            case "scratch-compare": OpenCompareWindow(); break;
+            case "git-panel": OpenGitWindow(); break;
+            case "library": OpenLibraryWindow(); break;
+            case "notifications": OpenNotificationsWindow(); break;
+            case "script-commands": OpenScriptsWindow(); break;
+            case "profile-backup": CreateProfileBackup(); break;
+            case "profile-restore": RestoreProfileBackup(); break;
+            case "terminal": OpenTerminalWindow(); break;
+            case "shortcuts": OnShortcuts(this, new RoutedEventArgs()); break;
+            case "diagnostics": OnDiagnostics(this, new RoutedEventArgs()); break;
+            case "session": OnSessionWindow(this, new RoutedEventArgs()); break;
+            case "help": OnHelp(this, new RoutedEventArgs()); break;
+            case "check-updates": OnCheckForUpdates(this, new RoutedEventArgs()); break;
+            case "focus-mode": SetFocusMode(!_focusMode); break;
+            case "always-on-top": OnTogglePin(this, new RoutedEventArgs()); break;
+            case "layout-standard": SetShellLayout(ShellLayout.Standard); break;
+            case "layout-compact": SetShellLayout(ShellLayout.CompactFocus); break;
+            case "layout-left-rail": SetShellLayout(ShellLayout.LeftRail); break;
+            case "layout-cycle": CycleShellLayout(); break;
+            case "find": ShowFindBar(); break;
+            case "back": OnBack(this, new RoutedEventArgs()); break;
+            case "forward": OnForward(this, new RoutedEventArgs()); break;
+            case "home": OnHome(this, new RoutedEventArgs()); break;
+            case "reload": OnReload(this, new RoutedEventArgs()); break;
+            case "restore-closed": OnRestoreClosedPage(this, new RoutedEventArgs()); break;
+            case "zoom-in": StepZoom(up: true); break;
+            case "zoom-out": StepZoom(up: false); break;
+            case "print": OnPrint(this, new RoutedEventArgs()); break;
+            case "save-as-pdf": OnSaveAsPdf(this, new RoutedEventArgs()); break;
+            case "copy-address": OnCopyPageAddress(this, new RoutedEventArgs()); break;
+            case "open-in-browser": OnOpenInBrowser(this, new RoutedEventArgs()); break;
+            case "open-in-new-window": OnOpenInNewWindow(this, new RoutedEventArgs()); break;
+            // v0.11.0: the rest of the ⋯ menu, which the palette had not
+            // reached yet.
+            case "quick-ask": QuickDictate(); break;
+            case "connection-security": OnConnectionSecurity(this, new RoutedEventArgs()); break;
+            case "view-log": OnViewLog(this, new RoutedEventArgs()); break;
+            case "open-log-folder": OnOpenLogFolder(this, new RoutedEventArgs()); break;
+            case "export-support-bundle": OnExportSupportBundle(this, new RoutedEventArgs()); break;
+            case "about": OnAbout(this, new RoutedEventArgs()); break;
+            case "lock-now": OnLockNow(this, new RoutedEventArgs()); break;
+            default:
+                _log.Warn($"Palette command '{id}' has no handler — ignoring it");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The menu item (v0.14.0): the head of the run queue, copied and the
+    /// Battle page brought forward — Battle Lab's "Use next" without the pane.
+    /// The rule lives in Core (<see cref="BattleQueueRunner"/>), so the blanks
+    /// refusal and the wording are testable; this supplies the clipboard, the
+    /// page and the log line, which never names the prompt.
+    /// </summary>
+    private void OnBattleNextQueued(object sender, RoutedEventArgs e) => RunNextQueuedPrompt();
+
+    private void RunNextQueuedPrompt()
+    {
+        var library = _battleLab?.Library ?? BattleLabLibrary.Open(AppPaths.BattleLabPath);
+        var run = BattleQueueRunner.Next(library);
+        if (run is null)
+        {
+            SetStatus("The run queue is empty — add prompts in Battle Lab (⋯ → Tools → Show Battle Lab pane).");
+            _log.Info("Queue run: nothing queued");
+            return;
+        }
+        CopyThenOpen(run, "Queue run", "Queue run: copied the next prompt, Battle opened");
+    }
+
+    /// <summary>
+    /// The palette's <c>saved &lt;text&gt;</c> (v0.14.0): one match is copied and
+    /// Battle opened; several are shown in the filtered pane rather than
+    /// guessed between; none says where the library is. The status line comes
+    /// from Core, so the wording is tested; the log records the outcome and
+    /// never the words that were typed.
+    /// </summary>
+    private void RunSavedPrompt(string argument)
+    {
+        var library = _battleLab?.Library ?? BattleLabLibrary.Open(AppPaths.BattleLabPath);
+        var pick = PromptPicker.Find(library, argument);
+        switch (pick.Kind)
+        {
+            case PromptPickKind.One:
+                CopyThenOpen(BattleQueueRunner.For(pick.Prompt!, " — paste it into the Battle page."),
+                    "Saved prompt", "Saved prompt: copied, Battle opened");
+                break;
+            case PromptPickKind.Many:
+                OpenBattleLabPane();
+                _battleLab?.ShowSearch(argument);
+                SetStatus(pick.Status);
+                _log.Info($"Saved prompt: {pick.Matches.Count} matches, Battle Lab filtered");
+                break;
+            default:
+                SetStatus(pick.Status);
+                _log.Info("Saved prompt: no match");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The shared tail of "run a saved prompt": clipboard, Battle page, status.
+    /// A prompt that still has blanks is refused by name and nothing is copied.
+    /// </summary>
+    private void CopyThenOpen(QueueRun run, string logContext, string copiedLine)
+    {
+        if (!run.Ready)
+        {
+            SetStatus(run.Status);
+            _log.Info($"{logContext}: blanks to fill first");
+            return;
+        }
+        try
+        {
+            System.Windows.Clipboard.SetText(run.Text);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Couldn't copy the prompt — the clipboard is busy. Try again.");
+            _log.Warn($"{logContext}: clipboard refused ({ex.GetType().Name})");
+            return;
+        }
+        NavigateArenaMode(ArenaModes.BattleId);
+        SetStatus(run.Status);
+        _log.Info(copiedLine);
+    }
+
+    /// <summary>
+    /// The pad asked to keep a prompt in Battle Lab (v0.12.0). The library
+    /// has exactly one writer: if the pane has ever been built, its
+    /// in-memory library is the copy on disk, so the prompt goes through it
+    /// (and the list is refreshed); if it has never been built there is no
+    /// second copy to fight with, so the store is opened, written and left.
+    /// The prompt text is never logged — only what happened.
+    /// </summary>
+    private PadKeepResult PadKeepPrompt(string text)
+    {
+        PadKeepResult result;
+        if (_battleLab is { } lab)
+        {
+            result = PadHandoff.Keep(lab.Library, text);
+            if (result.Outcome == PadKeepOutcome.Kept)
+                lab.RefreshFromLibrary();
+        }
+        else
+        {
+            result = PadHandoff.Keep(BattleLabLibrary.Open(AppPaths.BattleLabPath), text);
+        }
+        _log.Info($"Prompt pad: keep in Battle Lab → {result.Outcome}");
+        SetStatus(result.Status);
+        return result;
+    }
+
+    /// <summary>
+    /// The pad put a prompt on the clipboard: bring the page it picked
+    /// forward, put the keyboard in the page so the paste is one Ctrl+V
+    /// away, and say exactly what happened. Nothing is typed into Arena —
+    /// the pad copies, the user pastes, the same rule as Battle Lab.
+    /// </summary>
+    private void OnPromptPadCopied(ArenaMode mode, string text)
+    {
+        ShowFromTray();
+        NavigateArenaMode(mode.Id);
+        try
+        {
+            Browser.Focus();
+        }
+        catch (Exception ex)
+        {
+            // The page can be mid-init on a cold start; the status line
+            // below still tells the user what to do.
+            _log.Warn($"Prompt pad focus failed: {ex.Message}");
+        }
+        SetStatus(PromptPad.CopyStatus(text, mode));
+        _session.RecordPromptCopied();
+        ArmPadClipboardClear(text);
+    }
+
+    /// <summary>
+    /// Arm the opt-in clipboard clear for a pad copy (v0.9.0). The rules
+    /// are Core's, not a timer's: nothing runs when the setting is off,
+    /// and only text this app put there is ever cleared.
+    /// </summary>
+    private void ArmPadClipboardClear(string copiedText)
+    {
+        _padClipboardCopiedText = null;
+        _padClipboardClearAtUtc = null;
+        _padClipboardTimer?.Stop();
+        var minutes = ClipboardLifetime.Sanitize(_settings.ClipboardClearMinutes);
+        if (!ClipboardLifetime.ShouldArm(minutes))
+            return;
+        _padClipboardCopiedText = copiedText;
+        _padClipboardClearAtUtc = ClipboardLifetime.ClearAt(DateTimeOffset.UtcNow, minutes);
+        _padClipboardTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _padClipboardTimer.Tick -= OnPadClipboardTimerTick;
+        _padClipboardTimer.Tick += OnPadClipboardTimerTick;
+        _padClipboardTimer.Start();
+    }
+
+    /// <summary>Clear a pad-copied prompt once the delay is up, and only while the clipboard still holds exactly that text.</summary>
+    private void OnPadClipboardTimerTick(object? sender, EventArgs e)
+    {
+        if (_padClipboardClearAtUtc is not { } clearAt)
+        {
+            _padClipboardTimer?.Stop();
+            return;
+        }
+        string? current = null;
+        try
+        {
+            current = System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null;
+        }
+        catch
+        {
+            // The clipboard can be held by another app for a moment: try
+            // again on the next tick rather than guessing.
+            return;
+        }
+        if (!ClipboardLifetime.ShouldClear(DateTimeOffset.UtcNow, clearAt, _padClipboardCopiedText, current))
+        {
+            // The deadline passed but the clipboard holds something else:
+            // the user's own copy wins, and this is over.
+            if (DateTimeOffset.UtcNow >= clearAt)
+                _padClipboardClearAtUtc = null;
+            return;
+        }
+        // The setting promises never to clear behind a lock screen.
+        if (_isLocked)
+            return;
+        try
+        {
+            System.Windows.Clipboard.Clear();
+            SetStatus("Copied prompt cleared from the clipboard.");
+            _log.Info("Prompt pad: copied prompt cleared from the clipboard on schedule");
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Prompt pad: clipboard clear failed: {ex.Message}");
+        }
+        _padClipboardCopiedText = null;
+        _padClipboardClearAtUtc = null;
+        _padClipboardTimer?.Stop();
+    }
+
+    /// <summary>
+    /// Battle Lab copied a prompt: the page the Lab picked (Battle,
+    /// Direct Chat or Side by Side) comes forward ready for the paste.
+    /// Unknown ids fall back to Battle. Since v0.8.0 the Lab is a pane
+    /// rather than a window, so this only navigates — the pane is
+    /// already beside the page, and moving keyboard focus into the page
+    /// puts the paste one Ctrl+V away.
+    /// </summary>
     private void OpenBattleWithCopiedPrompt(string modeId)
     {
         if (!ArenaModes.TryGet(modeId, out var mode))
             mode = ArenaModes.All[0];
+        SessionLog.Record(AppPaths.RunLogPath, "mode-jump", mode.Id);
         NavigateArenaMode(mode.Id);
+        Browser.Focus();
+        // v0.9.0: the session window has always offered "prompts copied",
+        // and nothing ever incremented it. Every copy that hands a prompt
+        // to Arena now counts itself here and in OnPromptPadCopied.
+        _session.RecordPromptCopied();
         SetStatus(Strings.Format("Battle_Lab_prompt_copied_click_the", Strings.Core($"mode.{mode.Id}.label")));
     }
 
@@ -571,9 +2027,22 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// The tray's Downloads submenu (hardening pack). The history records
+    /// what was downloaded, not what still exists: a file deleted from
+    /// Explorer, moved, or on a drive that has since gone leaves a menu
+    /// entry whose click fails with nothing to show for it. Filtering on
+    /// File.Exists here means the menu only offers files that will open,
+    /// and the "No downloads yet" line covers the case where history has
+    /// entries but none of their files survive.
+    /// </summary>
     private IReadOnlyList<DownloadRecord> RecentDownloadsForTray()
     {
-        try { return DownloadHistoryStore.Load(AppPaths.DownloadsHistoryPath, 5); }
+        try
+        {
+            var history = DownloadHistoryStore.Load(AppPaths.DownloadsHistoryPath, 5);
+            return RecentDownloads.Pick(history, File.Exists, 5);
+        }
         catch (Exception ex)
         {
             _log.Warn($"Tray recent-downloads load failed: {ex.Message}");
@@ -599,16 +2068,32 @@ public partial class MainWindow : Window
 
     private async Task<bool> TrySuspendWebViewAsync()
     {
+        if (_env is null)
+            return false;
         try
         {
             // S8 #74: the "before" half of the suspend memory pair,
-            // captured while the renderer is still fully resident.
-            _memBeforeSuspend = MemoryCollector.Collect(Browser.CoreWebView2.Environment);
-            var ok = await Browser.CoreWebView2.TrySuspendAsync();
-            _log.Info(ok
-                ? "WebView2 suspended (window hidden in tray)"
-                : "WebView2 suspend declined by the page (active media/call?)");
-            return ok;
+            // captured while the renderers are still fully resident.
+            _memBeforeSuspend = MemoryCollector.Collect(_env);
+            // Multi-view tabs: EVERY live view is offered suspension
+            // (the window is hidden — no tab is visible). WebView2
+            // declines per view for active media/calls, and that
+            // view simply stays resident; background tabs are never
+            // suspended at any other time, so an Agent task is only
+            // ever frozen by this tray path, and only when WebView2
+            // itself judges the page idle enough to allow it.
+            var suspended = 0;
+            var declined = 0;
+            foreach (var view in _views.Values)
+            {
+                if (view.Core is null) continue;
+                var ok = await view.Core.TrySuspendAsync();
+                view.Suspended = ok;
+                if (ok) suspended++; else declined++;
+            }
+            _log.Info($"WebView2 suspend (window hidden in tray): {suspended} view(s) suspended"
+                + (declined > 0 ? $", {declined} declined by the page (active media/call?)" : ""));
+            return _activeView?.Suspended ?? suspended > 0;
         }
         catch (Exception ex)
         {
@@ -619,16 +2104,24 @@ public partial class MainWindow : Window
 
     private bool ResumeWebView()
     {
-        if (!_webReady)
+        if (_env is null)
             return false;
         try
         {
-            Browser.CoreWebView2.Resume();
-            _log.Info("WebView2 resumed");
+            var resumed = false;
+            foreach (var view in _views.Values)
+            {
+                if (view.Core is null || !view.Suspended) continue;
+                view.Core.Resume();
+                view.Suspended = false;
+                resumed = true;
+            }
+            if (resumed)
+                _log.Info("WebView2 resumed");
             // S8 #74: the "after" half of the pair (the Diagnostics
             // window shows what suspend actually saved).
-            _memAfterResume = MemoryCollector.Collect(Browser.CoreWebView2.Environment);
-            return true;
+            _memAfterResume = MemoryCollector.Collect(_env);
+            return resumed || _webReady;
         }
         catch (Exception ex)
         {
@@ -640,8 +2133,11 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _idleLockTimer?.Stop();
         _watchdogTimer?.Stop();
-        SaveSettings();
+        _saveTimer?.Stop();
+        // Force: this is the last moment the state can be written.
+        FlushSettings();
         if (!_reallyExit && _settings.CloseToTray)
         {
             e.Cancel = true;
@@ -715,7 +2211,55 @@ public partial class MainWindow : Window
         ZoomLabel.Text = ZoomMath.FormatPercent(EffectiveZoom());
     }
 
+    /// <summary>
+    /// An ordinary save request: remember the state, then write it — at
+    /// once when nothing has been written recently, otherwise on a short
+    /// timer (hardening pack). Nothing is ever dropped: a deferred write
+    /// is retried by <see cref="OnSaveTimerTick"/> and forced out by
+    /// <see cref="FlushSettings"/> on the paths that cannot wait.
+    /// </summary>
     private void SaveSettings()
+    {
+        if (!_saveCoalescer.Request(DateTimeOffset.UtcNow))
+        {
+            _saveStats.NoteDeferred();
+            if (_saveTimer is null)
+            {
+                _saveTimer = new DispatcherTimer { Interval = SaveCoalescer.MinInterval };
+                _saveTimer.Tick += OnSaveTimerTick;
+            }
+            if (!_saveTimer.IsEnabled)
+                _saveTimer.Start();
+            return;
+        }
+        WriteSettingsNow();
+    }
+
+    private void OnSaveTimerTick(object? sender, EventArgs e)
+    {
+        if (!_saveCoalescer.IsDue(DateTimeOffset.UtcNow))
+            return;
+        _saveTimer?.Stop();
+        WriteSettingsNow();
+    }
+
+    /// <summary>
+    /// Write the settings immediately, whatever the coalescer thinks —
+    /// for closing, profile switches, and anything the user just
+    /// confirmed. Safe to call when nothing is pending.
+    /// </summary>
+    private void FlushSettings()
+    {
+        // Unconditional on purpose: every caller is a moment where losing
+        // the state would be visible (closing, switching profile, locking
+        // the app). TakePending exists so a pending flag never outlives
+        // the write that satisfies it.
+        _saveCoalescer.TakePending();
+        _saveTimer?.Stop();
+        WriteSettingsNow();
+    }
+
+    private void WriteSettingsNow()
     {
         try
         {
@@ -746,12 +2290,15 @@ public partial class MainWindow : Window
                 }
             }
             SettingsStore.Save(AppPaths.SettingsPath, _settings);
+            _saveCoalescer.MarkWritten(DateTimeOffset.UtcNow);
+            _saveStats.NoteWrite();
             // S8 #79: saves are frequent (every navigation), so the
             // backup service applies its once-a-day throttle itself.
             BackupService.MaybeAutoBackup(_log);
         }
         catch (Exception ex)
         {
+            _saveStats.NoteFailure();
             _log.Warn($"Settings save failed: {ex.Message}");
         }
     }
@@ -768,11 +2315,30 @@ public partial class MainWindow : Window
         _webInitFailed = false;
         try
         {
-            Directory.CreateDirectory(_profileDir);
-            var env = await CoreWebView2Environment.CreateAsync(
-                browserExecutableFolder: null,
-                userDataFolder: _profileDir);
-            await Browser.EnsureCoreWebView2Async(env);
+            // Multi-view tabs: the environment is created ONCE per
+            // profile and shared by every tab view (and the retry
+            // view), so sign-in is shared. Only the browser-process
+            // recovery path clears _env (the old environment died
+            // with its process) before calling this again.
+            if (_env is null)
+            {
+                Directory.CreateDirectory(_profileDir);
+                _env = await CoreWebView2Environment.CreateAsync(
+                    browserExecutableFolder: null,
+                    userDataFolder: _profileDir);
+            }
+            var tab = Tabs.Active ?? Tabs.Tabs.FirstOrDefault();
+            if (tab is null)
+            {
+                EnsureInitialTab();
+                tab = Tabs.Active!;
+            }
+            var view = ViewForTab(tab.Id) ?? CreateTabView(tab);
+            _activeView = view;
+            Browser = view.Control;
+            if (!ReferenceEquals(WebFocusRing.Child, view.Control))
+                WebFocusRing.Child = view.Control;
+            await EnsureTabViewCoreAsync(view);
         }
         catch (WebView2RuntimeNotFoundException)
         {
@@ -798,6 +2364,92 @@ public partial class MainWindow : Window
         }
 
         var core = Browser.CoreWebView2;
+        _webReady = true;
+        // S8 #73: the second startup milestone.
+        _startupClock?.MarkWebViewReady();
+        // S8 #78: runtime health — version + channel facts, a warning
+        // when the runtime is missing/ancient, and the fixed-version
+        // folder note. Evergreen is what CreateAsync resolves with
+        // browserExecutableFolder: null above.
+        _runtimeHealth = RuntimeHealthCheck.EvaluateCurrent();
+        if (_runtimeHealth.Status == RuntimeHealthStatus.Ok)
+            _log.Info($"Runtime health: {_runtimeHealth.Message}");
+        else
+            _log.Warn($"Runtime health: {_runtimeHealth.Message}");
+        _log.Info($"WebView2 {envVersion()} ready; profile {_profileDir}");
+        // Enhancement pack (v0.4.0): session facts start here — the
+        // clock the reading time is measured against, the pinned mode's
+        // menu/label state, and the window's own visibility events.
+        _visibleSince = IsVisible ? DateTimeOffset.UtcNow : null;
+        RefreshPinnedModeChrome();
+        RefreshMenuGestures();
+        RefreshBattleLabItem();
+        StartSessionClock();
+        RefreshToolbarOpacity();
+        // Start page (S5 #47): an invalid custom page falls back to
+        // Home and says so — the stored value is logged redacted only.
+        var (startupUrl, customFellBack) = _settings.ResolveStartupUrl();
+        if (customFellBack)
+        {
+            var active = ActiveProfile();
+            _log.Warn($"Profile {_settings.ActiveProfileId} has an unusable custom start page " +
+                      $"({UrlPolicy.RedactForLog(active?.CustomStartUrl)}); starting at the Arena home page");
+        }
+        // S8 #72: safe mode ignores the start-page resolution entirely
+        // and lands on Home; #71 recovery restores the crashed page.
+        var navigateTo = restoreUrl ?? SafeModePolicy.StartupUrl(_safeMode, startupUrl);
+        // Enhancement pack: a remembered page that no longer parses as an
+        // Arena address (a hand-edited or long-dead URL) falls back to the
+        // resolved start page instead of showing a failure screen — the
+        // stored value is left alone until the next successful navigation.
+        if (!_safeMode && restoreUrl is not null && !StartupRestore.IsUsableLastPage(restoreUrl))
+        {
+            _log.Warn($"Remembered last page is not usable ({UrlPolicy.RedactForLog(restoreUrl)}); using the start page instead");
+            navigateTo = SafeModePolicy.StartupUrl(_safeMode, startupUrl);
+            restoreUrl = null;
+        }
+        // Modes pack (v0.3.0): when the launch would land on the Arena
+        // home page anyway — no crash restore, no safe mode, no
+        // custom-page fallback — the startup-mode choice picks the
+        // mode page that stands in for Battle. A restored last page or
+        // a valid custom start page (S5 #47) is a page the user named,
+        // and it still wins.
+        if (restoreUrl is null && !_safeMode && !customFellBack
+            && navigateTo == UrlPolicy.HomeUrl
+            && StartupModes.ResolveStartupMode(_settings.StartupMode, _settings.ActiveLastModeId)
+                is { } startupMode
+            && startupMode.Id != ArenaModes.BattleId)
+        {
+            navigateTo = startupMode.Url;
+            _log.Info($"Startup mode: '{_settings.StartupMode}' opened {startupMode.Id} -> {UrlPolicy.RedactForLog(startupMode.Url)}");
+        }
+        if (_safeMode && restoreUrl is null)
+            _log.Info("Safe mode: starting at the Arena home page (no last-page restore, update check skipped)");
+        core.Navigate(navigateTo);
+        SetStatus(_safeMode ? Strings.Get("Safe_mode_Loading_Arena") : Strings.Get("Loading_Arena"));
+        StartWatchdog();
+
+        string envVersion()
+        {
+            try { return CoreWebView2Environment.GetAvailableBrowserVersionString(); }
+            catch { return "(unknown version)"; }
+        }
+    }
+
+    /// <summary>
+    /// Apply the settings and wire the policy handlers on ONE tab
+    /// view's core (multi-view tabs). This is the only wiring path —
+    /// initial view, lazily created tab views and recovery views all
+    /// come through here — so every tab carries identical settings
+    /// (DevTools off in Release, no status bar, no built-in error
+    /// page) and identical UrlPolicy / permission / download /
+    /// certificate behaviour by construction. Handlers resolve their
+    /// owning view from the sender; chrome effects are gated on the
+    /// view being the active one inside each handler.
+    /// </summary>
+    private void WireView(TabView view)
+    {
+        var core = view.Core!;
 #if DEBUG
         core.Settings.AreDevToolsEnabled = true;
 #else
@@ -832,70 +2484,47 @@ public partial class MainWindow : Window
         {
             // Find in page (v0.5.0, S1 #1): CoreWebView2.Find exists in the
             // pinned SDK 1.0.4258.31 (StartAsync/FindNext/FindPrevious/Stop,
-            // MatchCount / ActiveMatchIndex + change events).
-            core.Find.MatchCountChanged += (_, _) => UpdateFindCount();
-            core.Find.ActiveMatchIndexChanged += (_, _) => UpdateFindCount();
+            // MatchCount / ActiveMatchIndex + change events). The find
+            // bar belongs to the visible page: background views' match
+            // counts never reach the label.
+            core.Find.MatchCountChanged += (_, _) => { if (IsActiveView(view)) UpdateFindCount(); };
+            core.Find.ActiveMatchIndexChanged += (_, _) => { if (IsActiveView(view)) UpdateFindCount(); };
         }
         catch (Exception ex) { _log.Warn($"Find wiring failed: {ex.Message}"); }
         core.ContainsFullScreenElementChanged += OnFullScreenElementChanged;
         core.ProcessFailed += OnProcessFailed;
-        Browser.ZoomFactorChanged += (_, _) =>
-        {
-            ZoomLabel.Text = ZoomMath.FormatPercent(Browser.ZoomFactor);
-        };
+        // Shared-folder bridge: same per-view treatment as every
+        // other wiring here — the host subscribes its handler once
+        // and registers the injection script only while the user has
+        // sharing on (see SharedFolderBridgeHost).
+        _ = BridgeHost.ApplyAsync(view);
+    }
 
-        Browser.ZoomFactor = EffectiveZoom();
-        _webReady = true;
-        // S8 #73: the second startup milestone.
-        _startupClock?.MarkWebViewReady();
-        // S8 #78: runtime health — version + channel facts, a warning
-        // when the runtime is missing/ancient, and the fixed-version
-        // folder note. Evergreen is what CreateAsync resolves with
-        // browserExecutableFolder: null above.
-        _runtimeHealth = RuntimeHealthCheck.EvaluateCurrent();
-        if (_runtimeHealth.Status == RuntimeHealthStatus.Ok)
-            _log.Info($"Runtime health: {_runtimeHealth.Message}");
-        else
-            _log.Warn($"Runtime health: {_runtimeHealth.Message}");
-        _log.Info($"WebView2 {envVersion()} ready; profile {_profileDir}");
-        // Start page (S5 #47): an invalid custom page falls back to
-        // Home and says so — the stored value is logged redacted only.
-        var (startupUrl, customFellBack) = _settings.ResolveStartupUrl();
-        if (customFellBack)
-        {
-            var active = ActiveProfile();
-            _log.Warn($"Profile {_settings.ActiveProfileId} has an unusable custom start page " +
-                      $"({UrlPolicy.RedactForLog(active?.CustomStartUrl)}); starting at the Arena home page");
-        }
-        // S8 #72: safe mode ignores the start-page resolution entirely
-        // and lands on Home; #71 recovery restores the crashed page.
-        var navigateTo = restoreUrl ?? SafeModePolicy.StartupUrl(_safeMode, startupUrl);
-        // Modes pack (v0.3.0): when the launch would land on the Arena
-        // home page anyway — no crash restore, no safe mode, no
-        // custom-page fallback — the startup-mode choice picks the
-        // mode page that stands in for Battle. A restored last page or
-        // a valid custom start page (S5 #47) is a page the user named,
-        // and it still wins.
-        if (restoreUrl is null && !_safeMode && !customFellBack
-            && navigateTo == UrlPolicy.HomeUrl
-            && StartupModes.ResolveStartupMode(_settings.StartupMode, _settings.ActiveLastModeId)
-                is { } startupMode
-            && startupMode.Id != ArenaModes.BattleId)
-        {
-            navigateTo = startupMode.Url;
-            _log.Info($"Startup mode: '{_settings.StartupMode}' opened {startupMode.Id} -> {UrlPolicy.RedactForLog(startupMode.Url)}");
-        }
-        if (_safeMode && restoreUrl is null)
-            _log.Info("Safe mode: starting at the Arena home page (no last-page restore, update check skipped)");
-        core.Navigate(navigateTo);
-        SetStatus(_safeMode ? Strings.Get("Safe_mode_Loading_Arena") : Strings.Get("Loading_Arena"));
-        StartWatchdog();
+    /// <summary>Re-apply the shared-folder bridge to every live view after a Settings change (script added/removed; the handler re-reads settings per message regardless).</summary>
+    private void RefreshSharedFolderBridge()
+    {
+        foreach (var view in _views.Values)
+            _ = BridgeHost.ApplyAsync(view);
+    }
 
-        string envVersion()
-        {
-            try { return CoreWebView2Environment.GetAvailableBrowserVersionString(); }
-            catch { return "(unknown version)"; }
-        }
+    /// <summary>
+    /// For the --smoke-test mode: build the Battle Lab pane and reflow it
+    /// through all three arrangements, so the control's XAML and its
+    /// re-parenting are exercised on a real Windows image — the Core
+    /// tests can only read the markup, they cannot construct it. Returns
+    /// a short description of what was built, for the log.
+    /// </summary>
+    public string SmokeTestBattleLabPane()
+    {
+        var view = new BattleLabView(_log, OpenBattleWithCopiedPrompt, _settings);
+        SidePaneHost.Children.Add(view);
+        // Both sides of every threshold, in the order a resize would hit
+        // them, so each arrangement's placements are applied at least once.
+        foreach (var width in new[] { 1200.0, 700.0, 320.0, 700.0, 1200.0 })
+            view.ApplyArrangement(width);
+        var result = $"Battle Lab pane constructed; arrangements applied; ended {view.Arrangement}";
+        SidePaneHost.Children.Remove(view);
+        return result;
     }
 
     /// <summary>
@@ -921,51 +2550,102 @@ public partial class MainWindow : Window
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        if (UrlPolicy.ClassifyNavigation(e.Uri) == LinkDisposition.Block)
+        switch (UrlPolicy.ClassifyNavigation(e.Uri))
         {
-            e.Cancel = true;
-            _log.Warn($"Blocked navigation: {UrlPolicy.RedactForLog(e.Uri)}");
-            RecordPrivacy(PrivacyEventCategory.BlockedNavigation, SchemeOf(e.Uri), HostOf(e.Uri));
-            SetStatus(Strings.Get("That_link_can_t_open_inside"));
+            case LinkDisposition.Block:
+                e.Cancel = true;
+                _log.Warn($"Blocked navigation: {UrlPolicy.RedactForLog(e.Uri)}");
+                RecordPrivacy(PrivacyEventCategory.BlockedNavigation, SchemeOf(e.Uri), HostOf(e.Uri));
+                if (SenderIsActive(sender))
+                    SetStatus(Strings.Get("That_link_can_t_open_inside"));
+                break;
+            case LinkDisposition.ExternalBrowser:
+                // A same-tab link or redirect to a site that isn't Arena
+                // (or a sign-in host) must not take the WebView away from
+                // Arena: cancel it and hand the destination to the user's
+                // default browser, the same routing new-window links get.
+                e.Cancel = true;
+                _log.Info($"Navigation diverted to browser: {UrlPolicy.RedactForLog(e.Uri)}");
+                OpenExternal(e.Uri);
+                if (SenderIsActive(sender))
+                    SetStatus("That link isn't part of Arena — opened it in your browser instead");
+                break;
         }
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        RecordFirstNavigation();
+        // Multi-view tabs: this fires for EVERY live view. Durable
+        // per-view facts (last good URL, the tab's own record, the
+        // session history) update for the sender's view; the chrome
+        // effects (overlay, status, arrival notice, recovery state)
+        // belong to the page the user is looking at, so they run
+        // only for the active view — a background tab finishing (or
+        // failing) a load must not repaint the visible page's state.
+        var core = sender as CoreWebView2;
+        var view = ViewForCore(core);
+        var active = IsActiveView(view);
+        var src = core?.Source;
+        if (active)
+            RecordFirstNavigation();
         if (e.IsSuccess)
         {
-            Overlay.Visibility = Visibility.Collapsed;
-            SetStatus(Strings.Get("Ready"));
-            // S8 #71/#76: a successful load closes the recovery
-            // incident and refills both automatic budgets.
-            _recovery.OnPageLoaded();
-            var src = Browser.Source?.ToString();
-            if (src is not null)
-                _lastGoodUrl = src;
+            if (view is not null && src is not null)
+                view.LastGoodUrl = src;
+            if (active)
+            {
+                Overlay.Visibility = Visibility.Collapsed;
+                SetStatus(Strings.Get("Ready"));
+                // S8 #71/#76: a successful load closes the recovery
+                // incident and refills both automatic budgets.
+                _recovery.OnPageLoaded();
+                if (src is not null)
+                    _lastGoodUrl = src;
+                // Enhancement pack: count the page and name where we landed.
+                // The mode comes from the URL through the registry — the app
+                // still never reads page content.
+                var landedMode = ArenaModes.ForUrl(src);
+                _session.RecordPage(landedMode?.Id);
+                if (landedMode is not null)
+                    ShowArrivalNotice(landedMode);
+            }
             // S4 #35: a new document ends whatever media capture the
-            // old one held, so the microphone-grant heuristic resets.
-            _micGrantedThisSession = false;
+            // old one held, so the microphone-grant heuristic resets —
+            // for the navigating view, and for the active mirror when
+            // that is the view that navigated.
+            if (view is not null)
+                view.MicGrantedThisSession = false;
+            if (active)
+                _micGrantedThisSession = false;
             if (src is not null)
-                _history.Record(src, Browser.CoreWebView2.DocumentTitle);
-            SaveSettings();
+                _history.Record(src, core?.DocumentTitle ?? "");
+            SyncTabFromView(view);
+            if (active)
+                SaveSettings();
         }
         else
         {
-            // S8 #76: the coordinator now owns the failed state the
-            // connectivity retry keys on (S1 #10 used a local flag).
-            _recovery.OnLoadFailed();
-            // Smarter load-failure overlay (v0.5.0, S1 #10): Core classifies
-            // the WebErrorStatus into a plain-language category.
-            _log.Warn($"Navigation failed: {e.WebErrorStatus} for {UrlPolicy.RedactForLog(Browser.Source?.ToString())}");
-            _history.NoteClosedPage(Browser.Source?.ToString());
-            ShowOverlay(
-                Strings.Get("Arena_couldn_t_be_reached"),
-                LoadFailureClassifier.MessageFor(e.WebErrorStatus.ToString()),
-                "Retry", null);
-            SetStatus(Strings.Format("Load_failed_arg0", e.WebErrorStatus));
+            _log.Warn($"Navigation failed: {e.WebErrorStatus} for {UrlPolicy.RedactForLog(src)}");
+            _history.NoteClosedPage(src);
+            if (active)
+            {
+                // S8 #76: the coordinator now owns the failed state the
+                // connectivity retry keys on (S1 #10 used a local flag).
+                _recovery.OnLoadFailed();
+                // Smarter load-failure overlay (v0.5.0, S1 #10): Core classifies
+                // the WebErrorStatus into a plain-language category.
+                // Enhancement pack: the overlay also names the raw error
+                // status and what it means, in plain words.
+                ShowOverlay(
+                    Strings.Get("Arena_couldn_t_be_reached"),
+                    LoadFailureClassifier.MessageFor(e.WebErrorStatus.ToString()),
+                    "Retry", null,
+                    errorStatus: e.WebErrorStatus.ToString());
+                SetStatus(Strings.Format("Load_failed_arg0", e.WebErrorStatus));
+            }
         }
-        UpdateNavButtons();
+        if (active)
+            UpdateNavButtons();
     }
 
     /// <summary>S8 #73: the first navigation of the launch completes the startup timings — record, persist, and log them once.</summary>
@@ -1033,16 +2713,21 @@ public partial class MainWindow : Window
         switch (UrlPolicy.ClassifyNewWindow(e.Uri))
         {
             case LinkDisposition.InApp:
-                Browser.CoreWebView2.Navigate(e.Uri);
+                // Multi-view tabs: the REQUESTING view navigates, not
+                // whichever tab happens to be visible — a background
+                // tab's window.open lands in its own tab.
+                (sender as CoreWebView2)?.Navigate(e.Uri);
                 break;
             case LinkDisposition.ExternalBrowser:
                 OpenExternal(e.Uri);
-                SetStatus(Strings.Get("Opened_link_in_your_browser"));
+                if (SenderIsActive(sender))
+                    SetStatus(Strings.Get("Opened_link_in_your_browser"));
                 break;
             default:
                 _log.Warn($"Blocked new-window request: {UrlPolicy.RedactForLog(e.Uri)}");
                 RecordPrivacy(PrivacyEventCategory.BlockedNewWindow, SchemeOf(e.Uri), HostOf(e.Uri));
-                SetStatus(Strings.Get("That_link_was_blocked"));
+                if (SenderIsActive(sender))
+                    SetStatus(Strings.Get("That_link_was_blocked"));
                 break;
         }
     }
@@ -1060,13 +2745,20 @@ public partial class MainWindow : Window
             e.State = CoreWebView2PermissionState.Allow;
             e.Handled = true;
             _log.Info($"Granted {kind} to {UrlPolicy.RedactForLog(e.Uri)}");
-            if (e.PermissionKind == CoreWebView2PermissionKind.Microphone && !_micGrantedThisSession)
+            // S4 #35: remember the grant for the session — the
+            // pinned SDK has no capture-state signal, so tray
+            // suspend treats this as "voice may be live" until the
+            // page navigates (which ends any capture it held).
+            // Multi-view tabs: the memory is per view — a grant on a
+            // background tab must not mark the visible page as a
+            // voice session, nor the reverse.
+            var grantingView = ViewForCore(sender as CoreWebView2);
+            if (e.PermissionKind == CoreWebView2PermissionKind.Microphone
+                && grantingView is not null && !grantingView.MicGrantedThisSession)
             {
-                // S4 #35: remember the grant for the session — the
-                // pinned SDK has no capture-state signal, so tray
-                // suspend treats this as "voice may be live" until the
-                // page navigates (which ends any capture it held).
-                _micGrantedThisSession = true;
+                grantingView.MicGrantedThisSession = true;
+                if (IsActiveView(grantingView))
+                    _micGrantedThisSession = true;
                 _log.Info("Microphone granted this session; tray suspend will stay out of the way until the page navigates");
             }
         }
@@ -1168,6 +2860,17 @@ public partial class MainWindow : Window
         }
 
         e.Handled = true;
+        // Multi-view tabs: a download from a background tab takes the
+        // same destination policy and tracker; the notification
+        // centre records which tab it came from, since the status
+        // bar belongs to the visible page.
+        if (ViewForCore(sender as CoreWebView2) is { } dlView && !IsActiveView(dlView))
+        {
+            var dlTab = Tabs.Tabs.FirstOrDefault(t => t.Id == dlView.TabId);
+            RecordNotification(NotificationCategory.Download, "Download started",
+                $"{suggestedName} — from the tab “{dlTab?.DisplayTitle ?? "Arena"}”");
+            _log.Info($"Download started from a background tab: {suggestedName}");
+        }
         // Destination decided above; the tracker follows the operation
         // (progress, cancel, pause/resume, completion, history) from here.
         _downloads.Attach(e.DownloadOperation);
@@ -1191,7 +2894,7 @@ public partial class MainWindow : Window
             SetStatus(Strings.Get("That_download_can_t_be_retried"));
             return;
         }
-        if (!_webReady || Browser.CoreWebView2 is null)
+        if (!_webReady || _env is null)
         {
             SetStatus(Strings.Get("Wait_for_Arena_to_load_then"));
             return;
@@ -1200,7 +2903,7 @@ public partial class MainWindow : Window
         {
             if (!_retryWebReady)
             {
-                await RetryBrowser.EnsureCoreWebView2Async(Browser.CoreWebView2.Environment);
+                await RetryBrowser.EnsureCoreWebView2Async(_env);
                 RetryBrowser.CoreWebView2.DownloadStarting += OnDownloadStarting;
                 _retryWebReady = true;
             }
@@ -1219,13 +2922,43 @@ public partial class MainWindow : Window
     /// <summary>S2 #18: opt-in completion balloon, only while the window is hidden in the tray.</summary>
     private void NotifyDownloadComplete(string fileName)
     {
+        // Enhancement pack: the session counts every finished download,
+        // visible or not — the count is a fact, the balloon is a policy.
+        _session.RecordDownloadCompleted();
+        RecordNotification(NotificationCategory.Download, "Download finished",
+            _isLocked ? "A download finished." : fileName);
+        Audit(AuditLog.DownloadCompleted, _isLocked ? "a download" : fileName);
         // S7 #64: while locked, no balloon naming the file — the
         // download itself finishes normally behind the lock.
         if (_isLocked)
             return;
-        if (_settings.NotifyWhenDownloadCompletes && !IsVisible)
-            _tray.ShowDownloadComplete(fileName);
+        if (!_settings.NotifyWhenDownloadCompletes || IsVisible)
+            return;
+        // Enhancement pack: the balloon names the file AND says how big
+        // it is and where it landed, so a glance answers the question.
+        var newest = TryNewestDownloadRecord(fileName);
+        _tray.ShowDownloadComplete(
+            DownloadNotificationText.Title(fileName, 1),
+            DownloadNotificationText.Body(newest?.SizeBytes, DownloadsFolderForNotice(), 1));
     }
+
+    /// <summary>The history record for the file that just finished, when the history save has already landed; null when it hasn't (the balloon then omits the size rather than inventing one).</summary>
+    private DownloadRecord? TryNewestDownloadRecord(string fileName)
+    {
+        try
+        {
+            return DownloadHistoryStore.Load(AppPaths.DownloadsHistoryPath, _settings.DownloadHistoryCap)
+                .FirstOrDefault(r => string.Equals(r.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The folder downloads land in, for the balloon: the profile's override, the shared setting, or the Windows Downloads folder.</summary>
+    private string DownloadsFolderForNotice() =>
+        _settings.EffectiveDownloadsFolder() ?? AppPaths.DownloadsHint;
 
     /// <summary>Mirror the aggregate download state onto the taskbar button (S2 #19).</summary>
     private void UpdateTaskbarProgress()
@@ -1268,7 +3001,13 @@ public partial class MainWindow : Window
 
     private void OnTitleChanged(object? sender, object e)
     {
-        _pageTitle = Browser.CoreWebView2.DocumentTitle ?? "";
+        // Multi-view tabs: every view's title feeds its tab-strip
+        // entry; the window title, the title text and the attention
+        // signal follow the VISIBLE page only, as they always have.
+        var view = ViewForCore(sender as CoreWebView2);
+        SyncTabFromView(view);
+        if (!IsActiveView(view)) return;
+        _pageTitle = (sender as CoreWebView2)?.DocumentTitle ?? "";
         TitleText.Text = string.IsNullOrWhiteSpace(_pageTitle) ? "Arena" : _pageTitle;
         ApplyWindowTitle();
         OnAttentionSignal(AttentionSignal.Parse(_pageTitle));
@@ -1344,41 +3083,13 @@ public partial class MainWindow : Window
     /// </summary>
     private void FlashTaskbarButton()
     {
-        try
-        {
-            if (!IsVisible)
-                return;
-            var info = new FlashWindowInfo
-            {
-                Size = (uint)System.Runtime.InteropServices.Marshal.SizeOf<FlashWindowInfo>(),
-                Hwnd = new WindowInteropHelper(this).Handle,
-                Flags = FlashwTray,
-                Count = 3,
-                Timeout = 0,
-            };
-            FlashWindowEx(ref info);
-        }
-        catch (Exception ex)
-        {
-            _log.Warn($"Taskbar flash failed: {ex.Message}");
-        }
+        // The FlashWindowEx interop itself lives in the TaskbarProgress
+        // adapter (2026-12-01 architecture audit: raw platform interop
+        // stays in the adapter files, not in windows).
+        if (!IsVisible)
+            return;
+        TaskbarProgress.FlashTrayButton(new WindowInteropHelper(this).Handle, _log);
     }
-
-    private const uint FlashwTray = 0x0002; // FLASHW_TRAY: flash the taskbar button only
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct FlashWindowInfo
-    {
-        public uint Size;
-        public IntPtr Hwnd;
-        public uint Flags;
-        public uint Count;
-        public uint Timeout;
-    }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool FlashWindowEx(ref FlashWindowInfo info);
 
     /// <summary>OS window title (v0.5.0, S1 #12): composed in Core so the
     /// profile-name rule (only when more than one profile exists) is tested.</summary>
@@ -1390,19 +3101,30 @@ public partial class MainWindow : Window
 
     private void OnSourceChanged(object? sender, CoreWebView2SourceChangedEventArgs e)
     {
-        var src = Browser.Source?.ToString() ?? "";
+        // Multi-view tabs: the sender's view records its own freshest
+        // page (S8 #71: what crash recovery restores for that tab);
+        // the address bar and nav buttons follow the active view.
+        var core = sender as CoreWebView2;
+        var view = ViewForCore(core);
+        var src = core?.Source ?? "";
+        var inApp = src.Length > 0 && UrlPolicy.ClassifyNavigation(src) == LinkDisposition.InApp;
+        if (inApp && view is not null)
+            view.LastGoodUrl = src;
+        SyncTabFromView(view);
+        if (!IsActiveView(view)) return;
         AddressText.Text = Uri.TryCreate(src, UriKind.Absolute, out var u) ? u.Host : src;
-        // S8 #71: the freshest in-app page is what crash recovery
-        // restores — kept current here so it survives the web view.
-        if (src.Length > 0 && UrlPolicy.ClassifyNavigation(src) == LinkDisposition.InApp)
+        if (inApp)
             _lastGoodUrl = src;
         UpdateNavButtons();
     }
 
     private void OnFullScreenElementChanged(object? sender, object e)
     {
-        // Page content (e.g. a video) asked for full screen.
-        SetFullScreen(Browser.CoreWebView2.ContainsFullScreenElement);
+        // Page content (e.g. a video) asked for full screen. Only the
+        // visible page may drive the window's full-screen state.
+        if (!SenderIsActive(sender)) return;
+        if (sender is CoreWebView2 core)
+            SetFullScreen(core.ContainsFullScreenElement);
     }
 
     /// <summary>
@@ -1418,31 +3140,61 @@ public partial class MainWindow : Window
         var kind = Enum.TryParse<ProcessFailureKind>(e.ProcessFailedKind.ToString(), out var mapped)
             ? mapped
             : ProcessFailureKind.Other;
-        _log.Error($"WebView2 process failed: {e.ProcessFailedKind} ({e.Reason})");
+        // Multi-view tabs: the coordinator still decides (one
+        // incident budget for the window), but the ACTION lands on
+        // the view that failed — a background tab's dead renderer
+        // reloads its own page, never the visible one.
+        var view = ViewForCore(sender as CoreWebView2);
+        var active = IsActiveView(view);
+        _log.Error($"WebView2 process failed: {e.ProcessFailedKind} ({e.Reason})"
+            + (view is null ? "" : active ? " [active tab]" : " [background tab]"));
         var decision = _recovery.OnProcessFailed(kind, DateTimeOffset.UtcNow);
         switch (decision)
         {
             case RecoveryDecision.ReloadPage:
                 _log.Info("Recovery: reloading the page automatically (one automatic recovery per incident)");
-                SetStatus(Strings.Get("The_page_stopped_responding_reloading_it"));
-                try { Browser.CoreWebView2.Navigate(_lastGoodUrl ?? UrlPolicy.HomeUrl); }
+                if (active)
+                    SetStatus(Strings.Get("The_page_stopped_responding_reloading_it"));
+                try
+                {
+                    var target = view?.LastGoodUrl
+                        ?? Tabs.Tabs.FirstOrDefault(t => view is not null && t.Id == view.TabId)?.Url
+                        ?? _lastGoodUrl ?? UrlPolicy.HomeUrl;
+                    (sender as CoreWebView2)?.Navigate(target);
+                }
                 catch (Exception ex)
                 {
                     _log.Warn($"Recovery reload failed: {ex.Message}");
-                    ShowCrashOverlay(e.ProcessFailedKind.ToString());
+                    if (active)
+                        ShowCrashOverlay(e.ProcessFailedKind.ToString());
+                    else if (view is not null)
+                        DisposeTabView(view);
                 }
                 break;
             case RecoveryDecision.RecreateWebView:
                 _log.Info("Recovery: recreating the web view automatically (one automatic recovery per incident)");
-                SetStatus(Strings.Get("The_web_view_stopped_rebuilding_it"));
+                if (active)
+                    SetStatus(Strings.Get("The_web_view_stopped_rebuilding_it"));
                 await RecreateWebViewAsync();
                 break;
             case RecoveryDecision.ShowFailureOverlay:
-                _log.Warn("Recovery: automatic recovery already used for this incident — showing the failure overlay");
-                ShowCrashOverlay(e.ProcessFailedKind.ToString());
+                if (active)
+                {
+                    _log.Warn("Recovery: automatic recovery already used for this incident — showing the failure overlay");
+                    ShowCrashOverlay(e.ProcessFailedKind.ToString());
+                }
+                else if (view is not null)
+                {
+                    // A background view beyond automatic recovery:
+                    // drop the dead view — its tab rebuilds at its
+                    // persisted URL when next shown.
+                    _log.Warn("Recovery: a background tab's view failed beyond automatic recovery — it will rebuild when next shown");
+                    DisposeTabView(view);
+                }
                 break;
             default:
-                SetStatus(Strings.Format("Web_view_problem_arg0", e.ProcessFailedKind));
+                if (active)
+                    SetStatus(Strings.Format("Web_view_problem_arg0", e.ProcessFailedKind));
                 break;
         }
     }
@@ -1458,32 +3210,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Recreate the web view after a browser-process exit (S8 #71):
-    /// the WPF controls bound to the dead environment are disposed and
-    /// replaced with fresh ones (the XAML fields are reassigned — the
-    /// rest of the window only ever talks to the fields), then the
-    /// normal init runs against a new environment and restores the
-    /// last page. The hidden retry view belonged to the dead
-    /// environment too and is replaced alongside.
+    /// Recreate the web views after a browser-process exit (S8 #71):
+    /// the process took the profile's shared environment with it, so
+    /// EVERY tab view bound to it is dead. All views are disposed,
+    /// the hidden retry view (same environment) is replaced, a fresh
+    /// environment is built by the normal init, and the ACTIVE tab's
+    /// view is recreated at its last page. Background tabs keep their
+    /// persisted URLs and rebuild lazily when next shown — their
+    /// in-page state is the honest cost of a browser-process crash,
+    /// recorded in KNOWN_LIMITATIONS.
     /// </summary>
     private async Task RecreateWebViewAsync()
     {
-        var restoreUrl = _lastGoodUrl ?? UrlPolicy.HomeUrl;
+        var restoreUrl = _activeView?.LastGoodUrl ?? _lastGoodUrl ?? UrlPolicy.HomeUrl;
         try
         {
             _watchdogTimer?.Stop();
-            var oldBrowser = Browser;
-            WebFocusRing.Child = null;
-            try { oldBrowser.Dispose(); } catch { /* already dead — that's why we're here */ }
-            var fresh = new Microsoft.Web.WebView2.Wpf.WebView2
-            {
-                DefaultBackgroundColor = ThemeManager.BrowserBackground,
-            };
-            System.Windows.Automation.AutomationProperties.SetName(fresh, Strings.Get("Arena_web_content"));
-            fresh.GotKeyboardFocus += OnBrowserGotKeyboardFocus;
-            fresh.LostKeyboardFocus += OnBrowserLostKeyboardFocus;
-            Browser = fresh;
-            WebFocusRing.Child = fresh;
+            foreach (var view in _views.Values.ToList())
+                DisposeTabView(view);
+            Tabs.ClearLiveViews();
+            _activeView = null;
 
             var oldRetry = RetryBrowser;
             ContentGrid.Children.Remove(oldRetry);
@@ -1499,10 +3245,11 @@ public partial class MainWindow : Window
             RetryBrowser = freshRetry;
             ContentGrid.Children.Add(freshRetry);
 
+            _env = null;
             _webReady = false;
             _retryWebReady = false;
             await InitWebViewAsync(restoreUrl);
-            _log.Info($"Web view recreated; restored {UrlPolicy.RedactForLog(restoreUrl)}");
+            _log.Info($"Web views recreated; restored {UrlPolicy.RedactForLog(restoreUrl)}");
         }
         catch (Exception ex)
         {
@@ -1583,23 +3330,70 @@ public partial class MainWindow : Window
     // ───────────────────────── UI actions ─────────────────────────
 
 
+    /// <summary>
+    /// The last line written into the status bar, for the duplicate check
+    /// <see cref="SpeakableStatus"/> does (hardening pack) — a repeated
+    /// line is one event, not two.
+    /// </summary>
+    private string? _lastStatusSpoken;
+
+    // Hardening pack: ordinary saves are coalesced (a navigation every
+    // few seconds must not rewrite settings.json each time), forced saves
+    // are not, and the tally is a Diagnostics fact.
+    private readonly SaveCoalescer _saveCoalescer = new();
+    private readonly SettingsWriteStats _saveStats = new();
+    private DispatcherTimer? _saveTimer;
+
     private void SetStatus(string text, string? right = null)
     {
         StatusText.Text = text;
-        StatusRight.Text = right ?? "";
+        // Hardening pack: a screen-reader user now hears the ordinary
+        // outcomes a sighted user reads off the bar (a failed copy, a
+        // refused link, "Settings saved"). Core decides WHICH lines are
+        // worth saying — progress chatter stays silent — and the setting
+        // keeps it off for everyone who never asked for it.
+        if (_settings.SpeakStatusMessages && SpeakableStatus.ShouldSpeak(text, _lastStatusSpoken))
+        {
+            var spoken = SpeakableStatus.Spoken(text);
+            if (spoken.Length > 0)
+                Announcer.Polite(spoken);
+            _lastStatusSpoken = text;
+        }
+        // Enhancement pack: an empty right-hand segment falls back to the
+        // pinned-mode label, so pinning stays visible through ordinary
+        // status messages; a running download's detail and any explicit
+        // right-hand segment always win.
+        var effectiveRight = right;
+        if (string.IsNullOrEmpty(effectiveRight) && !_downloads.IsActive)
+            effectiveRight = PinnedMode.StatusLabel(_settings.PinnedModeId);
+        StatusRight.Text = effectiveRight ?? "";
         // Shell layout (v0.2.0): in Compact Focus the pill IS the
         // status bar — it carries the same line (plus the right-hand
         // segment the bar would show), and its tooltip keeps the
         // full untruncated text one hover away.
-        var pill = string.IsNullOrEmpty(right) ? text : $"{text}  \u2022  {right}";
+        var pill = string.IsNullOrEmpty(effectiveRight) ? text : $"{text}  \u2022  {effectiveRight}";
         StatusPillText.Text = pill;
         StatusPill.ToolTip = pill;
     }
 
-    private void ShowOverlay(string title, string body, string buttonText, Action? buttonOverride)
+    private void ShowOverlay(string title, string body, string buttonText, Action? buttonOverride,
+        string? errorStatus = null)
     {
         OverlayTitle.Text = title;
         OverlayBody.Text = body;
+        // Enhancement pack: the raw WebView2 status, its plain cause and
+        // the next step — shown only when a status was passed, so every
+        // other overlay looks exactly as it always has.
+        if (string.IsNullOrWhiteSpace(errorStatus))
+        {
+            OverlayCodeText.Visibility = Visibility.Collapsed;
+            OverlayCodeText.Text = "";
+        }
+        else
+        {
+            OverlayCodeText.Text = $"{PackText.ErrorLookupHeader}: {ErrorCodeLookup.LineFor(errorStatus)}";
+            OverlayCodeText.Visibility = Visibility.Visible;
+        }
         OverlayButton.Content = buttonText;
         OverlayButton.Visibility = Visibility.Visible;
         Overlay.Visibility = Visibility.Visible;
@@ -1609,6 +3403,205 @@ public partial class MainWindow : Window
 
     private Action? _overlayAction;
 
+    private void OnBack(object sender, RoutedEventArgs e)
+    {
+        if (_suppressNavClick) { _suppressNavClick = false; return; }
+        if (_webReady && Browser.CanGoBack) Browser.GoBack();
+    }
+
+    private void OnForward(object sender, RoutedEventArgs e)
+    {
+        if (_suppressNavClick) { _suppressNavClick = false; return; }
+        if (_webReady && Browser.CanGoForward) Browser.GoForward();
+    }
+
+    private void OnReload(object sender, RoutedEventArgs e)
+    {
+        if (sender == OverlayButton && OverlayButton.Tag as string == "custom" && _overlayAction is not null)
+        {
+            _overlayAction();
+            return;
+        }
+        Overlay.Visibility = Visibility.Collapsed;
+        if (_webReady) Browser.Reload();
+        else _ = InitWebViewAsync();
+    }
+
+    private void OnHome(object sender, RoutedEventArgs e)
+    {
+        if (_webReady) Browser.CoreWebView2.Navigate(UrlPolicy.HomeUrl);
+    }
+
+    private void OnZoomIn(object sender, RoutedEventArgs e) => StepZoom(up: true);
+
+    /// <summary>
+    /// Step the zoom and say what happened (enhancement pack 10). Both the
+    /// toolbar buttons and Ctrl+= / Ctrl+- come through here, so the report
+    /// cannot be present on one route and missing on the other. At a limit
+    /// the line says so instead of naming a level that did not change.
+    /// </summary>
+    private void StepZoom(bool up)
+    {
+        if (!_webReady)
+            return;
+        var before = Browser.ZoomFactor;
+        Browser.ZoomFactor = up
+            ? ZoomMath.StepUp(before, _settings.ExtendedZoomRange)
+            : ZoomMath.StepDown(before, _settings.ExtendedZoomRange);
+        var after = Browser.ZoomFactor;
+        var atLimit = Math.Abs(after - before) < 0.0001;
+        SetStatus(ZoomMath.Report(after, atLimit, _settings.ExtendedZoomRange));
+    }
+
+    /// <summary>Reset to 100% and report it — the same line the steps produce.</summary>
+    private void ResetZoom()
+    {
+        if (!_webReady)
+            return;
+        Browser.ZoomFactor = 1.0;
+        SetStatus(ZoomMath.Report(1.0, atLimit: false, _settings.ExtendedZoomRange));
+    }
+
+    private void OnZoomOut(object sender, RoutedEventArgs e) => StepZoom(up: false);
+
+    /// <summary>Enhancement pack: a named zoom preset from the View menu — offered only when the active range can hold it.</summary>
+    private void OnZoomPreset(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.MenuItem { Tag: string id } || ZoomPresets.Find(id) is not { } preset)
+            return;
+        ApplyZoomPreset(preset);
+    }
+
+    /// <summary>
+    /// Set the zoom to a named level (v0.11.0: the View menu's presets and
+    /// the palette's, one implementation). A level the active range cannot
+    /// hold says so — the palette hides those, but a menu item and a stale
+    /// id can still ask.
+    /// </summary>
+    private void ApplyZoomPreset(ZoomPreset preset)
+    {
+        if (!ZoomPresets.IsAvailable(preset, _settings.ExtendedZoomRange) || !_webReady)
+        {
+            SetStatus($"{preset.Display} isn't in the current zoom range — turn on the extended range in Settings");
+            return;
+        }
+        Browser.ZoomFactor = preset.Factor;
+        SetStatus($"Zoom {preset.Display}");
+        _log.Info($"Zoom preset: {preset.Id} ({preset.Display})");
+    }
+
+    /// <summary>Enhancement pack: the session facts window — in memory, saved nowhere, nothing from the Arena page.</summary>
+    private void OnSessionWindow(object sender, RoutedEventArgs e)
+    {
+        if (_isLocked)
+        {
+            PresentLockWindow();
+            return;
+        }
+        var invoker = FocusReturn.Capture();
+        var window = new SessionWindow(_session, SessionAnnotation()) { Owner = this };
+        ThemeManager.ApplyTitleBar(window);
+        ShellTextScaling.Apply(window, _settings.ShellFontScale);
+        window.ShowDialog();
+        FocusReturn.Restore(invoker);
+    }
+
+    /// <summary>The extra line the Session window shows about the pinned mode (or an empty string when nothing is pinned).</summary>
+    private string SessionAnnotation() =>
+        PinnedMode.Resolve(_settings.PinnedModeId) is { } mode
+            ? $"Pinned mode: {mode.Label} — click the status bar to jump back to it."
+            : "";
+
+    // ── Enhancement pack: pinned mode ──
+
+    /// <summary>Pin the mode the page is on right now (⋯ → Pin this mode); the status bar gains one clickable label.</summary>
+    private void OnPinCurrentMode(object sender, RoutedEventArgs e)
+    {
+        var mode = ArenaModes.ForUrl(Browser.Source?.ToString());
+        if (mode is null)
+        {
+            SetStatus("This page isn't an Arena mode — open a mode, then pin it");
+            return;
+        }
+        _settings.PinnedModeId = mode.Id;
+        // A user-confirmed action saves at once (no coalescing).
+        WriteSettingsNow();
+        RefreshPinnedModeChrome();
+        SetStatus($"Pinned {mode.Label} — click the status bar to come back to it");
+        _log.Info($"Pinned mode: {mode.Id}");
+    }
+
+    private void OnUnpinMode(object sender, RoutedEventArgs e)
+    {
+        _settings.PinnedModeId = null;
+        WriteSettingsNow();
+        RefreshPinnedModeChrome();
+        SetStatus("Mode unpinned");
+        _log.Info("Pinned mode cleared");
+    }
+
+    private void OnGoPinnedMode(object sender, RoutedEventArgs e)
+    {
+        if (PinnedMode.Resolve(_settings.PinnedModeId) is { } mode)
+            NavigateArenaMode(mode.Id);
+    }
+
+    private void OnStatusRightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (PinnedMode.Resolve(_settings.PinnedModeId) is { } mode)
+            NavigateArenaMode(mode.Id);
+    }
+
+    /// <summary>Keep the pinned-mode menu items and the status label in step with the setting (every path that changes it calls this).</summary>
+    private void RefreshPinnedModeChrome()
+    {
+        var mode = PinnedMode.Resolve(_settings.PinnedModeId);
+        PinModeItem.Header = mode is null ? "Pin this mode" : $"Pin this mode (now: {mode.Label})";
+        UnpinModeItem.Visibility = mode is null ? Visibility.Collapsed : Visibility.Visible;
+        GoPinnedModeItem.Visibility = mode is null ? Visibility.Collapsed : Visibility.Visible;
+        GoPinnedModeItem.Header = mode is null ? "Go to pinned mode" : $"Go to pinned mode ({mode.Label})";
+        StatusRight.ToolTip = mode is null ? null : PinnedMode.Tooltip(mode);
+        // The label is a button only when there is something to jump to:
+        // a hand cursor and the brighter ink say so, the plain status
+        // text stays plain when nothing is pinned.
+        StatusRight.Cursor = mode is null
+            ? System.Windows.Input.Cursors.Arrow
+            : System.Windows.Input.Cursors.Hand;
+        StatusRight.Foreground = (System.Windows.Media.Brush)FindResource(
+            mode is null ? "FaintBrush" : "MutedBrush");
+        RefreshPinnedStatus();
+    }
+
+    /// <summary>
+    /// Keep the ⋯ menu's key hints in step with the user's remappings
+    /// (v0.7.0). Settings and Home are remappable, so a hardcoded
+    /// "Ctrl+," or "Alt+Home" in the markup would quietly become a lie
+    /// the moment someone rebinds them; the fixed keys (Back, Forward,
+    /// Reload) never move and are left alone. Called wherever shortcuts
+    /// can change — startup and Settings OK.
+    /// </summary>
+    private void RefreshMenuGestures()
+    {
+        SettingsItem.InputGestureText =
+            ShortcutBindings.EffectiveGesture(ShortcutCatalog.SettingsId, _settings.ShortcutOverrides).DisplayText();
+        HomeItem.InputGestureText =
+            ShortcutBindings.EffectiveGesture(ShortcutCatalog.HomeId, _settings.ShortcutOverrides).DisplayText();
+    }
+
+    /// <summary>The pinned label shares the status bar's right-hand segment with download detail; the download detail wins while a transfer is running.</summary>
+    private void RefreshPinnedStatus()
+    {
+        if (_downloads.IsActive)
+            return;
+        var label = PinnedMode.StatusLabel(_settings.PinnedModeId);
+        StatusRight.Text = label ?? "";
+    }
+
+    private void OnOpenInBrowser(object sender, RoutedEventArgs e)
+    {
+        var src = Browser.Source?.ToString();
+        if (!string.IsNullOrEmpty(src)) OpenExternal(src);
+    }
 
     private void OnMenu(object sender, RoutedEventArgs e) => OpenMoreMenu(MenuButton);
 
@@ -1692,9 +3685,25 @@ public partial class MainWindow : Window
         var clone = _settings.Clone();
         if (sectionId is not null && SettingsSearch.IsKnownSection(sectionId))
             clone.SettingsLastSection = sectionId;
-        var dialog = new SettingsWindow(clone, _log, _privacyGateway, SwitchToProfile,
-            notificationTest: RunTestNotification,
-            globalHotkeyStatus: () => _hotkeyManager?.StatusText ?? "") { Owner = this };
+        SettingsWindow dialog;
+        try
+        {
+            dialog = new SettingsWindow(clone, _log, _privacyGateway, SwitchToProfile,
+                audit: Audit,
+                notificationTest: RunTestNotification,
+                globalHotkeyStatus: () => _hotkeyManager?.StatusText ?? "") { Owner = this };
+        }
+        catch (Exception ex)
+        {
+            // v0.13.0: Settings failing to construct used to surface as a bare
+            // "unexpected error" box with no clue which window or why. Say what
+            // could not open, and hand over the report.
+            _log.Error($"Settings window creation failed: {ex}");
+            CrashPresenter.ShowText(this, _log,
+                "Settings could not open.",
+                $"The Settings window failed while it was being built: {CrashReport.Summary(ex)}");
+            return;
+        }
         // S6 #56: closing Settings returns focus to whatever invoked it
         // (usually the page itself).
         if (FocusReturn.ShowDialog(dialog) != true)
@@ -1741,6 +3750,10 @@ public partial class MainWindow : Window
         _settings.ShellLayout = clone.ShellLayout;
         _settings.ToolbarOrder = clone.ToolbarOrder;
         _settings.ToolbarHidden = clone.ToolbarHidden;
+        // Enhancement pack: the pinned mode and the toolbar-dimming
+        // preference ride the same adoption; both take effect at once.
+        _settings.PinnedModeId = clone.PinnedModeId;
+        _settings.DimToolbarWhenReading = clone.DimToolbarWhenReading;
         _settings.SettingsLastSection = clone.SettingsLastSection;
         _settings.SettingsWindowWidth = clone.SettingsWindowWidth;
         _settings.SettingsWindowHeight = clone.SettingsWindowHeight;
@@ -1760,6 +3773,7 @@ public partial class MainWindow : Window
         _settings.AppLockHash = clone.AppLockHash;
         _settings.AppLockIterations = clone.AppLockIterations;
         _settings.AppLockOnTrayHide = clone.AppLockOnTrayHide;
+        _settings.AppLockIdleMinutes = clone.AppLockIdleMinutes;
         // S11: the global hotkey (#96) and the arenadesktop:// links
         // toggle (#99) — both take effect on OK below, not at the
         // next launch: the hotkey re-registers (freeing the old
@@ -1767,6 +3781,11 @@ public partial class MainWindow : Window
         _settings.GlobalHotkeyEnabled = clone.GlobalHotkeyEnabled;
         _settings.GlobalHotkeyGesture = clone.GlobalHotkeyGesture;
         _settings.RegisterProtocolLinks = clone.RegisterProtocolLinks;
+        _settings.SimpleMode = clone.SimpleMode;
+        // Shared folder (2026-12-01): the bridge toggle + picked
+        // folder; live-applied below with the other OK effects.
+        _settings.SharedFolderEnabled = clone.SharedFolderEnabled;
+        _settings.SharedFolderPath = clone.SharedFolderPath;
         _settings.Sanitized();
         if (_webReady)
         {
@@ -1783,16 +3802,31 @@ public partial class MainWindow : Window
         ThemeManager.Apply(_settings);
         ApplyToolbarLayout();
         ApplyShellLayout();
+        ApplySimpleMode();
         ShellTextScaling.Apply(this, _settings.ShellFontScale);
+        // Enhancement pack: the pinned mode and toolbar dimming apply
+        // immediately on OK, like the rest of Appearance.
+        RefreshPinnedModeChrome();
+        RefreshMenuGestures();
+        RefreshToolbarOpacity();
         if (_webReady)
             Browser.ZoomFactor = EffectiveZoom();
         if (!_settings.SuspendWhenInTray)
             _tray.CancelPendingSuspend();
-        SaveSettings();
+        // Settings OK is a user-confirmed moment: write now, not later.
+        WriteSettingsNow();
         RefreshProfileIndicator();
+        // Shared folder live apply: every live view adds/removes the
+        // bridge script to match the new toggle (handler checks are
+        // per-message, so an off takes effect immediately).
+        RefreshSharedFolderBridge();
         // S11 #96/#99 live apply (see the adoption above).
         _hotkeyManager?.Apply(_settings);
         ProtocolRegistration.Sync(_settings, _log);
+        // Enhancement pack 10: the idle watchdog follows the setting the
+        // moment OK is pressed — switched on it starts, switched off it
+        // stops rather than firing one last time.
+        SyncIdleLockTimer();
 
         // Delete the data folders of profiles removed in the dialog. When
         // a folder can't be deleted now — it's the one this process is
@@ -1829,6 +3863,7 @@ public partial class MainWindow : Window
             catch (Exception ex) { _log.Warn($"Saving deferred-deletion queue failed: {ex.Message}"); }
         }
         _log.Info("Settings updated");
+        SessionLog.Record(AppPaths.RunLogPath, "settings-changed");
     }
 
     /// <summary>
@@ -1842,7 +3877,10 @@ public partial class MainWindow : Window
         _settings.Profiles = workingClone.Profiles;
         _settings.ActiveProfileId = targetProfileId;
         _settings.Sanitized();
-        SaveSettings();
+        // Force: the app is about to restart, so a deferred write would
+        // simply never happen.
+        FlushSettings();
+        Audit(AuditLog.ProfileSwitch, $"to profile {targetProfileId}");
         _log.Info($"Switching to profile {targetProfileId}; restarting");
         try
         {
@@ -1953,7 +3991,9 @@ public partial class MainWindow : Window
             if (!target.HasLinkUri || string.IsNullOrWhiteSpace(target.LinkUri))
                 return;
             var linkUri = target.LinkUri;
-            var env = Browser.CoreWebView2.Environment;
+            // The requesting view's environment (the one shared
+            // environment, whichever tab asked).
+            var env = (sender as CoreWebView2)?.Environment ?? _env!;
 
             var openItem = env.CreateContextMenuItem(
                 Strings.Get("Open_link_in_browser"), null, CoreWebView2ContextMenuItemKind.Command);
@@ -1991,8 +4031,14 @@ public partial class MainWindow : Window
     /// immediately — the file is tiny and blocks are rare, so durability
     /// beats batching. Counts + host only, by construction of the model.
     /// </summary>
+    /// <summary>Write one user-facing audit-log entry (slice E). Never throws.</summary>
+    internal void Audit(string kind, string detail) =>
+        AuditLog.Record(AppPaths.AuditLogPath, kind, detail);
+
     private void RecordPrivacy(PrivacyEventCategory category, string kind, string? host)
     {
+        if (category == PrivacyEventCategory.DeniedPermission)
+            Audit(AuditLog.PermissionDenied, $"{kind} for {host ?? "unknown host"}");
         try
         {
             _privacyStats.Record(category, kind, host, DateTimeOffset.UtcNow);
@@ -2150,6 +4196,13 @@ public partial class MainWindow : Window
         if (_isLocked)
             return;
         _isLocked = true;
+        // Every other lock path clears the idle reason: only the watchdog
+        // sets it again below, so an unlock after "Lock now" or the
+        // tray-hide lock can never claim the app locked itself.
+        _lockedAfterIdleMinutes = null;
+        // No idle observation can matter while locked, and a stopped timer
+        // is one less thing asking the OS a question every 30 seconds.
+        _idleLockTimer?.Stop();
         _log.Info("App locked");
         foreach (var other in System.Windows.Application.Current.Windows.OfType<Window>().ToList())
         {
@@ -2166,6 +4219,70 @@ public partial class MainWindow : Window
         }
         if (presentUi)
             PresentLockWindow();
+    }
+
+    // ───────────────────── idle lock (enhancement pack 10) ─────────────────────
+
+    /// <summary>
+    /// Start or stop the idle watchdog to match the setting. Called when
+    /// settings are applied and after an unlock, so turning the delay off
+    /// stops the timer immediately instead of letting one last tick fire.
+    /// </summary>
+    private void SyncIdleLockTimer()
+    {
+        var enabled = IdleLock.IsEnabled(_settings.AppLockIdleMinutes)
+                      && AppLock.IsLockActive(_settings);
+        if (!enabled)
+        {
+            _idleLockTimer?.Stop();
+            return;
+        }
+        if (_idleLockTimer is null)
+        {
+            _idleLockTimer = new DispatcherTimer { Interval = IdleCheckInterval };
+            _idleLockTimer.Tick += OnIdleLockTick;
+        }
+        _idleLockTimer.Start();
+    }
+
+    /// <summary>
+    /// One idle observation. The decision itself lives in Core
+    /// (<see cref="IdleLock.Decide"/>) so the four reasons it can decline
+    /// are pinned by tests; this method only asks the OS and acts.
+    ///
+    /// <c>_isLocked</c> is passed in rather than checked here because the
+    /// decision has to consider it — an idle tick while already locked
+    /// must do nothing at all, or the handler would keep re-locking a
+    /// locked app every 30 seconds.
+    /// </summary>
+    private void OnIdleLockTick(object? sender, EventArgs e)
+    {
+        var decision = IdleLock.Decide(
+            _settings.AppLockIdleMinutes,
+            IdleTime.SinceLastInput(),
+            AppLock.IsLockActive(_settings),
+            _isLocked);
+        if (!decision.ShouldLock)
+        {
+            // Logged once per reason-change would be ideal, but the reasons
+            // that matter are the unusual ones; "not idle enough" is the
+            // normal case and stays silent.
+            if (decision.Why is IdleLock.Reason.UnknownIdle or IdleLock.Reason.NotConfigured)
+                _log.Warn($"Idle lock declined: {decision.Why}");
+            return;
+        }
+        _log.Info($"Idle lock: no input for {IdleLock.Threshold(_settings.AppLockIdleMinutes).TotalMinutes:0} minutes — locking");
+        // Not "LockNow": that requires the user to have asked for it, and a
+        // background lock should not steal focus with a lock screen the way
+        // an explicit Lock now does. Hiding to the tray is the same end
+        // state the tray-hide lock produces, and the tray icon reopens the
+        // lock screen.
+        EngageLock(presentUi: false);
+        // Set after EngageLock, which clears it: this is the only path
+        // allowed to claim the app locked itself. Remembered rather than
+        // announced because the window is gone a moment later — see
+        // _lockedAfterIdleMinutes.
+        _lockedAfterIdleMinutes = IdleLock.Sanitize(_settings.AppLockIdleMinutes);
     }
 
     /// <summary>Show (or re-focus) the lock screen. Closing it without unlocking leaves the app locked in the tray.</summary>
@@ -2185,6 +4302,15 @@ public partial class MainWindow : Window
             _tray.SetLocked(false);
             ShowFromTray();
             return;
+        }
+        // v0.9.0: the prompt pad is a window of its own and can hold text
+        // the user would not want on screen behind a lock. Hide it on the
+        // way in rather than closing it, so unlocking brings the box back
+        // exactly as it was.
+        if (_promptPadWindow is { IsVisible: true })
+        {
+            _promptPadWindow.Hide();
+            _promptPadHiddenForLock = true;
         }
         var window = new LockWindow(record, _lockThrottle, exitOnClose: false) { Owner = this };
         ShellTextScaling.Apply(window, _settings.ShellFontScale);
@@ -2207,16 +4333,36 @@ public partial class MainWindow : Window
         _isLocked = false;
         _tray.SetLocked(false);
         _log.Info("App unlocked");
+        // The idle clock restarts from the unlock: the user is demonstrably
+        // present, and the watchdog stopped itself while locked.
+        SyncIdleLockTimer();
         if (_initDeferred)
         {
             _initDeferred = false;
             await InitWebViewAsync();
             MaybeAutoCheckForUpdates();
         }
+        // v0.9.0: a pad that was open when the app locked comes back with
+        // the text it was holding. Shown before the main window so the
+        // unlock ends with the window in front, not the pad.
+        if (_promptPadHiddenForLock)
+        {
+            _promptPadHiddenForLock = false;
+            if (_promptPadWindow is not null && !_promptPadWindow.IsVisible)
+                _promptPadWindow.Show();
+        }
         // ShowFromTray drains whatever queued behind the lock (S11
         // #99/#100) — one intent, the newest: the queue is last-wins
         // by design, so an unlock never replays a backlog.
         ShowFromTray();
+        // Say why the lock was up, now that there is a window to say it
+        // in. A queued intent may already have written its own status, so
+        // this is only the fallback — it must not overwrite real news.
+        if (_lockedAfterIdleMinutes is { } idleMinutes)
+        {
+            _lockedAfterIdleMinutes = null;
+            SetStatus($"Locked itself after {idleMinutes} minutes with no input.");
+        }
     }
 
     // ─────────────────── S11: hotkey, intents, dictate, drop ───────────────────
@@ -2255,6 +4401,9 @@ public partial class MainWindow : Window
     /// (via App's wake handler) and this launch's own leftover intent.
     /// While locked, Core's rule queues it (last wins) and the lock
     /// screen is the only answer; OnAppUnlocked applies what queued.
+    /// The one exception is exit-for-update (seamless update), which
+    /// Core's rule applies immediately even while locked — see
+    /// ApplyLaunchIntentNow.
     /// </summary>
     public void ApplyLaunchIntent(LaunchIntent intent)
     {
@@ -2275,11 +4424,68 @@ public partial class MainWindow : Window
                 ? $"go to Arena mode '{intent.ModeId}'"
                 : intent.Kind.ToString();
 
+    /// <summary>
+    /// Go to an Arena mode (ArenaDesktop v0.1.0): every surface —
+    /// the ⋯ menu's Arena modes, Ctrl+1…4, the tray, the Jump List,
+    /// the command line and arenadesktop:// links — lands here.
+    /// Navigation is all the app does: Battle, Direct Chat and Side
+    /// by Side share Arena's home address (Arena picks the mode
+    /// in-page), the Leaderboard is its own page, and the status
+    /// line always says where you are and what to pick in the page.
+    /// </summary>
+    public void NavigateArenaMode(string? modeId)
+    {
+        if (_isLocked)
+        {
+            PresentLockWindow();
+            return;
+        }
+        ShowFromTray();
+        if (!ArenaModes.TryGet(modeId, out var mode))
+            mode = ArenaModes.All[0];
+        SessionLog.Record(AppPaths.RunLogPath, "mode-jump", mode.Id);
+        // Modes pack (v0.3.0): record the mode for the ACTIVE profile —
+        // the "Last mode I used" startup choice resolves from this.
+        // Every surface funnels through here, so one recording point
+        // covers them all; the save rides along only when it changed.
+        if (_settings.ActiveLastModeId != mode.Id)
+        {
+            _settings.LastModeIdByProfile[_settings.ActiveProfileId] = mode.Id;
+            SaveSettings();
+        }
+        if (_webReady)
+            Browser.CoreWebView2.Navigate(mode.Url);
+        // Enhancement pack: the session counts the jump, and the status
+        // line says where you are rather than only what the mode is.
+        _session.RecordModeJump();
+        ShowArrivalNotice(mode);
+        _log.Info($"Arena mode: {mode.Id} -> {UrlPolicy.RedactForLog(mode.Url)}");
+    }
+
+    private void OnArenaMode(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem item && item.Tag is string modeId)
+            NavigateArenaMode(modeId);
+    }
 
     private void ApplyLaunchIntentNow(LaunchIntent intent)
     {
         switch (intent.Kind)
         {
+            case LaunchIntentKind.ExitForUpdate:
+                // Seamless update: the installer is waiting to replace
+                // this build and will reopen the app when it finishes.
+                // Close cleanly through the ordinary exit path — no
+                // window is shown for this (the app may be hidden in
+                // the tray; the wake reaches here either way), no
+                // prompt: the user already accepted this update.
+                // Routing (Core) applies this intent immediately, even
+                // behind the app lock — exiting reveals nothing, and
+                // the lock re-engages at the next launch as after any
+                // exit.
+                _log.Info("Closing for update — the installer will reopen ArenaDesktop");
+                ExitApp();
+                break;
             case LaunchIntentKind.ShowWindow:
                 ShowFromTray();
                 break;
@@ -2298,6 +4504,12 @@ public partial class MainWindow : Window
                 break;
             case LaunchIntentKind.OpenFieldPass:
                 OpenFieldPassFromLaunch();
+                break;
+            case LaunchIntentKind.OpenPromptPad:
+                OpenPromptPadWindow();
+                break;
+            case LaunchIntentKind.OpenCommandPalette:
+                OpenCommandPaletteWindow();
                 break;
             case LaunchIntentKind.ShowHelp:
                 ShowFromTray();
@@ -2449,7 +4661,7 @@ public partial class MainWindow : Window
         if (_updateRelease is not null)
         {
             var invoker = FocusReturn.Capture();
-            var window = new UpdateWindow(_updateRelease, _settings, _log, SaveSettings, ExitApp)
+            var window = new UpdateWindow(_updateRelease, _settings, _log, SaveSettings)
             { Owner = this };
             ShellTextScaling.Apply(window, _settings.ShellFontScale);
             window.ShowDialog();
@@ -2484,51 +4696,56 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task CheckForUpdatesAsync(bool manual)
     {
-        if (_checkingUpdate)
+        // Hardening pack: one RAII guard. A second check while the first is
+        // still awaiting is refused (Scope.Entered is false), and disposing
+        // the scope is what releases the guard — so no return or throw path
+        // can leave the update check permanently refused.
+        using var scope = _updateCheckGuard.TryEnter();
+        if (!scope.Entered)
             return;
-        _checkingUpdate = true;
-        try
+        if (manual)
+            SetStatus(Strings.Get("Checking_for_updates"));
+        _settings.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
+        var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        var outcome = await UpdateService.CheckAsync(version, _settings.UpdateChannel, _log);
+        switch (outcome.Kind)
         {
-            if (manual)
-                SetStatus(Strings.Get("Checking_for_updates"));
-            _settings.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
-            var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
-            var outcome = await UpdateService.CheckAsync(version, _settings.UpdateChannel, _log);
-            switch (outcome.Kind)
-            {
-                case UpdateOutcomeKind.Available:
-                    _updateTag = outcome.Tag;
-                    _updateUrl = outcome.Url;
-                    _updateRelease = outcome.Release;
-                    UpdateItem.Header = Strings.Format("Update_available_arg0", outcome.Tag);
-                    UpdateItem.ToolTip = Strings.Get("Download_and_install_the_update_inside");
-                    SetStatus(Strings.Format("ArenaDesktop_arg0_is_available_see_the", outcome.Tag));
-                    // S6 #54: screen readers hear the update notice too.
-                    Announcer.Polite(Strings.CoreFormat("announce.update", outcome.Tag ?? Strings.Get("new_version")));
-                    break;
-                case UpdateOutcomeKind.UpToDate:
-                    if (manual) SetStatus(Strings.Format("You_re_up_to_date_v", version.ToString(3)));
-                    break;
-                case UpdateOutcomeKind.Unreachable:
-                    if (manual) SetStatus(Strings.Get("Couldn_t_check_for_updates_GitHub"));
-                    break;
-                case UpdateOutcomeKind.BadData:
-                    if (manual) SetStatus(Strings.Get("Couldn_t_read_the_update_information"));
-                    break;
-                default:
-                    if (manual) SetStatus(Strings.Get("Couldn_t_check_for_updates_are"));
-                    break;
-            }
-            // Persist the check stamp (and anything the update window
-            // changed) — SaveSettings is the window's ordinary path.
-            SaveSettings();
+            case UpdateOutcomeKind.Available:
+                _updateTag = outcome.Tag;
+                _updateUrl = outcome.Url;
+                _updateRelease = outcome.Release;
+                UpdateItem.Header = Strings.Format("Update_available_arg0", outcome.Tag);
+                UpdateItem.ToolTip = Strings.Get("Download_and_install_the_update_inside");
+                SetStatus(Strings.Format("ArenaDesktop_arg0_is_available_see_the", outcome.Tag));
+                // S6 #54: screen readers hear the update notice too.
+                Announcer.Polite(Strings.CoreFormat("announce.update", outcome.Tag ?? Strings.Get("new_version")));
+                break;
+            case UpdateOutcomeKind.UpToDate:
+                if (manual) SetStatus(Strings.Format("You_re_up_to_date_v", version.ToString(3)));
+                break;
+            // Enhancement pack: the failure copy names the cause and
+            // the next step in one line, instead of a shrug.
+            case UpdateOutcomeKind.Unreachable:
+                if (manual)
+                {
+                    SetStatus(UpdateFailureText.StatusLine(outcome.Kind));
+                    _log.Warn($"Update check unreachable: {UpdateFailureText.NextStep(outcome.Kind)}");
+                }
+                break;
+            case UpdateOutcomeKind.BadData:
+                if (manual) SetStatus(UpdateFailureText.StatusLine(outcome.Kind));
+                break;
+            default:
+                // The catch-all names the same cause and step as the
+                // two specific kinds, so a failure the service
+                // couldn't classify still says what to do.
+                if (manual) SetStatus(UpdateFailureText.StatusLine(UpdateOutcomeKind.Failed));
+                break;
         }
-        finally
-        {
-            _checkingUpdate = false;
-        }
+        // Persist the check stamp (and anything the update window
+        // changed) — SaveSettings is the window's ordinary path.
+        SaveSettings();
     }
-
 
     // ─────────────────── v0.5.0 Slice 1 (items 1–12) ───────────────────
 
@@ -2557,10 +4774,22 @@ public partial class MainWindow : Window
                 FindCountText.Text = "";
                 return;
             }
+            // Enhancement pack: whole-word and match-case are handed
+            // straight to WebView2's finder (ShouldMatchWord /
+            // IsCaseSensitive — the pinned SDK's own flags). The app
+            // still never looks at page content itself.
+            if (!FindOptionsPolicy.IsUsableTerm(term, 200, out var termProblem))
+            {
+                FindCountText.Text = termProblem ?? "";
+                find.Stop();
+                return;
+            }
             var options = Browser.CoreWebView2.Environment.CreateFindOptions();
-            options.FindTerm = term;
+            options.FindTerm = term.Trim();
             options.ShouldHighlightAllMatches = true;
             options.SuppressDefaultFindDialog = true;
+            options.IsCaseSensitive = _findMatchCase;
+            options.ShouldMatchWord = _findWholeWord;
             await find.StartAsync(options);
             UpdateFindCount();
         }
@@ -2572,10 +4801,32 @@ public partial class MainWindow : Window
         if (!_webReady || Browser.CoreWebView2 is null) return;
         var find = Browser.CoreWebView2.Find;
         if (string.IsNullOrEmpty(FindTextBox.Text)) { FindCountText.Text = ""; return; }
-        if (find.MatchCount == 0) { FindCountText.Text = Strings.Get("No_results"); return; }
-        FindCountText.Text = find.ActiveMatchIndex >= 0
-            ? Strings.Format("arg0_of_arg1", find.ActiveMatchIndex + 1, find.MatchCount)
-            : Strings.Format("arg0_found", find.MatchCount);
+        // Enhancement pack: one shared formatter (Core) so the bar's
+        // wording is pinned by tests and never invents a position.
+        FindCountText.Text = FindOptionsPolicy.ProgressText(find.MatchCount, find.ActiveMatchIndex);
+        NextMatchButton.ToolTip = FindBarKeys.NextTooltip(find.MatchCount);
+    }
+
+    /// <summary>Enhancement pack: the find bar's options popup, anchored to its button.</summary>
+    private void OnFindOptionsPopup(object sender, RoutedEventArgs e)
+    {
+        FindWholeWordItem.IsChecked = _findWholeWord;
+        FindMatchCaseItem.IsChecked = _findMatchCase;
+        FindOptionsMenu.PlacementTarget = FindOptionsButton;
+        FindOptionsMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        FindOptionsMenu.IsOpen = true;
+    }
+
+    /// <summary>Enhancement pack: re-run the find with the new option — the count on screen would otherwise describe the old rules.</summary>
+    private void OnFindOptionChanged(object sender, RoutedEventArgs e)
+    {
+        _findWholeWord = FindWholeWordItem.IsChecked;
+        _findMatchCase = FindMatchCaseItem.IsChecked;
+        FindOptionsButton.ToolTip = FindOptionsPolicy.OptionsSummary(_findWholeWord, _findMatchCase) is { Length: > 0 } summary
+            ? $"Find options — {summary}"
+            : "Find options: whole word and match case";
+        _log.Info($"Find options: whole word {(_findWholeWord ? "on" : "off")}, match case {(_findMatchCase ? "on" : "off")}");
+        _ = StartFindAsync();
     }
 
     private void OnFindTextChanged(object sender, TextChangedEventArgs e) => _ = StartFindAsync();
@@ -2684,7 +4935,113 @@ public partial class MainWindow : Window
         PinItem.IsChecked = _settings.AlwaysOnTop;
         Topmost = _settings.AlwaysOnTop;
         SetStatus(_settings.AlwaysOnTop ? Strings.Get("Window_will_stay_on_top") : Strings.Get("Window_no_longer_stays_on_top"));
-        SaveSettings();
+        WriteSettingsNow();
+    }
+
+    /// <summary>Shell layout choice (v0.2.0 — the ⋯-menu twin of the Settings Appearance picker), persisted at once like the pin toggle. The Compact Focus item keeps toggle behaviour: unticking it returns to Standard. The other two items select their layout outright.</summary>
+    private void OnToggleCompactFocusLayout(object sender, RoutedEventArgs e) =>
+        SetShellLayout(CompactFocusItem.IsChecked ? ShellLayout.CompactFocus : ShellLayout.Standard);
+
+    private void OnSelectStandardLayout(object sender, RoutedEventArgs e) => SetShellLayout(ShellLayout.Standard);
+
+    /// <summary>
+    /// v0.10.0: the cycle that never had a key — Ctrl+Shift+K and the
+    /// palette's "Cycle the window layout" both land here. The order and
+    /// the repair for an undefined value are Core's (<see
+    /// cref="ShellLayoutCycle.Next"/>); the status line is the same one
+    /// the three layout items print, because SetShellLayout owns it.
+    /// </summary>
+    private void CycleShellLayout() => SetShellLayout(ShellLayoutCycle.Next(_settings.ShellLayout));
+
+    private void OnCycleLayout(object sender, RoutedEventArgs e) => CycleShellLayout();
+
+    private void OnSelectLeftRailLayout(object sender, RoutedEventArgs e) => SetShellLayout(ShellLayout.LeftRail);
+
+    private void SetShellLayout(ShellLayout layout)
+    {
+        _settings.ShellLayout = layout;
+        ApplyShellLayout();
+        WriteSettingsNow();
+        SetStatus(layout switch
+        {
+            ShellLayout.CompactFocus => "Compact Focus layout — slim toolbar, status pill in the corner",
+            ShellLayout.LeftRail => "Left Rail layout — navigation rail on the left, status bar along the bottom",
+            _ => "Standard layout — toolbar and status bar",
+        });
+    }
+
+    // #6 Focus / compact mode (F8). Session-only, never persisted.
+    private void OnToggleFocusMode(object sender, RoutedEventArgs e) =>
+        SetFocusMode(sender is MenuItem ? FocusItem.IsChecked : !_focusMode);
+
+    private void SetFocusMode(bool on)
+    {
+        _focusMode = on;
+        FocusItem.IsChecked = on;
+        Toolbar.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        // Leaving focus mode restores the chrome the LAYOUT wants:
+        // the status bar in Standard and Left Rail, the pill in
+        // Compact Focus.
+        var layoutMetrics = ShellLayoutMetrics.For(_settings.ShellLayout);
+        StatusBar.Visibility = !on && layoutMetrics.StatusBarVisible
+            ? Visibility.Visible : Visibility.Collapsed;
+        StatusPill.Visibility = !on && layoutMetrics.StatusPillVisible
+            ? Visibility.Visible : Visibility.Collapsed;
+        // The rail is chrome too: focus mode hides it, and exiting
+        // restores it when the layout is Left Rail.
+        ApplyRailChrome(layoutMetrics);
+        if (on) SetStatus(Strings.Get("Focus_mode_press_F8_or_Esc"));
+    }
+
+    // #3 Back/Forward history dropdowns (right-click or long-press).
+    private void OnBackHistoryMenu(object sender, MouseButtonEventArgs e)
+    { ShowHistoryMenu(back: true, sender as FrameworkElement ?? BackButton); e.Handled = true; }
+
+    private void OnForwardHistoryMenu(object sender, MouseButtonEventArgs e)
+    { ShowHistoryMenu(back: false, sender as FrameworkElement ?? ForwardButton); e.Handled = true; }
+
+    private void OnNavButtonPress(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        // The toolbar pair and the Left Rail pair share this press
+        // logic; the menu anchors to whichever button was pressed.
+        var back = sender == BackButton || sender == RailBackButton;
+        _navPressTimer?.Stop();
+        _navPressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(550) };
+        _navPressTimer.Tick += (_, _) =>
+        {
+            _navPressTimer?.Stop();
+            _suppressNavClick = true;
+            ShowHistoryMenu(back, (FrameworkElement)sender);
+        };
+        _navPressTimer.Start();
+    }
+
+    private void OnNavButtonRelease(object sender, MouseButtonEventArgs e) => _navPressTimer?.Stop();
+
+    private void ShowHistoryMenu(bool back, System.Windows.FrameworkElement target)
+    {
+        var entries = back ? _history.BackEntries() : _history.ForwardEntries();
+        if (entries.Count == 0)
+        {
+            SetStatus(back ? "No earlier pages in this session" : "No forward pages in this session");
+            return;
+        }
+        var menu = new ContextMenu { PlacementTarget = target, IsOpen = true };
+        foreach (var entry in entries)
+        {
+            var captured = entry;
+            var header = !string.IsNullOrWhiteSpace(captured.Title)
+                ? captured.Title
+                : UrlPolicy.RedactForLog(captured.Url);
+            var item = new MenuItem { Header = header, ToolTip = UrlPolicy.RedactForLog(captured.Url) };
+            item.Click += (_, _) =>
+            {
+                _history.JumpTo(captured);
+                if (_webReady) Browser.CoreWebView2.Navigate(captured.Url);
+            };
+            menu.Items.Add(item);
+        }
     }
 
 
@@ -2858,6 +5215,7 @@ public partial class MainWindow : Window
             onExportBundle: () => StartSupportBundleExport(window),
             onOpenLog: OpenTodaysLog,
             lastErrorProvider: () => LogReading.LastError(ReadLogText()),
+            onRepairData: RepairDataFiles,
             onFieldPass: () =>
             {
                 openFieldPassAfter = true;
@@ -2984,6 +5342,34 @@ public partial class MainWindow : Window
         ExitApp();
     }
 
+    /// <summary>
+    /// Repair the app's own unreadable files (v0.14.0), from Diagnostics. The
+    /// confirmation names the count and the promise: every file is copied
+    /// beside itself before it is reset, so nothing is lost by pressing it.
+    /// </summary>
+    private string RepairDataFiles()
+    {
+        var reports = DataHealth.Check(AppPaths.RootDir);
+        var bad = reports.Where(r => r.NeedsRepair).ToList();
+        if (bad.Count == 0)
+            return "Every data file that exists parses — nothing to repair.";
+        var answer = System.Windows.MessageBox.Show(this,
+            $"{bad.Count} data file(s) cannot be read:\n\n" +
+            string.Join("\n", bad.Select(r => "  " + r.Line)) +
+            "\n\nRepair copies each one beside itself first, then lets the app start that file fresh. " +
+            "Restart ArenaDesktop afterwards to pick the defaults up.\n\nRepair now?",
+            "Repair data files", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+            return "Nothing changed.";
+        var backups = DataHealth.RepairAll(reports, DateTimeOffset.Now);
+        foreach (var backup in backups)
+            _log.Info($"Data repair: backed up and reset {backup}");
+        _log.Info($"Data repair: {backups.Count} of {bad.Count} file(s) repaired");
+        if (backups.Count == 0)
+            return "Nothing could be repaired — no file was changed (the log has the reason).";
+        return $"{backups.Count} file(s) backed up and reset. Restart ArenaDesktop to start from defaults.";
+    }
+
     private DiagnosticsData BuildDiagnosticsData()
     {
         MemorySnapshot? currentMemory = null;
@@ -2995,7 +5381,10 @@ public partial class MainWindow : Window
         List<StartupTimings> runs = new();
         try { runs = StartupTimingsStore.Load(AppPaths.StartupTimingsPath); }
         catch (Exception ex) { _log.Warn($"Diagnostics startup-timings read failed: {ex.Message}"); }
-        var logText = ReadLogText();
+        // Hardening pack: the report only ever reads the newest error
+        // lines, so read the file's tail rather than all 1 MB of it on
+        // every Diagnostics open / support-bundle export.
+        var logText = TextFileSlice.ReadTailLines(AppPaths.LogPath, 400);
         return new DiagnosticsData
         {
             AppVersion = $"{typeof(App).Assembly.GetName().Version}",
@@ -3017,13 +5406,56 @@ public partial class MainWindow : Window
                                 ?? _settings.ActiveProfileId,
             UpdateChannelLabel = UpdateChannelText.Label(_settings.UpdateChannel),
             AppLockOn = AppLock.IsLockActive(_settings),
+            // v0.14.0: the data-file inventory and the last run's ending —
+            // both read from this PC, both named so a report is actionable.
+            DataFileLines = DataHealth.Summary(DataHealth.Check(AppPaths.RootDir))
+                .Split('\n'),
+            LastRunLine = CrashHistory.LastCrashLine(
+                CrashHistoryStore.Load(AppPaths.CrashHistoryPath)),
             DataSizes = new (string, long?)[]
             {
                 (Strings.Get("Active profile data"), ProfileDataInfo.MeasureFolderBytes(_profileDir)),
                 (Strings.Get("Settings & app data"), ProfileDataInfo.MeasureFolderBytes(AppPaths.RootDir)),
             },
             RecentErrors = LogReading.RecentErrors(logText, 5),
+            // Enhancement pack: the startup trend and the session facts —
+            // session state only, nothing read from the Arena page.
+            StartupTrendLine = StartupTrend.Summary(runs),
+            SessionLines = SessionReport.Lines(_session, DateTimeOffset.UtcNow, PinnedMode.Resolve(_settings.PinnedModeId)?.Label),
+            // Hardening pack: the readiness verdict, from pieces the app
+            // already measures (the runtime probe and the settings
+            // folder). Downloads readiness is the folder check's answer
+            // when Settings has run it, otherwise "not checked".
+            ReadinessLines = BuildReadiness().Render().Split('\n').ToList(),
+            // Hardening pack: the coalescer's own tally, so the report
+            // distinguishes "settings saved constantly" from "settings
+            // actually written constantly".
+            SettingsWriteLine = _saveStats.ReportLine,
         };
+    }
+
+    /// <summary>
+    /// "Will this PC run me?", answered from what the app already knows
+    /// (hardening pack). The settings folder is probed here because a
+    /// read-only %APPDATA% is a real failure mode the app would otherwise
+    /// only discover on the next save.
+    /// </summary>
+    private ReadinessReport BuildReadiness()
+    {
+        var writable = true;
+        try
+        {
+            Directory.CreateDirectory(AppPaths.RootDir);
+            var probe = Path.Combine(AppPaths.RootDir, $".write-probe-{Guid.NewGuid():N}.tmp");
+            File.WriteAllText(probe, "probe");
+            File.Delete(probe);
+        }
+        catch (Exception ex)
+        {
+            writable = false;
+            _log.Warn($"Readiness: settings folder is not writable ({ex.GetType().Name})");
+        }
+        return ReadinessReport.Compose(_runtimeHealth, writable, downloadsOk: null);
     }
 
     // ───────────────────────── support bundle (S10 #90/#95) ─────────────────────────
@@ -3084,7 +5516,7 @@ public partial class MainWindow : Window
                 WriteBundleEntry(zip, SupportBundle.DiagnosticsFile,
                     DiagnosticsReport.Compose(BuildDiagnosticsData()));
                 WriteBundleEntry(zip, SupportBundle.LogFile,
-                    SupportBundle.LogExcerpt(ReadLogText()));
+                    SupportBundle.LogExcerpt(TextFileSlice.ReadTailLines(AppPaths.LogPath, 200)));
                 WriteBundleEntry(zip, SupportBundle.SettingsFile,
                     SupportBundle.SettingsJson(_settings));
                 WriteBundleEntry(zip, SupportBundle.DownloadsFile, downloadsJson);
@@ -3155,6 +5587,186 @@ public partial class MainWindow : Window
         catch { /* no default browser configured etc. — nothing sensible to do */ }
     }
 
+    // ───────────────────────── keyboard & full screen ─────────────────────────
+
+    private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && FindBar.Visibility == Visibility.Visible)
+        {
+            CloseFindBar();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F8)
+        {
+            SetFocusMode(!_focusMode);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && _focusMode)
+        {
+            SetFocusMode(false);
+            e.Handled = true;
+            return;
+        }
+        // v0.8.0: the Battle Lab pane's own key. Ctrl+B alone is the
+        // page's bold, so this is Ctrl+Shift+B — and it toggles, because
+        // a pane you can only open one way needs a second gesture to
+        // get your width back.
+        if (e.Key == Key.B && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            if (SidePaneShowing)
+                HideSidePane();
+            else
+                OpenBattleLabPane();
+            e.Handled = true;
+            return;
+        }
+        // v0.10.0: the command palette, and the layout cycle it gave a
+        // home. Ctrl+K alone opens the palette (the browser key of that
+        // name belongs to an address bar this app does not have);
+        // Ctrl+Shift+K cycles the three layouts, which until now had no
+        // key at all.
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            OpenCommandPaletteWindow();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.K
+            && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            CycleShellLayout();
+            e.Handled = true;
+            return;
+        }
+        // v0.9.0: the prompt pad's own key. Ctrl+P is the page's print,
+        // so this is Ctrl+Shift+P — and it opens rather than toggles,
+        // because the pad closes itself once it copied.
+        if (e.Key == Key.P && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            OpenPromptPadWindow();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F11)
+        {
+            SetFullScreen(!_isFullScreen);
+            e.Handled = true;
+            return;
+        }
+        // Hardening pack: F6 moves the keyboard into the Arena page. A
+        // user who tabbed into the shell had no gesture that came back to
+        // the page — the browser-tab convention (F6 cycles panes) is the
+        // one people already know, so it means that here too.
+        if (e.Key == Key.F6)
+        {
+            FocusArenaPage();
+            e.Handled = true;
+            return;
+        }
+        // Hardening pack: Ctrl+Shift+S copies the status line. The bar is
+        // a TextBlock, so it can't take keyboard focus — copying it is
+        // the useful outcome for a keyboard-only user anyway (and for
+        // anyone quoting an error into a bug report).
+        if (e.Key == Key.S && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            CopyStatusLine();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && _isFullScreen)
+        {
+            SetFullScreen(false);
+            e.Handled = true;
+            return;
+        }
+        // S6 #52/#53: normalized key (Alt-held keys arrive as Key.System
+        // with the real key in SystemKey) and the remappable actions.
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var modifiers = Keyboard.Modifiers;
+        // "?" alone opens the shortcuts list too — but never while the
+        // user is typing (in the page or in a shell text box).
+        if (key == Key.OemQuestion && modifiers == ModifierKeys.Shift
+            && !Browser.IsKeyboardFocusWithin
+            && Keyboard.FocusedElement is not System.Windows.Controls.TextBox)
+        {
+            OnShortcuts(this, e);
+            e.Handled = true;
+            return;
+        }
+        // Remappable actions dispatch on their EFFECTIVE gesture before
+        // the fixed bindings. Core guarantees an override can never
+        // equal a fixed gesture, so this cannot shadow a built-in; and
+        // every effective gesture carries Ctrl or Alt, so plain typing
+        // in the find box can't trigger one.
+        if (TryRemappedShortcut(key, modifiers))
+        {
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            switch (e.Key)
+            {
+                case Key.R: OnReload(this, e); e.Handled = true; break;
+                case Key.F: ShowFindBar(); e.Handled = true; break;
+                case Key.P: OnPrint(this, e); e.Handled = true; break;
+                case Key.T when Keyboard.Modifiers.HasFlag(ModifierKeys.Shift):
+                    if (!ReopenClosedTab()) OnRestoreClosedPage(this, e);
+                    e.Handled = true; break;
+                case Key.T:
+                    OpenNewTab(); e.Handled = true; break;
+                case Key.W:
+                    CloseActiveTab(); e.Handled = true; break;
+                case Key.OemQuestion: OnShortcuts(this, e); e.Handled = true; break;
+                case Key.D1: NavigateArenaMode(ArenaModes.BattleId); e.Handled = true; break;
+                case Key.D2: NavigateArenaMode(ArenaModes.DirectId); e.Handled = true; break;
+                case Key.D3: NavigateArenaMode(ArenaModes.SideBySideId); e.Handled = true; break;
+                case Key.D4: NavigateArenaMode(ArenaModes.LeaderboardId); e.Handled = true; break;
+                case Key.D5: NavigateArenaMode(ArenaModes.AgentId); e.Handled = true; break;
+                case Key.D6: NavigateArenaMode(ArenaModes.ImageId); e.Handled = true; break;
+                case Key.D7: NavigateArenaMode(ArenaModes.CodeId); e.Handled = true; break;
+                case Key.D8: NavigateArenaMode(ArenaModes.VideoId); e.Handled = true; break;
+                case Key.D9: NavigateArenaMode(ArenaModes.SearchId); e.Handled = true; break;
+                case Key.OemPlus or Key.Add: OnZoomIn(this, e); e.Handled = true; break;
+                case Key.OemMinus or Key.Subtract: OnZoomOut(this, e); e.Handled = true; break;
+                case Key.D0 or Key.NumPad0:
+                    ResetZoom();
+                    e.Handled = true; break;
+            }
+        }
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
+        {
+            if (e.Key == Key.Left) { OnBack(this, e); e.Handled = true; }
+            if (e.Key == Key.Right) { OnForward(this, e); e.Handled = true; }
+        }
+        if (e.Key == Key.F5) { OnReload(this, e); e.Handled = true; }
+    }
+
+    private void SetFullScreen(bool on)
+    {
+        if (on == _isFullScreen) return;
+        if (on)
+        {
+            _preFullScreenState = WindowState;
+            _preFullScreenStyle = WindowStyle;
+            WindowStyle = WindowStyle.None;
+            WindowState = WindowState.Normal;
+            WindowState = WindowState.Maximized;
+            Toolbar.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            WindowStyle = _preFullScreenStyle;
+            WindowState = _preFullScreenState;
+            Toolbar.Visibility = _focusMode ? Visibility.Collapsed : Visibility.Visible;
+        }
+        _isFullScreen = on;
+        // Full screen hides the rail with the rest of the chrome;
+        // leaving it restores the rail when the layout wants one.
+        ApplyRailChrome(ShellLayoutMetrics.For(_settings.ShellLayout));
+    }
 
     // ───────────────────────── title bar ─────────────────────────
     // Since S5 the title bar follows the shell theme (dark OR light);
