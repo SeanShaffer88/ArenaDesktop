@@ -37,9 +37,12 @@ public partial class DownloadsWindow : Window
             get
             {
                 var state = Record.State == DownloadRecordState.Failed
-                    ? $"Failed{(string.IsNullOrWhiteSpace(Record.FailureReason) ? "" : $" ({Record.FailureReason})")} · "
+                    ? string.IsNullOrWhiteSpace(Record.FailureReason)
+                        ? Strings.Get("Downloads_FailedPrefix")
+                        : Strings.Format("Downloads_FailedReasonPrefix", Record.FailureReason)
                     : "";
-                return $"{state}{DownloadText.FormatBytes(Record.SizeBytes)} · {Record.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm} · {Record.FullPath}";
+                return Strings.Format("Downloads_DetailLine", state, DownloadText.FormatBytes(Record.SizeBytes),
+                    Record.CompletedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"), Record.FullPath);
             }
         }
     }
@@ -242,9 +245,9 @@ public partial class DownloadsWindow : Window
         }
         UpdateButtons();
         if (_allRecords.Count == 0)
-            NoteText.Text = "Nothing here yet — files you download from Arena will appear in this list.";
+            NoteText.Text = Strings.Get("Nothing_here_yet_files_you_download");
         else if (filtered.Count == 0)
-            NoteText.Text = "No downloads match the current search/filter.";
+            NoteText.Text = Strings.Get("No_downloads_match_the_current_search");
         else
             NoteText.Text = $"Files Arena downloaded for you, kept on this PC only. Shown: {DownloadsView.SummaryText(filtered)}.";
     }
@@ -288,7 +291,7 @@ public partial class DownloadsWindow : Window
                 break;
             case System.Windows.Input.Key.F5:
                 Refresh();
-                NoteText.Text = "History reloaded.";
+                NoteText.Text = Strings.Get("History_reloaded");
                 e.Handled = true;
                 break;
         }
@@ -300,12 +303,12 @@ public partial class DownloadsWindow : Window
         try
         {
             System.Windows.Clipboard.SetText(row.Record.FullPath);
-            NoteText.Text = "Path copied to the clipboard.";
+            NoteText.Text = Strings.Get("Path_copied_to_the_clipboard");
         }
         catch (Exception ex)
         {
             _log.Warn($"Downloads window keyboard copy failed: {ex.Message}");
-            NoteText.Text = "Couldn't copy — the clipboard is busy. Try again.";
+            NoteText.Text = Strings.Get("Couldn_t_copy_the_clipboard_is_b26d");
         }
     }
 
@@ -342,7 +345,7 @@ public partial class DownloadsWindow : Window
             return;
         if (!File.Exists(row.Record.FullPath))
         {
-            NoteText.Text = $"\"{row.Record.FileName}\" isn't at that location anymore (moved or deleted).";
+            NoteText.Text = Strings.Format("arg0_isn_t_at_that_location", row.Record.FileName);
             return;
         }
         try
@@ -352,7 +355,7 @@ public partial class DownloadsWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Downloads window open failed: {ex.Message}");
-            NoteText.Text = $"Couldn't open \"{row.Record.FileName}\".";
+            NoteText.Text = Strings.Format("Couldn_t_open_arg0", row.Record.FileName);
         }
     }
 
@@ -373,7 +376,7 @@ public partial class DownloadsWindow : Window
             }
             else
             {
-                NoteText.Text = $"The folder for \"{row.Record.FileName}\" no longer exists.";
+                NoteText.Text = Strings.Format("The_folder_for_arg0_no_longer", row.Record.FileName);
             }
         }
         catch (Exception ex)
@@ -390,12 +393,12 @@ public partial class DownloadsWindow : Window
         try
         {
             System.Windows.Clipboard.SetText(row.Record.FullPath);
-            NoteText.Text = $"Copied: {row.Record.FullPath}";
+            NoteText.Text = Strings.Format("Copied_arg0", row.Record.FullPath);
         }
         catch (Exception ex)
         {
             _log.Warn($"Downloads window copy-path failed: {ex.Message}");
-            NoteText.Text = "Couldn't copy the path — the clipboard is busy.";
+            NoteText.Text = Strings.Get("Couldn_t_copy_the_path_the");
         }
     }
 
@@ -409,7 +412,7 @@ public partial class DownloadsWindow : Window
             return;
         if (!File.Exists(row.Record.FullPath))
         {
-            NoteText.Text = $"\"{row.Record.FileName}\" isn't at that location anymore (moved or deleted).";
+            NoteText.Text = Strings.Format("arg0_isn_t_at_that_location", row.Record.FileName);
             return;
         }
         try
@@ -420,7 +423,7 @@ public partial class DownloadsWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Downloads window open-with failed: {ex.Message}");
-            NoteText.Text = $"Couldn't open the Open-with dialog for \"{row.Record.FileName}\".";
+            NoteText.Text = Strings.Format("Couldn_t_open_the_Open_with", row.Record.FileName);
         }
     }
 
@@ -435,10 +438,8 @@ public partial class DownloadsWindow : Window
             return;
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            $"Delete \"{row.Record.FileName}\" from this PC?\n\n" +
-            "The file is deleted (not sent to the Recycle Bin by this action — Windows deletes it directly) " +
-            "and its entry is removed from this list. This can't be undone from ArenaDesktop.",
-            "Delete downloaded file", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            Strings.Format("Delete_arg0_from_this_PC_The", row.Record.FileName),
+            Strings.Get("Delete_downloaded_file"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes)
         {
             FocusReturn.Restore(invoker);
@@ -458,7 +459,7 @@ public partial class DownloadsWindow : Window
         if (outcome.Failed is [{ } failure])
         {
             _log.Warn($"Downloads window delete-file failed: {failure.Error}");
-            NoteText.Text = $"Couldn't delete \"{row.Record.FileName}\" ({failure.Error}).";
+            NoteText.Text = Strings.Format("Couldn_t_delete_arg0_arg1", row.Record.FileName, failure.Error);
         }
         else
         {
@@ -466,12 +467,12 @@ public partial class DownloadsWindow : Window
             {
                 DownloadHistoryStore.Remove(AppPaths.DownloadsHistoryPath, row.Record, _historyCap);
                 _log.Info($"Downloaded file deleted from Downloads window: {row.Record.FileName}");
-                NoteText.Text = $"Deleted \"{row.Record.FileName}\".";
+                NoteText.Text = Strings.Format("Deleted_arg0_ac45", row.Record.FileName);
             }
             catch (Exception ex)
             {
                 _log.Warn($"Downloads window delete-file failed: {ex.Message}");
-                NoteText.Text = $"Couldn't delete \"{row.Record.FileName}\" ({ex.Message}).";
+                NoteText.Text = Strings.Format("Couldn_t_delete_arg0_arg1", row.Record.FileName, ex.Message);
             }
         }
         Refresh();
@@ -549,8 +550,8 @@ public partial class DownloadsWindow : Window
     {
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            "Clear the download history?\n\nThis only removes the list — the downloaded files themselves stay where they are.",
-            "Clear download history", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Get("Clear_the_download_history_This_only"),
+            Strings.Get("Clear_download_history"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             FocusReturn.Restore(invoker);
@@ -598,7 +599,7 @@ public partial class DownloadsWindow : Window
         {
             Id = f.Id,
             FileName = f.FileName,
-            Detail = "Failed this session — Retry starts the download again",
+            Detail = Strings.Get("Failed_this_session_Retry_starts_the"),
             State = DownloadActivityState.Failed,
             IsSessionFailed = true,
         }));
@@ -606,8 +607,8 @@ public partial class DownloadsWindow : Window
         if (selectedId is not null)
             ActiveList.SelectedItem = rows.FirstOrDefault(r => r.Id == selectedId);
         ActiveNote.Text = rows.Count == 0
-            ? "Nothing is downloading right now."
-            : $"{rows.Count} item(s) — Pause/Resume use WebView2's own download controls; Retry is available for this session's failures only.";
+            ? Strings.Get("Nothing_is_downloading_right_now")
+            : Strings.Format("arg0_item_s_Pause_Resume_use", rows.Count);
         UpdateActiveButtons();
     }
 
@@ -650,12 +651,12 @@ public partial class DownloadsWindow : Window
         try
         {
             await _retryAsync(row.Id);
-            NoteText.Text = $"Retrying \"{row.FileName}\" — watch the active list / status bar for progress.";
+            NoteText.Text = Strings.Format("Retrying_arg0_watch_the_active_list", row.FileName);
         }
         catch (Exception ex)
         {
             _log.Warn($"Retry download failed: {ex.Message}");
-            NoteText.Text = $"Couldn't retry \"{row.FileName}\".";
+            NoteText.Text = Strings.Format("Couldn_t_retry_arg0", row.FileName);
         }
         RefreshActive();
     }

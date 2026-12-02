@@ -1,10 +1,11 @@
 <Window x:Class="ArenaDesktop.ScriptsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Script commands"
+        Title="{loc:Loc Script_commands}"
         Width="680" Height="480" MinWidth="520" MinHeight="360"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+             xmlns:loc="clr-namespace:ArenaDesktop">
     <Window.Resources>
         <Style x:Key="Note" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
@@ -26,21 +27,21 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Style="{StaticResource Note}"
-                   Text="Your own commands, offered in the command palette (Ctrl+K) under Scripts and run in the terminal. The palette shows the full command text before you run it. These are your commands on your machine — ArenaDesktop never loads third-party code into itself."/>
+                   Text="{loc:Loc Your_own_commands_offered_in_the}"/>
         <ListBox x:Name="ScriptList" Grid.Row="1" Margin="0,10,0,10"
                  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
-                 SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Script commands"/>
+                 SelectionChanged="OnSelectionChanged" AutomationProperties.Name="{loc:Loc Script_commands}"/>
         <StackPanel Grid.Row="2">
-            <TextBlock Text="Name"/>
-            <TextBox x:Name="NameBox" Style="{StaticResource Field}" AutomationProperties.Name="Script name"/>
-            <TextBlock Text="Command (run with the Windows shell, in the folder below)"/>
-            <TextBox x:Name="CommandBox" Style="{StaticResource Field}" FontFamily="Consolas" AutomationProperties.Name="Script command"/>
-            <TextBlock Text="Working folder (blank = the project folder)"/>
-            <TextBox x:Name="FolderBox" Style="{StaticResource Field}" AutomationProperties.Name="Script working folder"/>
+            <TextBlock Text="{loc:Loc Name}"/>
+            <TextBox x:Name="NameBox" Style="{StaticResource Field}" AutomationProperties.Name="{loc:Loc Script_name}"/>
+            <TextBlock Text="{loc:Loc Command_run_with_the_Windows_shell}"/>
+            <TextBox x:Name="CommandBox" Style="{StaticResource Field}" FontFamily="Consolas" AutomationProperties.Name="{loc:Loc Script_command}"/>
+            <TextBlock Text="{loc:Loc Working_folder_blank_the_project_folder}"/>
+            <TextBox x:Name="FolderBox" Style="{StaticResource Field}" AutomationProperties.Name="{loc:Loc Script_working_folder}"/>
         </StackPanel>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,4,0,0">
-            <Button Content="Add new" Click="OnAdd" Margin="0,0,6,0" AutomationProperties.Name="Add script command"/>
-            <Button Content="Remove" Click="OnRemove" AutomationProperties.Name="Remove script command"/>
+            <Button Content="{loc:Loc Add_new}" Click="OnAdd" Margin="0,0,6,0" AutomationProperties.Name="{loc:Loc Add_script_command}"/>
+            <Button Content="{loc:Loc Remove}" Click="OnRemove" AutomationProperties.Name="{loc:Loc Remove_script_command}"/>
         </StackPanel>
     </Grid>
 </Window>

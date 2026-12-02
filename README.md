@@ -60,7 +60,38 @@ Captures come from real runs on Windows — no mock-ups, no borrowed images. One
 
 **Portable zip:** download `ArenaDesktop-v<version>-windows-x64.zip` from the same page, unzip anywhere, and run `ArenaDesktop.exe`. Every release also ships `SHA256SUMS.txt`, so you can check what you downloaded: `certutil -hashfile <file> SHA256` and compare.
 
-Either way: the app is not code-signed, so Windows SmartScreen may warn on first run — choose **More info → Run anyway**.
+Either way: the app is not code-signed, so Windows SmartScreen may warn on first run — see the next section for why, and for how to check your download before you run it.
+
+### Why Windows shows a SmartScreen warning
+
+When you first run the installer or the portable app, Windows may show a blue screen saying **"Windows protected your PC"** and that it prevented an unrecognized app from starting. That warning looks alarming, but for ArenaDesktop it does not mean Windows found anything wrong with the app.
+
+Here is the plain explanation:
+
+- **ArenaDesktop is free and open source, and it is not code-signed.** Code signing means paying for a code-signing certificate — a yearly cost for a paid identity check — and signing every release with it. ArenaDesktop is a free project with no income from the app, so it does not have one.
+- **SmartScreen warns about any new app that is not code-signed.** It is not a scan result and it is not a verdict that the app is unsafe. SmartScreen checks whether an app is signed and how well known it is; a new, unsigned app has neither, so Windows warns first and lets you decide. Well-known signed apps do not get this warning simply because they are signed and widely downloaded.
+- **The source code is public.** You do not have to take the download on trust alone — the full source is on GitHub, and anyone can read it or build the app from it.
+
+**To run the app anyway:**
+
+1. On the blue SmartScreen screen, choose **More info**.
+2. Choose **Run anyway**. (The button only appears after you choose **More info**.)
+3. Windows remembers your choice for that file; you should not see the warning again for the same download.
+
+**How to verify your download first (recommended):**
+
+1. Download only from the official GitHub Releases page for this project — not from a mirror, a file-sharing site, or a link in a message. If you did not get the file from the official Releases page, delete it and download it again from there.
+2. Compare the file's SHA-256 fingerprint with the one published for that release. Every release carries a `SHA256SUMS.txt` file on its release page listing the correct fingerprint for each download.
+3. In PowerShell, run:
+
+   ```powershell
+   Get-FileHash .\ArenaDesktop-Setup-v0.1.0-x64.exe -Algorithm SHA256
+   ```
+
+   (Use the actual name of the file you downloaded.)
+4. Check that the hash PowerShell shows matches the line for that file in `SHA256SUMS.txt` exactly. If it does not match, do not run the file — download it again from the official Releases page and check again.
+
+ArenaDesktop's own in-app updater already does this same SHA-256 check automatically before it offers to install an update.
 
 ## How to use it
 

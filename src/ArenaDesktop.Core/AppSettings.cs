@@ -166,6 +166,18 @@ public sealed class AppSettings
     /// <summary>Shell UI text scale (S5 #46): 1.0, 1.25, or 1.5 (sanitized to the nearest offered factor). Independent of page zoom.</summary>
     public double ShellFontScale { get; set; } = 1.0;
 
+    /// <summary>
+    /// UI language (Phase 4 localization): a two-letter ISO code naming a
+    /// supported language ("es"), or "" for System default (follow the
+    /// Windows UI language, falling back to English). Additive field —
+    /// files written before it existed load with the default, the same
+    /// migration shape as every other settings addition here; Sanitized
+    /// normalizes any unsupported or malformed value back to System
+    /// default via <see cref="UiCulture.SanitizeSetting"/>. Applied at
+    /// startup; changing it takes effect on the next launch.
+    /// </summary>
+    public string Language { get; set; } = UiCulture.SystemDefault;
+
     /// <summary>Shell layout (v0.2.0): Standard (the long-standing toolbar + full status bar), CompactFocus (slim 30px toolbar, the status bar replaced by a floating status pill, the page gains the height) or LeftRail (56px navigation rail down the left edge carrying navigation and the Arena modes, 30px title strip, full status bar). Shell chrome only — the Arena page is never restyled. The DEFAULT is CompactFocus — it only ever applies when no value was saved; a persisted value always wins, and Sanitized repairs an undefined value to that same default.</summary>
     public ShellLayout ShellLayout { get; set; } = ShellLayout.CompactFocus;
 
@@ -467,6 +479,8 @@ public sealed class AppSettings
             ShellLayout = ShellLayout.CompactFocus;
         AccentColor = AccentPalette.Sanitize(AccentColor);
         ShellFontScale = ShellTextScale.Sanitize(ShellFontScale);
+        // Phase 4: an unsupported language value reads as System default.
+        Language = UiCulture.SanitizeSetting(Language);
         var (order, hidden) = ToolbarLayout.Sanitize(ToolbarOrder, ToolbarHidden);
         ToolbarOrder = order;
         ToolbarHidden = hidden;

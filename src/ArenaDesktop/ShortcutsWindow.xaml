@@ -1,7 +1,9 @@
 <Window x:Class="ArenaDesktop.ShortcutsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Keyboard shortcuts" AutomationProperties.Name="Keyboard shortcuts"
+        xmlns:loc="clr-namespace:ArenaDesktop"
+        Title="{loc:Loc Keyboard_shortcuts_de33}" AutomationProperties.Name="{loc:Loc Keyboard_shortcuts_de33}"
+        AutomationProperties.AutomationId="ShortcutsWindow"
         Width="560" Height="520" MinWidth="430" MinHeight="330"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -17,23 +19,23 @@
     <DockPanel Margin="14,12,14,12" KeyboardNavigation.TabNavigation="Continue">
 
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Search shortcuts:" Margin="0,0,0,4"/>
-            <TextBox x:Name="SearchText" TextChanged="OnSearchChanged"
-                     ToolTip="Filter by action name or key"
-                     AutomationProperties.Name="Search shortcuts"/>
-            <TextBlock x:Name="SummaryText" Style="{StaticResource Note}"
-                       AutomationProperties.Name="Shortcut search results" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock Text="{loc:Loc Search_shortcuts}" Margin="0,0,0,4"/>
+            <TextBox x:Name="SearchText" AutomationProperties.AutomationId="ShortcutsSearchBox" TextChanged="OnSearchChanged"
+                     ToolTip="{loc:Loc Filter_by_action_name_or_key}"
+                     AutomationProperties.Name="{loc:Loc Search_shortcuts_6307}"/>
+            <TextBlock x:Name="SummaryText" AutomationProperties.AutomationId="ShortcutsSummary" Style="{StaticResource Note}"
+                       AutomationProperties.Name="{loc:Loc Shortcut_search_results}" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="Close" Width="86" Height="30" IsCancel="True" Click="OnClose"/>
+            <Button Content="{loc:Loc Close}" Width="86" Height="30" IsCancel="True" Click="OnClose"/>
         </StackPanel>
 
-        <ListBox x:Name="ShortcutList" Margin="0,10,0,0" MouseLeftButtonUp="OnCopyRow"
+        <ListBox x:Name="ShortcutList" AutomationProperties.AutomationId="ShortcutsList" Margin="0,10,0,0" MouseLeftButtonUp="OnCopyRow"
                  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
                  BorderBrush="{StaticResource HairlineBrush}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 AutomationProperties.Name="Shortcuts list">
+                 AutomationProperties.Name="{loc:Loc Shortcuts_list}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Grid Margin="4,3">

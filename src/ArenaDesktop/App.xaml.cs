@@ -20,6 +20,12 @@ public partial class App : System.Windows.Application
     private EventWaitHandle? _showEvent;
     private MainWindow? _window;
     private bool _machineQuery;
+    // Phase 5: the run.log auto-open. _guiSession turns true only on
+    // the first-instance GUI path (smoke test, machine query and
+    // second launches have all returned by then); _runLogOpened is
+    // the once-guard.
+    private bool _guiSession;
+    private bool _runLogOpened;
 
     public AppSettings Settings { get; private set; } = new();
     public DiagnosticLog Log { get; private set; } = new(AppPaths.LogPath);
@@ -52,7 +58,7 @@ public partial class App : System.Windows.Application
         {
             var version = typeof(App).Assembly.GetName().Version;
             System.Windows.MessageBox.Show(
-                $"ArenaDesktop {version?.ToString(3) ?? "?"}\n\n" +
+                Strings.Format("ArenaDesktop_arg0", version?.ToString(3) ?? "?") +
                 "A native Windows desktop client for Arena (arena.ai).",
                 "ArenaDesktop", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
@@ -145,6 +151,10 @@ public partial class App : System.Windows.Application
         if (settingsFileExisted && Settings.SchemaVersion < 2 && !Settings.FirstRunCompleted)
             Settings.FirstRunCompleted = true;
         Settings.SchemaVersion = Math.Max(Settings.SchemaVersion, 2);
+        // UI language (Phase 4 localization): resolve the saved setting
+        // against the Windows UI culture in Core, then apply before any
+        // window exists so every window is built in the chosen language.
+        ApplyLanguage(Settings.Language);
         // Shell theme (v0.9.0, S5 #43): apply before any window exists,
         // and keep following Windows while the app runs when the mode
         // says so.
@@ -272,6 +282,8 @@ public partial class App : System.Windows.Application
         // remember that this run ended in an error (so the next launch says
         // so), and notice a loop — three crashes inside ten minutes is not
         // something a report fixes, so the dialog offers safe mode instead.
+        _guiSession = true;
+        SessionLog.Record(AppPaths.RunLogPath, "session-start");
         var crashLedger = AppPaths.CrashHistoryPath;
         DispatcherUnhandledException += (_, args) =>
         {
@@ -296,6 +308,12 @@ public partial class App : System.Windows.Application
             {
                 Log.Error($"Unhandled (background thread): {fatal}");
                 RecordCrash(crashLedger, "Unhandled (background thread)", fatal);
+                // Phase 5: a terminating crash never reaches OnExit —
+                // open run.log here, while the process is still alive
+                // to do it. A non-terminating one is left to OnExit's
+                // exit-code check, so a clean exit never opens it.
+                if (args.IsTerminating)
+                    TryOpenRunLog();
             }
         };
         TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -390,6 +408,24 @@ public partial class App : System.Windows.Application
     /// the version as seen — including when the notes are missing, so
     /// a packaging slip can't nag every launch.
     /// </summary>
+    /// <summary>
+    /// Apply the UI language for this process (Phase 4): Core resolves
+    /// the setting + system culture; the result becomes the default for
+    /// every thread, so windows, menus, the tray, and resource lookups
+    /// all agree. Runs once at startup — language changes apply on the
+    /// next launch, which the Settings UI states plainly.
+    /// </summary>
+    private static void ApplyLanguage(string? setting)
+    {
+        var language = UiCulture.ResolveLanguage(
+            setting, System.Globalization.CultureInfo.CurrentUICulture.Name);
+        var culture = new System.Globalization.CultureInfo(UiCulture.CultureNameFor(language));
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+        System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+        System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
+    }
+
     private void MaybeShowWhatsNew(MainWindow owner)
     {
         try
@@ -653,6 +689,28 @@ public partial class App : System.Windows.Application
         }
     }
 
+    /// <summary>
+    /// Phase 5: after an error exit, open the session's run.log in the
+    /// user's default text editor so the trail is in front of them
+    /// without being asked for. Once per process, GUI sessions only,
+    /// and never on a clean exit (exit code 0 reaches here without
+    /// calling this). Best-effort: a missing editor association must
+    /// not turn a shutdown into a hang.
+    /// </summary>
+    private void TryOpenRunLog()
+    {
+        if (!_guiSession || _runLogOpened)
+            return;
+        _runLogOpened = true;
+        try
+        {
+            if (File.Exists(AppPaths.RunLogPath))
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(AppPaths.RunLogPath) { UseShellExecute = true });
+        }
+        catch { /* shutdown must not hang on a file association */ }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         if (_machineQuery)
@@ -660,6 +718,11 @@ public partial class App : System.Windows.Application
             base.OnExit(e);
             return;
         }
+
+        // Phase 5: an error exit (a failure path called Shutdown(1))
+        // opens run.log; a clean exit (code 0) never does.
+        if (e.ApplicationExitCode != 0)
+            TryOpenRunLog();
 
         try
         {

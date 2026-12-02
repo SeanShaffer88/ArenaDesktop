@@ -347,8 +347,8 @@ public class PromptPadTests
     [Fact]
     public void MainMenu_HasThePadItemAndPrintsItsKey()
     {
-        var doc = System.Xml.Linq.XDocument.Load(
-            Path.Combine(RepoRoot(), "src", "ArenaDesktop", "MainWindow.xaml"));
+        var doc = System.Xml.Linq.XDocument.Parse(LocText.ReadResolved(
+            "src", "ArenaDesktop", "MainWindow.xaml"));
         var item = doc.Descendants().FirstOrDefault(e =>
             e.Attribute("Click")?.Value == "OnPromptPad");
         Assert.NotNull(item);

@@ -99,7 +99,7 @@ public class ReleaseWorkflowTests
     private static System.Xml.Linq.XElement MoreMenu()
     {
         var path = Path.Combine(RepoRoot(), "src", "ArenaDesktop", "MainWindow.xaml");
-        var doc = System.Xml.Linq.XDocument.Load(path);
+        var doc = System.Xml.Linq.XDocument.Parse(LocText.Resolve(File.ReadAllText(path)));
         var menu = doc.Descendants()
             .FirstOrDefault(e => e.Name.LocalName == "ContextMenu"
                 && e.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Name")?.Value == "MoreMenu");
@@ -165,7 +165,8 @@ public class ReleaseWorkflowTests
         Assert.True(File.Exists(Path.Combine(shell, "BattleLabView.xaml")),
             "BattleLabView.xaml is missing — the Lab pane cannot be built.");
 
-        var doc = System.Xml.Linq.XDocument.Load(Path.Combine(shell, "MainWindow.xaml"));
+        var doc = System.Xml.Linq.XDocument.Parse(
+            LocText.Resolve(File.ReadAllText(Path.Combine(shell, "MainWindow.xaml"))));
         var split = doc.Descendants().FirstOrDefault(e =>
             e.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Name")?.Value == "ContentSplit");
         Assert.NotNull(split);

@@ -51,7 +51,7 @@ public partial class SecondaryWindow : Window
             core.DocumentTitleChanged += (_, _) =>
             {
                 var t = core.DocumentTitle;
-                Title = string.IsNullOrWhiteSpace(t) ? "Arena — second window" : $"{t} — ArenaDesktop";
+                Title = string.IsNullOrWhiteSpace(t) ? Strings.Get("Arena_second_window") : Strings.Format("arg0_ArenaDesktop", t);
             };
             core.Navigate(_initialUrl);
             _log.Info($"Secondary window opened: {UrlPolicy.RedactForLog(_initialUrl)}");

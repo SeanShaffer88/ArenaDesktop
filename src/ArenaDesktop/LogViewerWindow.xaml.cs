@@ -58,14 +58,14 @@ public partial class LogViewerWindow : Window
         catch (Exception ex)
         {
             ResetToEmpty();
-            AuditText.Text = $"Couldn't read the log file ({ex.Message}). It lives at {AppPaths.LogPath}.";
+            AuditText.Text = Strings.Format("Couldn_t_read_the_log_file", ex.Message, AppPaths.LogPath);
             FindingsText.Text = "";
             return;
         }
         if (_logText.Length == 0)
         {
             ResetToEmpty();
-            AuditText.Text = "The log is empty right now — nothing has been written to it yet.";
+            AuditText.Text = Strings.Get("The_log_is_empty_right_now");
             FindingsText.Text = "";
             return;
         }
@@ -81,8 +81,8 @@ public partial class LogViewerWindow : Window
         AuditText.Text = RedactionAudit.Summarize(findings, lineCount);
         FindingsText.Text = findings.Count == 0
             ? ""
-            : string.Join("\n", findings.Take(30).Select(f => $"Line {f.LineNumber}: {f.Description}.")) +
-              (findings.Count > 30 ? $"\n…and {findings.Count - 30} more." : "");
+            : string.Join("\n", findings.Take(30).Select(f => Strings.Format("Line_arg0_arg1", f.LineNumber, f.Description))) +
+              (findings.Count > 30 ? Strings.Format("and_arg0_more", findings.Count - 30) : "");
     }
 
     // ─────────────────────── level filter (enhancement pack 10) ───────────────────────
@@ -328,11 +328,11 @@ public partial class LogViewerWindow : Window
             System.Windows.Clipboard.SetText(RedactionAudit.Redact(_fullLogText));
             CopyNote.Text = _visibleLevels.Count > 0
                 ? "Copied the whole log (all levels) — anything the check flagged was removed first."
-                : "Copied — anything the check flagged was removed first.";
+                : Strings.Get("Copied_anything_the_check_flagged_was");
         }
         catch
         {
-            CopyNote.Text = "Couldn't copy — the clipboard is busy. Try again.";
+            CopyNote.Text = Strings.Get("Couldn_t_copy_the_clipboard_is_b26d");
         }
     }
 
@@ -347,17 +347,17 @@ public partial class LogViewerWindow : Window
         var last = LogReading.LastError(_fullLogText);
         if (last is null)
         {
-            CopyNote.Text = "No errors in the current log — nothing to copy.";
+            CopyNote.Text = Strings.Get("No_errors_in_the_current_log");
             return;
         }
         try
         {
             System.Windows.Clipboard.SetText(last);
-            CopyNote.Text = "Copied the most recent error (redacted).";
+            CopyNote.Text = Strings.Get("Copied_the_most_recent_error_redacted");
         }
         catch
         {
-            CopyNote.Text = "Couldn't copy — the clipboard is busy. Try again.";
+            CopyNote.Text = Strings.Get("Couldn_t_copy_the_clipboard_is_b26d");
         }
     }
 
@@ -368,14 +368,14 @@ public partial class LogViewerWindow : Window
         {
             if (!File.Exists(AppPaths.LogPath))
             {
-                CopyNote.Text = "There's no log file yet — it appears once something is written to it.";
+                CopyNote.Text = Strings.Get("There_s_no_log_file_yet");
                 return;
             }
             Process.Start(new ProcessStartInfo(AppPaths.LogPath) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            CopyNote.Text = $"Couldn't open the log file ({ex.Message}). It lives at {AppPaths.LogPath}.";
+            CopyNote.Text = Strings.Format("Couldn_t_open_the_log_file", ex.Message, AppPaths.LogPath);
         }
     }
 }

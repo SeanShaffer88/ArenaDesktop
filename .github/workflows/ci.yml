@@ -88,3 +88,51 @@ jobs:
           name: ArenaDesktop-win-x64
           path: publish/win-x64
           if-no-files-found: error
+
+  ui-tests:
+    # FlaUI UI automation (docs/UI_TESTS.md): drives the real published
+    # shell over UIA3. Windows-only and interactive-session-only, so it
+    # is its own job — the build job never runs Category=UI tests, and
+    # this job runs ONLY Category=UI tests.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore ArenaDesktop.sln
+
+      - name: Build (Release)
+        run: dotnet build ArenaDesktop.sln -c Release --no-restore
+
+      - name: Publish (win-x64, self-contained)
+        run: dotnet publish src/ArenaDesktop/ArenaDesktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+
+      # Same trx + annotation reporting as the build job: without it a
+      # failed UI test is just "exit code 1" from the API — the first
+      # ui-tests failure (2026-12-01) could only be diagnosed by reading
+      # the raw job log in a browser.
+      - name: Test (UI automation, Category=UI only)
+        run: dotnet test tests/ArenaDesktop.UiTests -c Release --no-build --filter "Category=UI" --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Report failed tests
+        if: failure()
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host "No .trx file was produced."; exit 0 }
+          foreach ($file in $files) {
+            [xml]$trx = Get-Content $file.FullName
+            $failed = $trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' }
+            foreach ($r in $failed) {
+              $msg = ($r.Output.ErrorInfo.Message -split "`n")[0]
+              $detail = ($r.Output.ErrorInfo.StackTrace -split "`n" | Select-Object -First 3) -join ' | '
+              Write-Host "::error title=$($r.testName)::$msg $detail"
+            }
+            Write-Host "Failed tests in $($file.Name): $(@($failed).Count)"
+          }
+

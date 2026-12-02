@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- UI automation (Phase 2 of the maturity batch, SEAN-approved
+         2026-12-01): FlaUI drives the REAL published shell over UIA3.
+         These tests are Windows-only and interactive-session-only; they
+         are marked [Trait("Category","UI")] and are run by the dedicated
+         ui-tests CI job, never by the headless Core gate. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Allow restore/build of the Windows target on non-Windows hosts
+         (same trick as the shell project) so the Linux gate build of the
+         solution still succeeds; the tests themselves only RUN on
+         Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <!-- FlaUI: pinned deliberately, like the WebView2 SDK in the shell.
+         MIT-licensed; registered in THIRD-PARTY-NOTICES.txt and
+         docs/PROJECT_RULES.md. Bump deliberately, not by reflex. -->
+    <PackageReference Include="FlaUI.Core" Version="5.0.0" />
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+  </ItemGroup>
+
+</Project>

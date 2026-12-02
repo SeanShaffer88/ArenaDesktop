@@ -323,6 +323,10 @@ public static class HelpCatalog
             "How do I use the prompt pad?",
             "prompt pad scratchpad scratch pad write draft jot copy clipboard paste quick temporary one prompt recents remembered remove clear ctrl shift p hand off arena page mode picker blank",
             HelpAction.None, null, null),
+        new HelpPage("smartscreen-warning",
+            "Windows SmartScreen warning",
+            "smartscreen windows protected your pc unrecognized app run anyway more info unsigned code signing certificate unknown publisher defender warning",
+            HelpAction.None, null, null),
     };
 
     public static HelpPage? ById(string? id) =>

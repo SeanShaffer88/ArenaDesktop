@@ -103,6 +103,24 @@ Two more library tools: Duplicate (under Delete) copies a prompt so you can edit
 
 When you fill in blanks, the dialog tells you which ones you left empty — anything you skip keeps its `[placeholder]` in the copied text rather than being silently dropped, and the status line names what survived after the copy. If you would rather the copied prompt not sit on the clipboard for the rest of the session, Settings → Behavior has a clipboard timeout: after 1, 2, 5, or 15 minutes ArenaDesktop clears it again — but only if it still holds exactly the text it copied, so anything you copy in the meantime is never touched.
 
+## Windows SmartScreen warning
+
+What you see: when you first run the ArenaDesktop installer or the portable app, Windows shows a blue screen saying "Windows protected your PC" and that it prevented an unrecognized app from starting.
+
+Why it happens: ArenaDesktop is free and open source, and it is not code-signed. Code signing means paying for a code-signing certificate — a yearly cost for a paid identity check — and this free project does not have one. SmartScreen warns about any new app that is not code-signed; it is not a scan result, and it does not mean Windows found anything wrong with the app. Signed, well-known apps skip the warning because they are signed and widely downloaded, not because they were proven safer.
+
+Try this:
+1. If you want to check the download first (recommended), do that before running it — see the steps below.
+2. On the blue SmartScreen screen, choose "More info".
+3. Choose "Run anyway". The button only appears after you choose "More info". Windows remembers your choice for that file, so you should not see the warning again for the same download.
+
+How to verify your download first:
+1. Download only from the official GitHub Releases page for ArenaDesktop (https://github.com/SeanShaffer88/ArenaDesktop/releases) — not from a mirror, a file-sharing site, or a link in a message.
+2. Every release carries a SHA256SUMS.txt file on its release page, listing the correct SHA-256 fingerprint for each download.
+3. In PowerShell, run: Get-FileHash .\ArenaDesktop-Setup-v0.1.0-x64.exe -Algorithm SHA256 — using the actual name of the file you downloaded.
+4. Check that the hash PowerShell shows matches the line for that file in SHA256SUMS.txt exactly. If it does not match, do not run the file — download it again from the official Releases page and check again.
+5. The source code is public on GitHub, so anyone can read it or build the app from it. ArenaDesktop's own in-app updater also does this same SHA-256 check automatically before it offers to install an update.
+
 ## How do I use the field pass?
 
 The field pass (⋯ menu → **Tools** → Field pass…, or Diagnostics → Field pass…) walks you through nine short checks that prove ArenaDesktop on this PC: the three layouts, the Battle Lab, Arena mode jumps, a battle with its journal entry, downloads, the tray and hotkey, the app lock, profile switching, and the update check.
@@ -170,6 +188,8 @@ An error box means one part of the app hit something it did not expect. Your ses
 Since v0.13.0 the box says **what** failed and **where** in the app it was thrown, and **Copy details** puts a short report on the clipboard: the exception, the app frame that threw it, and the last 25 lines of the log — passed through the same redaction check the support bundle uses, so an address, an email or anything token-shaped in the log is stripped before it is copied. Pasting that into a bug report is usually the difference between "it broke" and a fix.
 
 **Open log folder** takes you to `arenadesktop.log` if you would rather read it yourself: plain text, one line per event, rolled to `arenadesktop.log.old` at about 1 MB.
+
+Beside it sits `run.log`, the session log: one run's trail of what you did — windows opening, mode jumps, downloads starting and finishing, settings changes — plus the errors that interrupted it. Every line passes through the same redactor the log viewer uses before it is written, so API keys, passwords and tokens never reach the file. If ArenaDesktop ever exits because of an error, it opens `run.log` in your text editor itself, so the trail is in front of you without being asked for; a normal, clean exit never does.
 
 If it happens **every time you open Settings**, look at the top of the Settings window: since v0.13.0 a panel that cannot be read is named in a banner ("Some settings could not be shown") and the rest of the window still works. The name in that banner is the part worth reporting.
 

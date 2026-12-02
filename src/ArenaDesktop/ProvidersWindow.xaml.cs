@@ -119,7 +119,7 @@ public partial class ProvidersWindow : Window
     {
         if (Selected is not { } p) return;
         var key = KeyBox.Password.Trim();
-        if (key.Length == 0) { KeyStatus.Text = "Paste a key first."; return; }
+        if (key.Length == 0) { KeyStatus.Text = Strings.Get("Paste_a_key_first"); return; }
         try
         {
             _vault.SetKey(p.Id, key);
@@ -137,14 +137,14 @@ public partial class ProvidersWindow : Window
     {
         if (Selected is not { } p) return;
         _vault.RemoveKey(p.Id);
-        KeyStatus.Text = "Key: not set";
+        KeyStatus.Text = Strings.Get("Key_not_set");
     }
 
     private async void OnListModels(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } p) return;
         Harvest();
-        ModelsStatus.Text = "Asking the provider…";
+        ModelsStatus.Text = Strings.Get("Asking_the_provider");
         try
         {
             using var client = new ChatClient(new HttpClientHandler());

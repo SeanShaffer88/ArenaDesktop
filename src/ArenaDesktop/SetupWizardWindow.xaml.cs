@@ -39,7 +39,7 @@ public partial class SetupWizardWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Choose where ArenaDesktop saves downloads",
+            Title = Strings.Get("Choose_where_ArenaDesktop_saves_downloads"),
             InitialDirectory = Directory.Exists(DownloadsFolderText.Text)
                 ? DownloadsFolderText.Text
                 : AppPaths.DownloadsHint,

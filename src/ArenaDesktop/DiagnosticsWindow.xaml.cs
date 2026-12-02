@@ -130,17 +130,17 @@ public partial class DiagnosticsWindow : Window
         var last = _lastErrorProvider?.Invoke();
         if (last is null)
         {
-            CopyNote.Text = "No errors in the current log — nothing to copy.";
+            CopyNote.Text = Strings.Get("No_errors_in_the_current_log");
             return;
         }
         try
         {
             System.Windows.Clipboard.SetText(last);
-            CopyNote.Text = "Copied the most recent error (redacted).";
+            CopyNote.Text = Strings.Get("Copied_the_most_recent_error_redacted");
         }
         catch
         {
-            CopyNote.Text = "Couldn't copy — the clipboard is busy.";
+            CopyNote.Text = Strings.Get("Couldn_t_copy_the_clipboard_is");
         }
     }
 
@@ -152,7 +152,7 @@ public partial class DiagnosticsWindow : Window
         }
         catch (Exception ex)
         {
-            ReportText.Text = $"Diagnostics couldn't be collected ({ex.Message}). The log has the details.";
+            ReportText.Text = Strings.Format("Diagnostics_couldn_t_be_collected_arg0", ex.Message);
         }
         // The mode-route section (v0.3.0) is collected on demand, not
         // by the provider — re-attach the latest one so a Refresh (or
@@ -181,7 +181,7 @@ public partial class DiagnosticsWindow : Window
         _routeCheckRunning = true;
         CheckRoutesButton.IsEnabled = false;
         if (manual)
-            CopyNote.Text = "Checking the mode routes…";
+            CopyNote.Text = Strings.Get("Checking_the_mode_routes");
         try
         {
             _routeSection = await _onCheckModeRoutes();
@@ -189,12 +189,12 @@ public partial class DiagnosticsWindow : Window
             ReportText.ScrollToEnd();
             RouteStatusText.Text = $"Last checked {DateTime.Now:HH:mm}";
             if (manual)
-                CopyNote.Text = "Mode route check finished — the results are at the end of the report.";
+                CopyNote.Text = Strings.Get("Mode_route_check_finished_the_results");
         }
         catch (Exception ex)
         {
             if (manual)
-                CopyNote.Text = $"The mode route check failed ({ex.Message}). The log has the details.";
+                CopyNote.Text = Strings.Format("The_mode_route_check_failed_arg0", ex.Message);
         }
         finally
         {
@@ -210,11 +210,11 @@ public partial class DiagnosticsWindow : Window
         try
         {
             System.Windows.Clipboard.SetText(ReportText.Text);
-            CopyNote.Text = "Copied.";
+            CopyNote.Text = Strings.Get("Copied");
         }
         catch
         {
-            CopyNote.Text = "Couldn't copy — the clipboard is busy.";
+            CopyNote.Text = Strings.Get("Couldn_t_copy_the_clipboard_is");
         }
     }
 }

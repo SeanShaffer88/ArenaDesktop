@@ -34,7 +34,7 @@ public static class SettingsSearch
         new SettingsSectionInfo(ProfilesId, "Account profiles",
             "profile account sign-in rename accent color dot switch remove add copy settings start page home custom url zoom downloads folder data size last used shortcut desktop storage cap limit cache cleanup export restore backup preferences profile settings site data cookies"),
         new SettingsSectionInfo(AppearanceId, "Appearance & toolbar",
-            "theme dark light follow windows system accent color shell text size font scale toolbar customize reorder hide show buttons layout compact focus left rail standard reset appearance dim dimming dimmed reading quieter"),
+            "theme dark light follow windows system accent color shell text size font scale toolbar customize reorder hide show buttons layout compact focus left rail standard reset appearance dim dimming dimmed reading quieter language"),
         new SettingsSectionInfo(ZoomId, "Zoom",
             "zoom default percent bigger smaller text size page extended range low vision 500"),
         new SettingsSectionInfo(AccessibilityId, "Keyboard & accessibility",

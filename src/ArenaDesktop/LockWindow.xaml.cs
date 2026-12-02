@@ -31,7 +31,7 @@ public partial class LockWindow : Window
         _record = record;
         _throttle = throttle;
         InitializeComponent();
-        LeaveButton.Content = exitOnClose ? "Exit ArenaDesktop" : "Stay locked";
+        LeaveButton.Content = exitOnClose ? Strings.Get("Exit_ArenaDesktop") : Strings.Get("Stay_locked");
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         Loaded += (_, _) =>
         {
@@ -82,8 +82,8 @@ public partial class LockWindow : Window
         PasswordEntry.Clear();
         PasswordEntry.Focus();
         StatusText.Text = startedCooldown
-            ? "That's not the right password. Too many wrong tries — wait for the countdown, then try again."
-            : $"That's not the right password. ({_throttle.ConsecutiveFailures} of {AppLockThrottle.FailuresBeforeCooldown} tries before a short pause)";
+            ? Strings.Get("That_s_not_the_right_password")
+            : Strings.Format("That_s_not_the_right_password_bbe5", _throttle.ConsecutiveFailures, AppLockThrottle.FailuresBeforeCooldown);
         RefreshCooldownUi();
     }
 
@@ -95,7 +95,7 @@ public partial class LockWindow : Window
         {
             UnlockButton.IsEnabled = false;
             var seconds = Math.Max(1, (int)Math.Ceiling(_throttle.RemainingCooldown(now).TotalSeconds));
-            StatusText.Text = $"Too many wrong tries. Try again in {seconds} s…";
+            StatusText.Text = Strings.Format("Too_many_wrong_tries_Try_again", seconds);
             if (!_cooldownTimer.IsEnabled)
                 _cooldownTimer.Start();
         }
@@ -103,8 +103,10 @@ public partial class LockWindow : Window
         {
             UnlockButton.IsEnabled = true;
             _cooldownTimer.Stop();
-            if (StatusText.Text.StartsWith("Too many wrong tries. Try again", StringComparison.Ordinal))
-                StatusText.Text = "You can try again now.";
+            if (StatusText.Text.StartsWith(
+                    Strings.Get("Too_many_wrong_tries_Try_again").Split('{')[0].TrimEnd(),
+                    StringComparison.Ordinal))
+                StatusText.Text = Strings.Get("You_can_try_again_now");
         }
     }
 }

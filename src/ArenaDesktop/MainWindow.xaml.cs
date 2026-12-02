@@ -239,7 +239,13 @@ public partial class MainWindow : Window
             CancelDownloadButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
             if (active) StatusText.ToolTip = "";
         };
-        _downloads.Completed += () => StatusText.ToolTip = "Click to open the file";
+        _downloads.Completed += () => StatusText.ToolTip = Strings.Get("Click_to_open_the_file");
+        // Phase 5: the session log's download trail (kinds only — the
+        // tracker already keeps file names out of its events, and the
+        // redactor backstops the log itself).
+        _downloads.Started += () => SessionLog.Record(AppPaths.RunLogPath, "download-started");
+        _downloads.Completed += () => SessionLog.Record(AppPaths.RunLogPath, "download-completed");
+        _downloads.Failed += () => SessionLog.Record(AppPaths.RunLogPath, "download-failed");
         // S2 #19: taskbar progress mirror. A failure latches the Error
         // state until the next download starts.
         _downloads.Started += () => { _downloadError = false; UpdateTaskbarProgress(); };
@@ -285,11 +291,12 @@ public partial class MainWindow : Window
         _downloads.Completed += () =>
         {
             if (_downloads.CompletedPath is { } path)
-                Announcer.Polite(AnnouncementText.DownloadCompleted(Path.GetFileName(path)));
+                Announcer.Polite(Strings.CoreFormat("announce.download.completed", Path.GetFileName(path)));
         };
         _downloads.Failed += () =>
-            Announcer.Assertive(AnnouncementText.DownloadFailed(
-                _downloads.LastFailedName ?? "A download", _downloads.LastFailedReason));
+            Announcer.Assertive(string.IsNullOrWhiteSpace(_downloads.LastFailedReason)
+                ? Strings.CoreFormat("announce.download.failed", _downloads.LastFailedName ?? Strings.Get("A_download"))
+                : Strings.CoreFormat("announce.download.failed.reason", _downloads.LastFailedName ?? Strings.Get("A_download"), _downloads.LastFailedReason));
 
         // S6 #58: the ring around the web view lights up while
         // keyboard focus is inside the page, so a keyboard user can
@@ -387,86 +394,6 @@ public partial class MainWindow : Window
             ? (System.Windows.Media.Brush)FindResource("AccentBrush")
             : System.Windows.Media.Brushes.Transparent;
 
-    /// <summary>
-    /// Rebuild the toolbar button strips from the saved layout (S5 #45):
-    /// the XAML declares the buttons once (handlers, tooltips, styles);
-    /// this only re-parents them into the user's order and omits the
-    /// hidden ones. The ⋯ menu button is not a layout item — it is
-    /// re-added last, always.
-    /// </summary>
-    private void ApplyToolbarLayout()
-    {
-        var elements = new Dictionary<string, FrameworkElement>
-        {
-            ["back"] = BackButton,
-            ["forward"] = ForwardButton,
-            ["reload"] = ReloadButton,
-            ["home"] = HomeButton,
-            ["zoomout"] = ZoomOutButton,
-            ["zoomlabel"] = ZoomLabel,
-            ["zoomin"] = ZoomInButton,
-            ["pin"] = PinButton,
-            ["browser"] = BrowserButton,
-        };
-        LeftStrip.Children.Clear();
-        foreach (var id in ToolbarLayout.VisibleIds(_settings.ToolbarOrder, _settings.ToolbarHidden, ToolbarGroup.Left))
-            LeftStrip.Children.Add(elements[id]);
-        RightStrip.Children.Clear();
-        foreach (var id in ToolbarLayout.VisibleIds(_settings.ToolbarOrder, _settings.ToolbarHidden, ToolbarGroup.Right))
-            RightStrip.Children.Add(elements[id]);
-        RightStrip.Children.Add(MenuButton);
-    }
-
-    /// <summary>
-    /// Apply the active shell layout's chrome (v0.2.0) — the Core
-    /// metrics decide: the toolbar/status row heights, which status
-    /// presentation shows, the ⋯ menu's layout checkmarks, and the
-    /// Left Rail. The root grid's rows are fixed by the XAML layout:
-    /// 0 = toolbar, last = status bar; column 0 is the rail.
-    /// </summary>
-    private void ApplyShellLayout()
-    {
-        var metrics = ShellLayoutMetrics.For(_settings.ShellLayout);
-        if (Content is System.Windows.Controls.Grid root && root.RowDefinitions.Count >= 2)
-        {
-            root.RowDefinitions[0].Height = new GridLength(metrics.ToolbarHeight);
-            root.RowDefinitions[root.RowDefinitions.Count - 1].Height = new GridLength(metrics.StatusBarHeight);
-        }
-        StatusBar.Visibility = metrics.StatusBarVisible && !_focusMode
-            ? Visibility.Visible : Visibility.Collapsed;
-        StatusPill.Visibility = metrics.StatusPillVisible && !_focusMode
-            ? Visibility.Visible : Visibility.Collapsed;
-        StandardLayoutItem.IsChecked = _settings.ShellLayout == ShellLayout.Standard;
-        CompactFocusItem.IsChecked = _settings.ShellLayout == ShellLayout.CompactFocus;
-        LeftRailLayoutItem.IsChecked = _settings.ShellLayout == ShellLayout.LeftRail;
-        ApplyRailChrome(metrics);
-        // Left Rail: the rail carries navigation, the Arena modes,
-        // Downloads, profile switching and the ⋯ menu, so the top
-        // strip keeps only the title/address and the zoom cluster —
-        // the thin strip the layout promises. Every other layout
-        // shows the full strips. (The pin and Open-in-browser stay
-        // one ⋯-menu click away in that layout.)
-        var rail = metrics.RailVisible;
-        LeftStrip.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
-        PinButton.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
-        BrowserButton.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
-        MenuButton.Visibility = rail ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    /// <summary>
-    /// The Left Rail's column and visibility, resolved against the
-    /// window's transient states: focus mode and full screen hide ALL
-    /// chrome, the rail included, and leaving either restores the rail
-    /// when the active layout wants one. Called from ApplyShellLayout
-    /// (layout changes), SetFocusMode and SetFullScreen, so every path
-    /// that changes any of those inputs re-resolves it.
-    /// </summary>
-    private void ApplyRailChrome(ShellLayoutMetrics metrics)
-    {
-        var show = metrics.RailVisible && !_focusMode && !_isFullScreen;
-        LeftRail.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        RailColumn.Width = new GridLength(show ? metrics.RailWidth : 0);
-    }
 
     // ───────────── enhancement pack: reading time, dimming, arrival ─────────────
 
@@ -659,7 +586,7 @@ public partial class MainWindow : Window
     {
         _arrivalTimer.Stop();
         if (StatusText.Text.StartsWith("Arrived at ", StringComparison.Ordinal))
-            SetStatus("Ready");
+            SetStatus(Strings.Get("Ready"));
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)
@@ -714,6 +641,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        SessionLog.Record(AppPaths.RunLogPath, "window-open");
         ApplyDarkTitleBar();
         // S8 #73: the window is up — the first startup milestone.
         _startupClock?.MarkWindowShown();
@@ -1107,7 +1035,7 @@ public partial class MainWindow : Window
         {
             DefaultBackgroundColor = ThemeManager.BrowserBackground,
         };
-        System.Windows.Automation.AutomationProperties.SetName(control, "Arena web content");
+        System.Windows.Automation.AutomationProperties.SetName(control, Strings.Get("Arena_web_content"));
         // S6 #58 focus ring: named handlers, re-attached per control.
         control.GotKeyboardFocus += OnBrowserGotKeyboardFocus;
         control.LostKeyboardFocus += OnBrowserLostKeyboardFocus;
@@ -2064,13 +1992,14 @@ public partial class MainWindow : Window
     {
         if (!ArenaModes.TryGet(modeId, out var mode))
             mode = ArenaModes.All[0];
+        SessionLog.Record(AppPaths.RunLogPath, "mode-jump", mode.Id);
         NavigateArenaMode(mode.Id);
         Browser.Focus();
         // v0.9.0: the session window has always offered "prompts copied",
         // and nothing ever incremented it. Every copy that hands a prompt
         // to Arena now counts itself here and in OnPromptPadCopied.
         _session.RecordPromptCopied();
-        SetStatus($"Battle Lab prompt copied — click the prompt box on {mode.Label} and paste (Ctrl+V).");
+        SetStatus(Strings.Format("Battle_Lab_prompt_copied_click_the", Strings.Core($"mode.{mode.Id}.label")));
     }
 
     /// <summary>Open Settings on a visible window (tray menu and the --settings launch flag, S4 #32/#33).</summary>
@@ -2416,13 +2345,11 @@ public partial class MainWindow : Window
             _webInitFailed = true;
             _log.Error("WebView2 Runtime not found");
             ShowOverlay(
-                "The WebView2 Runtime is missing",
-                "ArenaDesktop displays Arena with Microsoft's WebView2 Runtime. " +
-                "It ships with Windows 11 and most Windows 10 PCs, but this PC does not have it yet. " +
-                "Download the small Evergreen installer from Microsoft, run it, then retry.",
-                "Download WebView2 Runtime",
+                Strings.Get("The_WebView2_Runtime_is_missing"),
+                Strings.Get("ArenaDesktop_displays_Arena_with_Microsoft_s"),
+                Strings.Get("Download_WebView2_Runtime"),
                 () => OpenExternal(WebView2BootstrapperUrl));
-            SetStatus("WebView2 Runtime missing — see the message above");
+            SetStatus(Strings.Get("WebView2_Runtime_missing_see_the_message"));
             return;
         }
         catch (Exception ex)
@@ -2430,10 +2357,9 @@ public partial class MainWindow : Window
             _webInitFailed = true;
             _log.Error($"WebView2 init failed: {ex.GetType().Name}: {ex.Message}");
             ShowOverlay(
-                "Arena could not start",
-                $"Something went wrong starting the web view ({ex.Message}). " +
-                $"The log at {AppPaths.LogPath} has the details.",
-                "Retry", null);
+                Strings.Get("Arena_could_not_start"),
+                Strings.Format("Something_went_wrong_starting_the_web", ex.Message, AppPaths.LogPath),
+                Strings.Get("Retry"), null);
             return;
         }
 
@@ -2500,7 +2426,7 @@ public partial class MainWindow : Window
         if (_safeMode && restoreUrl is null)
             _log.Info("Safe mode: starting at the Arena home page (no last-page restore, update check skipped)");
         core.Navigate(navigateTo);
-        SetStatus(_safeMode ? "Safe mode — Loading Arena…" : "Loading Arena…");
+        SetStatus(_safeMode ? Strings.Get("Safe_mode_Loading_Arena") : Strings.Get("Loading_Arena"));
         StartWatchdog();
 
         string envVersion()
@@ -2631,7 +2557,7 @@ public partial class MainWindow : Window
                 _log.Warn($"Blocked navigation: {UrlPolicy.RedactForLog(e.Uri)}");
                 RecordPrivacy(PrivacyEventCategory.BlockedNavigation, SchemeOf(e.Uri), HostOf(e.Uri));
                 if (SenderIsActive(sender))
-                    SetStatus("That link can't open inside ArenaDesktop");
+                    SetStatus(Strings.Get("That_link_can_t_open_inside"));
                 break;
             case LinkDisposition.ExternalBrowser:
                 // A same-tab link or redirect to a site that isn't Arena
@@ -2669,7 +2595,7 @@ public partial class MainWindow : Window
             if (active)
             {
                 Overlay.Visibility = Visibility.Collapsed;
-                SetStatus("Ready");
+                SetStatus(Strings.Get("Ready"));
                 // S8 #71/#76: a successful load closes the recovery
                 // incident and refills both automatic budgets.
                 _recovery.OnPageLoaded();
@@ -2711,11 +2637,11 @@ public partial class MainWindow : Window
                 // Enhancement pack: the overlay also names the raw error
                 // status and what it means, in plain words.
                 ShowOverlay(
-                    "Arena couldn't be reached",
+                    Strings.Get("Arena_couldn_t_be_reached"),
                     LoadFailureClassifier.MessageFor(e.WebErrorStatus.ToString()),
                     "Retry", null,
                     errorStatus: e.WebErrorStatus.ToString());
-                SetStatus($"Load failed: {e.WebErrorStatus}");
+                SetStatus(Strings.Format("Load_failed_arg0", e.WebErrorStatus));
             }
         }
         if (active)
@@ -2795,13 +2721,13 @@ public partial class MainWindow : Window
             case LinkDisposition.ExternalBrowser:
                 OpenExternal(e.Uri);
                 if (SenderIsActive(sender))
-                    SetStatus("Opened link in your browser");
+                    SetStatus(Strings.Get("Opened_link_in_your_browser"));
                 break;
             default:
                 _log.Warn($"Blocked new-window request: {UrlPolicy.RedactForLog(e.Uri)}");
                 RecordPrivacy(PrivacyEventCategory.BlockedNewWindow, SchemeOf(e.Uri), HostOf(e.Uri));
                 if (SenderIsActive(sender))
-                    SetStatus("That link was blocked");
+                    SetStatus(Strings.Get("That_link_was_blocked"));
                 break;
         }
     }
@@ -2852,7 +2778,7 @@ public partial class MainWindow : Window
         {
             FileName = suggestedName,
             InitialDirectory = initialDirectory,
-            Title = "Save download",
+            Title = Strings.Get("Save_download"),
         };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
@@ -2882,7 +2808,7 @@ public partial class MainWindow : Window
             {
                 e.Cancel = true;
                 _log.Info($"Download cancelled at save prompt: {suggestedName}");
-                SetStatus("Download cancelled");
+                SetStatus(Strings.Get("Download_cancelled"));
                 return;
             }
         }
@@ -2915,7 +2841,7 @@ public partial class MainWindow : Window
                         {
                             e.Cancel = true;
                             _log.Info($"Download cancelled at collision save prompt: {suggestedName}");
-                            SetStatus("Download cancelled");
+                            SetStatus(Strings.Get("Download_cancelled"));
                             return;
                         }
                         candidate = chosen;
@@ -2965,12 +2891,12 @@ public partial class MainWindow : Window
         var failed = _downloads.TakeSessionFailed(sessionFailedId);
         if (failed is null)
         {
-            SetStatus("That download can't be retried anymore (retries last for this session only)");
+            SetStatus(Strings.Get("That_download_can_t_be_retried"));
             return;
         }
         if (!_webReady || _env is null)
         {
-            SetStatus("Wait for Arena to load, then retry the download");
+            SetStatus(Strings.Get("Wait_for_Arena_to_load_then"));
             return;
         }
         try
@@ -2983,13 +2909,13 @@ public partial class MainWindow : Window
             }
             // Log host+path only — the full URI may carry a signed token.
             _log.Info($"Retrying download: {failed.FileName} from {UrlPolicy.RedactForLog(failed.Uri)}");
-            SetStatus($"Retrying download: {failed.FileName}…");
+            SetStatus(Strings.Format("Retrying_download_arg0", failed.FileName));
             RetryBrowser.CoreWebView2.Navigate(failed.Uri);
         }
         catch (Exception ex)
         {
             _log.Warn($"Retry download failed to start: {ex.Message}");
-            SetStatus($"Couldn't retry {failed.FileName}");
+            SetStatus(Strings.Format("Couldn_t_retry_arg0_42bb", failed.FileName));
         }
     }
 
@@ -3135,7 +3061,7 @@ public partial class MainWindow : Window
                     TrayIconPlanner.Plan(false, signal).BadgeText);
                 TaskbarItemInfo.Description = signal.Kind == AttentionKind.Count
                     ? TrayIconPlanner.TooltipSuffix(signal).TrimStart(' ', '·')
-                    : "ArenaDesktop — attention";
+                    : Strings.Get("ArenaDesktop_attention");
             }
             else
             {
@@ -3228,7 +3154,7 @@ public partial class MainWindow : Window
             case RecoveryDecision.ReloadPage:
                 _log.Info("Recovery: reloading the page automatically (one automatic recovery per incident)");
                 if (active)
-                    SetStatus("The page stopped responding — reloading it");
+                    SetStatus(Strings.Get("The_page_stopped_responding_reloading_it"));
                 try
                 {
                     var target = view?.LastGoodUrl
@@ -3248,7 +3174,7 @@ public partial class MainWindow : Window
             case RecoveryDecision.RecreateWebView:
                 _log.Info("Recovery: recreating the web view automatically (one automatic recovery per incident)");
                 if (active)
-                    SetStatus("The web view stopped — rebuilding it");
+                    SetStatus(Strings.Get("The_web_view_stopped_rebuilding_it"));
                 await RecreateWebViewAsync();
                 break;
             case RecoveryDecision.ShowFailureOverlay:
@@ -3268,7 +3194,7 @@ public partial class MainWindow : Window
                 break;
             default:
                 if (active)
-                    SetStatus($"Web view problem: {e.ProcessFailedKind}");
+                    SetStatus(Strings.Format("Web_view_problem_arg0", e.ProcessFailedKind));
                 break;
         }
     }
@@ -3277,10 +3203,10 @@ public partial class MainWindow : Window
     {
         _history.NoteClosedPage(_lastGoodUrl);
         ShowOverlay(
-            "The page stopped responding",
-            "Arena's web view closed unexpectedly, and the automatic recovery didn't fix it. Reloading usually does, and your work is saved in the cloud.",
-            "Reload Arena", null);
-        SetStatus($"Web view problem: {kindName}");
+            Strings.Get("The_page_stopped_responding"),
+            Strings.Get("Arena_s_web_view_closed_unexpectedly"),
+            Strings.Get("Reload_Arena"), null);
+        SetStatus(Strings.Format("Web_view_problem_arg0", kindName));
     }
 
     /// <summary>
@@ -3398,21 +3324,11 @@ public partial class MainWindow : Window
         _watchdog.Snooze(DateTimeOffset.UtcNow);
         WatchdogBanner.Visibility = Visibility.Collapsed;
         _log.Info("Watchdog: user chose Wait — quiet for 2 minutes");
-        SetStatus("Page left as-is — the responsiveness check is paused for 2 minutes");
+        SetStatus(Strings.Get("Page_left_as_is_the_responsiveness"));
     }
 
     // ───────────────────────── UI actions ─────────────────────────
 
-    private void UpdateNavButtons()
-    {
-        if (!_webReady) return;
-        BackButton.IsEnabled = Browser.CanGoBack;
-        ForwardButton.IsEnabled = Browser.CanGoForward;
-        // The Left Rail's pair mirrors the toolbar's (same handlers,
-        // same state) in the layout where the toolbar pair is hidden.
-        RailBackButton.IsEnabled = BackButton.IsEnabled;
-        RailForwardButton.IsEnabled = ForwardButton.IsEnabled;
-    }
 
     /// <summary>
     /// The last line written into the status bar, for the duplicate check
@@ -3706,12 +3622,6 @@ public partial class MainWindow : Window
         MoreMenu.IsOpen = true;
     }
 
-    /// <summary>The Left Rail's mode buttons: the same ArenaModes dispatch as Ctrl+1…Ctrl+9 and the ⋯ menu's Arena modes submenu — the button's Tag carries the mode id.</summary>
-    private void OnRailArenaMode(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button button && button.Tag is string modeId)
-            NavigateArenaMode(modeId);
-    }
 
     /// <summary>
     /// The Left Rail's profile button: a switch-profile menu built
@@ -3953,6 +3863,7 @@ public partial class MainWindow : Window
             catch (Exception ex) { _log.Warn($"Saving deferred-deletion queue failed: {ex.Message}"); }
         }
         _log.Info("Settings updated");
+        SessionLog.Record(AppPaths.RunLogPath, "settings-changed");
     }
 
     /// <summary>
@@ -4006,9 +3917,8 @@ public partial class MainWindow : Window
             return;
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
-            $"Switch to profile \"{target.Name}\"?\n\n" +
-            "ArenaDesktop restarts now with that profile's sign-in.",
-            "Switch profile", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Strings.Format("Switch_to_profile_arg0_ArenaDesktop_restarts_d0fc", target.Name),
+            Strings.Get("Switch_profile"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             FocusReturn.Restore(invoker);
@@ -4055,8 +3965,8 @@ public partial class MainWindow : Window
         ProfileItem.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
         ProfileSeparator.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
         if (multi && active is not null)
-            ProfileItem.Header = $"Profile: {Profiles.MenuLabel(active)}";
-        _tray.SetText(multi && active is not null ? $"ArenaDesktop — {Profiles.MenuLabel(active)}" : "ArenaDesktop");
+            ProfileItem.Header = Strings.Format("Profile_arg0", Profiles.MenuLabel(active));
+        _tray.SetText(multi && active is not null ? Strings.Format("Tray_ProfileTitle", Profiles.MenuLabel(active)) : "ArenaDesktop");
         // S4 #37: the tray icon carries the active profile's tint.
         _tray.SetProfileColor(active?.DisplayColor);
         RebuildSwitchProfileMenu();
@@ -4086,11 +3996,11 @@ public partial class MainWindow : Window
             var env = (sender as CoreWebView2)?.Environment ?? _env!;
 
             var openItem = env.CreateContextMenuItem(
-                "Open link in browser", null, CoreWebView2ContextMenuItemKind.Command);
+                Strings.Get("Open_link_in_browser"), null, CoreWebView2ContextMenuItemKind.Command);
             openItem.CustomItemSelected += (_, _) => OpenExternal(linkUri);
 
             var copyItem = env.CreateContextMenuItem(
-                "Copy link address", null, CoreWebView2ContextMenuItemKind.Command);
+                Strings.Get("Copy_link_address"), null, CoreWebView2ContextMenuItemKind.Command);
             copyItem.CustomItemSelected += (_, _) =>
             {
                 try { System.Windows.Clipboard.SetText(linkUri); }
@@ -4151,7 +4061,7 @@ public partial class MainWindow : Window
         if (choice == ClearDataChoice.Cache || !_webReady)
             return;
         Browser.CoreWebView2.Navigate(UrlPolicy.HomeUrl);
-        SetStatus("Browsing data cleared — sign in to Arena to continue");
+        SetStatus(Strings.Get("Browsing_data_cleared_sign_in_to"));
     }
 
     /// <summary>
@@ -4167,7 +4077,7 @@ public partial class MainWindow : Window
         var deferral = e.GetDeferral();
         try
         {
-            var host = HostOf(e.RequestUri) ?? "(unknown host)";
+            var host = HostOf(e.RequestUri) ?? Strings.Get("(unknown host)");
             if (_certDecisions.TryGetValue(host, out var remembered))
             {
                 e.Action = remembered
@@ -4180,18 +4090,17 @@ public partial class MainWindow : Window
             try
             {
                 var cert = e.ServerCertificate;
-                details = $"\n\nCertificate: {cert.Subject}\nIssued by: {cert.Issuer}\n" +
-                          $"Valid: {cert.ValidFrom:yyyy-MM-dd} to {cert.ValidTo:yyyy-MM-dd}";
+                details = "\n\n" + Strings.Format("Certificate_arg0", cert.Subject) + "\n" + Strings.Format("Issued_by_arg0", cert.Issuer) + "\n" +
+                          Strings.Format("Valid_arg0_to_arg1", cert.ValidFrom.ToString("yyyy-MM-dd"), cert.ValidTo.ToString("yyyy-MM-dd"));
             }
             catch { /* the explainer + error name still carry the dialog */ }
             var invoker = FocusReturn.Capture();
             var answer = System.Windows.MessageBox.Show(this,
-                $"A certificate problem was found for {host}.\n\n" +
-                $"{ConnectionInfo.CertificateErrorExplainer}\n\n" +
-                $"{ConnectionInfo.DescribeCertificateError(e.ErrorStatus.ToString())}{details}\n\n" +
-                "Go back (recommended), or continue anyway? Continuing applies to this site " +
-                "for the rest of this session only — restarting ArenaDesktop forgets it.",
-                "Certificate warning", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                Strings.Format("A_certificate_problem_was_found_for", host) + "\n\n" +
+                Strings.Core("connection.cert.explainer") + "\n\n" +
+                LocalizedCertError(e.ErrorStatus.ToString()) + details + "\n\n" +
+                Strings.Get("Go_back_recommended_or_continue_anyway"),
+                Strings.Get("Certificate_warning"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
                 MessageBoxResult.No);
             FocusReturn.Restore(invoker);
             var proceed = answer == MessageBoxResult.Yes;
@@ -4218,18 +4127,17 @@ public partial class MainWindow : Window
     private async void OnConnectionSecurity(object sender, RoutedEventArgs e)
     {
         var url = _webReady ? Browser.Source?.ToString() : null;
-        var lines = ConnectionInfo.SecurityLine(url);
+        var lines = LocalizedSecurityLine(url);
         var version = _privacyGateway.RuntimeVersion;
-        lines += $"\n\nWebView2 runtime: {version ?? "(unknown)"}";
+        lines += "\n\n" + Strings.Format("WebView2_runtime_arg0", version ?? Strings.Get("(unknown)"));
         var continuedHosts = _certDecisions.Where(kv => kv.Value).Select(kv => kv.Key).ToList();
         if (continuedHosts.Count > 0)
         {
-            lines += $"\n\nThis session, you chose to continue past certificate warnings for: " +
-                     $"{string.Join(", ", continuedHosts)}. Restarting ArenaDesktop forgets those choices.";
+            lines += "\n\n" + Strings.Format("This_session_you_chose_to_continue", string.Join(", ", continuedHosts));
         }
         var canForget = continuedHosts.Count > 0 && _webReady;
         var invoker = FocusReturn.Capture();
-        var answer = System.Windows.MessageBox.Show(this, lines, "Connection security",
+        var answer = System.Windows.MessageBox.Show(this, lines, Strings.Get("Connection_security_9f26"),
             canForget ? MessageBoxButton.YesNo : MessageBoxButton.OK,
             MessageBoxImage.Information);
         FocusReturn.Restore(invoker);
@@ -4240,7 +4148,7 @@ public partial class MainWindow : Window
                 await Browser.CoreWebView2.ClearServerCertificateErrorActionsAsync();
                 _certDecisions.Clear();
                 _log.Info("Session certificate-error choices forgotten from the connection dialog");
-                SetStatus("Certificate choices forgotten — you'll be asked again");
+                SetStatus(Strings.Get("Certificate_choices_forgotten_you_ll_be"));
             }
             catch (Exception ex)
             {
@@ -4535,6 +4443,7 @@ public partial class MainWindow : Window
         ShowFromTray();
         if (!ArenaModes.TryGet(modeId, out var mode))
             mode = ArenaModes.All[0];
+        SessionLog.Record(AppPaths.RunLogPath, "mode-jump", mode.Id);
         // Modes pack (v0.3.0): record the mode for the ACTIVE profile —
         // the "Last mode I used" startup choice resolves from this.
         // Every surface funnels through here, so one recording point
@@ -4654,7 +4563,7 @@ public partial class MainWindow : Window
         ShowFromTray();
         if (!_webReady)
         {
-            SetStatus("Arena isn't ready yet — Quick ask will work once the page has loaded");
+            SetStatus(Strings.Get("Arena_isn_t_ready_yet_Quick"));
             return;
         }
         try { Browser.Focus(); }
@@ -4726,7 +4635,7 @@ public partial class MainWindow : Window
         if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
         {
             e.Handled = true;
-            SetStatus("Files attach on the Arena page — drop them onto the conversation, not the toolbar");
+            SetStatus(Strings.Get("Files_attach_on_the_Arena_page"));
         }
     }
 
@@ -4737,9 +4646,9 @@ public partial class MainWindow : Window
         _dropHintOn = on;
         RefreshWebFocusRing();
         if (on)
-            SetStatus("Drop on the Arena page to attach the file to your conversation");
+            SetStatus(Strings.Get("Drop_on_the_Arena_page_to"));
         else if (_webReady && !_downloads.IsTransferring)
-            SetStatus("Ready");
+            SetStatus(Strings.Get("Ready"));
     }
 
     // ───────────────────────── update check (v0.2.0) ─────────────────────────
@@ -4795,7 +4704,7 @@ public partial class MainWindow : Window
         if (!scope.Entered)
             return;
         if (manual)
-            SetStatus("Checking for updates…");
+            SetStatus(Strings.Get("Checking_for_updates"));
         _settings.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
         var version = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
         var outcome = await UpdateService.CheckAsync(version, _settings.UpdateChannel, _log);
@@ -4805,14 +4714,14 @@ public partial class MainWindow : Window
                 _updateTag = outcome.Tag;
                 _updateUrl = outcome.Url;
                 _updateRelease = outcome.Release;
-                UpdateItem.Header = $"⬆ Update available: {outcome.Tag}";
-                UpdateItem.ToolTip = "Download and install the update inside ArenaDesktop";
-                SetStatus($"ArenaDesktop {outcome.Tag} is available — see the ⋯ menu");
+                UpdateItem.Header = Strings.Format("Update_available_arg0", outcome.Tag);
+                UpdateItem.ToolTip = Strings.Get("Download_and_install_the_update_inside");
+                SetStatus(Strings.Format("ArenaDesktop_arg0_is_available_see_the", outcome.Tag));
                 // S6 #54: screen readers hear the update notice too.
-                Announcer.Polite(AnnouncementText.UpdateAvailable(outcome.Tag ?? "new version"));
+                Announcer.Polite(Strings.CoreFormat("announce.update", outcome.Tag ?? Strings.Get("new_version")));
                 break;
             case UpdateOutcomeKind.UpToDate:
-                if (manual) SetStatus($"You're up to date (v{version.ToString(3)})");
+                if (manual) SetStatus(Strings.Format("You_re_up_to_date_v", version.ToString(3)));
                 break;
             // Enhancement pack: the failure copy names the cause and
             // the next step in one line, instead of a shrug.
@@ -4840,43 +4749,6 @@ public partial class MainWindow : Window
 
     // ─────────────────── v0.5.0 Slice 1 (items 1–12) ───────────────────
 
-    // #1 Find in page — CoreWebView2.Find (pinned SDK 1.0.4258.31).
-    /// <summary>
-    /// Run a remappable action (S6 #53): if the pressed gesture matches
-    /// an action's effective gesture (the user's override or the
-    /// default), run it and report handled. Settings writes overrides
-    /// in Core's canonical text and effective gestures are parsed back,
-    /// so this is a plain equality check per action.
-    /// </summary>
-    private bool TryRemappedShortcut(Key key, ModifierKeys modifiers)
-    {
-        if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0)
-            return false;
-        var gesture = new ShortcutGesture(ToGestureModifiers(modifiers), key.ToString());
-        foreach (var action in ShortcutCatalog.Remappable)
-        {
-            if (!ShortcutBindings.EffectiveGesture(action.Id, _settings.ShortcutOverrides).Equals(gesture))
-                continue;
-            switch (action.Id)
-            {
-                case ShortcutCatalog.SettingsId: OnSettings(this, new RoutedEventArgs()); break;
-                case ShortcutCatalog.DownloadsId: OnDownloads(this, new RoutedEventArgs()); break;
-                case ShortcutCatalog.HomeId: OnHome(this, new RoutedEventArgs()); break;
-                default: break;
-            }
-            return true;
-        }
-        return false;
-    }
-
-    private static GestureModifiers ToGestureModifiers(ModifierKeys modifiers)
-    {
-        var result = GestureModifiers.None;
-        if (modifiers.HasFlag(ModifierKeys.Control)) result |= GestureModifiers.Control;
-        if (modifiers.HasFlag(ModifierKeys.Alt)) result |= GestureModifiers.Alt;
-        if (modifiers.HasFlag(ModifierKeys.Shift)) result |= GestureModifiers.Shift;
-        return result;
-    }
 
     private void OnFind(object sender, RoutedEventArgs e) => ShowFindBar();
 
@@ -4994,7 +4866,7 @@ public partial class MainWindow : Window
     {
         if (!_webReady) return;
         try { Browser.CoreWebView2.ShowPrintUI(); }
-        catch (Exception ex) { _log.Warn($"Print failed: {ex.Message}"); SetStatus("Printing isn't available right now"); }
+        catch (Exception ex) { _log.Warn($"Print failed: {ex.Message}"); SetStatus(Strings.Get("Printing_isn_t_available_right_now")); }
     }
 
     private async void OnSaveAsPdf(object sender, RoutedEventArgs e)
@@ -5004,7 +4876,7 @@ public partial class MainWindow : Window
         {
             Filter = "PDF file (*.pdf)|*.pdf",
             FileName = "arena-page.pdf",
-            Title = "Save page as PDF",
+            Title = Strings.Get("Save_page_as_PDF"),
         };
         // S6 #56: even a common dialog returns focus to the invoker.
         var invoker = FocusReturn.Capture();
@@ -5015,13 +4887,13 @@ public partial class MainWindow : Window
         {
             var printSettings = Browser.CoreWebView2.Environment.CreatePrintSettings();
             var ok = await Browser.CoreWebView2.PrintToPdfAsync(dialog.FileName, printSettings);
-            SetStatus(ok ? $"Saved PDF to {Path.GetFileName(dialog.FileName)}" : "Saving the PDF failed");
+            SetStatus(ok ? Strings.Format("Saved_PDF_to_arg0", Path.GetFileName(dialog.FileName)) : Strings.Get("Saving_the_PDF_failed"));
             if (!ok) _log.Warn("PrintToPdfAsync reported failure");
         }
         catch (Exception ex)
         {
             _log.Warn($"Save as PDF failed: {ex.Message}");
-            SetStatus("Saving the PDF failed");
+            SetStatus(Strings.Get("Saving_the_PDF_failed"));
         }
     }
 
@@ -5030,8 +4902,8 @@ public partial class MainWindow : Window
     {
         var src = Browser.Source?.ToString();
         if (string.IsNullOrEmpty(src)) return;
-        try { System.Windows.Clipboard.SetText(src); SetStatus("Page address copied"); }
-        catch { SetStatus("Couldn't copy the page address"); }
+        try { System.Windows.Clipboard.SetText(src); SetStatus(Strings.Get("Page_address_copied")); }
+        catch { SetStatus(Strings.Get("Couldn_t_copy_the_page_address")); }
     }
 
     // #7 Open in new window — a secondary window on the SAME environment.
@@ -5042,7 +4914,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrEmpty(src)
             || UrlPolicy.ClassifyNavigation(src) != LinkDisposition.InApp)
         {
-            SetStatus("There's no in-app page to open in a new window");
+            SetStatus(Strings.Get("There_s_no_in_app_page"));
             return;
         }
         try
@@ -5052,7 +4924,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Open in new window failed: {ex.Message}");
-            SetStatus("Couldn't open a second window");
+            SetStatus(Strings.Get("Couldn_t_open_a_second_window"));
         }
     }
 
@@ -5062,7 +4934,7 @@ public partial class MainWindow : Window
         _settings.AlwaysOnTop = sender is MenuItem ? PinItem.IsChecked : !_settings.AlwaysOnTop;
         PinItem.IsChecked = _settings.AlwaysOnTop;
         Topmost = _settings.AlwaysOnTop;
-        SetStatus(_settings.AlwaysOnTop ? "Window will stay on top" : "Window no longer stays on top");
+        SetStatus(_settings.AlwaysOnTop ? Strings.Get("Window_will_stay_on_top") : Strings.Get("Window_no_longer_stays_on_top"));
         WriteSettingsNow();
     }
 
@@ -5118,7 +4990,7 @@ public partial class MainWindow : Window
         // The rail is chrome too: focus mode hides it, and exiting
         // restores it when the layout is Left Rail.
         ApplyRailChrome(layoutMetrics);
-        if (on) SetStatus("Focus mode — press F8 or Esc to exit");
+        if (on) SetStatus(Strings.Get("Focus_mode_press_F8_or_Esc"));
     }
 
     // #3 Back/Forward history dropdowns (right-click or long-press).
@@ -5172,19 +5044,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // #9 Restore the last closed page (Ctrl+Shift+T).
-    private void OnRestoreClosedPage(object sender, RoutedEventArgs e)
-    {
-        var url = _history.LastClosedPageUrl;
-        if (!_webReady || string.IsNullOrEmpty(url)
-            || UrlPolicy.ClassifyNavigation(url) != LinkDisposition.InApp)
-        {
-            SetStatus("No closed page to restore");
-            return;
-        }
-        Browser.CoreWebView2.Navigate(url);
-        SetStatus("Restored the last closed page");
-    }
 
     private void OnDownloads(object sender, RoutedEventArgs e)
     {
@@ -5316,7 +5175,7 @@ public partial class MainWindow : Window
         {
             if (!File.Exists(AppPaths.LogPath))
             {
-                SetStatus("There's no log file yet");
+                SetStatus(Strings.Get("There_s_no_log_file_yet_7887"));
                 return;
             }
             Process.Start(new ProcessStartInfo(AppPaths.LogPath) { UseShellExecute = true });
@@ -5462,11 +5321,8 @@ public partial class MainWindow : Window
     private void ReinstallPreviousVersion(string installerPath, string version)
     {
         var answer = System.Windows.MessageBox.Show(this,
-            $"Reinstall ArenaDesktop {version}?\n\n" +
-            "The installer for the previous version will run and replace this version in place. " +
-            "Your sign-in, profiles, and settings are kept (the same as any in-place install). " +
-            "ArenaDesktop will close while it installs.",
-            "Reinstall previous version", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            Strings.Format("Reinstall_ArenaDesktop_arg0_The_installer_for", version),
+            Strings.Get("Reinstall_previous_version"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK)
             return;
         try
@@ -5478,9 +5334,9 @@ public partial class MainWindow : Window
         {
             _log.Warn($"Rollback installer launch failed: {ex.Message}");
             System.Windows.MessageBox.Show(this,
-                "The previous version's installer couldn't be started. It is kept in the updates folder:\n" +
+                Strings.Get("The_previous_version_s_installer_couldn") + "\n" +
                 installerPath,
-                "Reinstall previous version", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Strings.Get("Reinstall_previous_version"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         ExitApp();
@@ -5558,8 +5414,8 @@ public partial class MainWindow : Window
                 CrashHistoryStore.Load(AppPaths.CrashHistoryPath)),
             DataSizes = new (string, long?)[]
             {
-                ("Active profile data", ProfileDataInfo.MeasureFolderBytes(_profileDir)),
-                ("Settings & app data", ProfileDataInfo.MeasureFolderBytes(AppPaths.RootDir)),
+                (Strings.Get("Active profile data"), ProfileDataInfo.MeasureFolderBytes(_profileDir)),
+                (Strings.Get("Settings & app data"), ProfileDataInfo.MeasureFolderBytes(AppPaths.RootDir)),
             },
             RecentErrors = LogReading.RecentErrors(logText, 5),
             // Enhancement pack: the startup trend and the session facts —
@@ -5623,8 +5479,8 @@ public partial class MainWindow : Window
         // content never enters a bundle, by construction.
         var screenshotAvailable = IsVisible && !_isLocked && ActualWidth > 0 && ActualHeight > 0;
         var unavailableReason = _isLocked
-            ? "No screenshot while the app is locked — unlock first if you want one."
-            : "The ArenaDesktop window isn't visible right now, so there's nothing to capture.";
+            ? Strings.Get("No_screenshot_while_the_app_is")
+            : Strings.Get("The_ArenaDesktop_window_isn_t_visible");
         var preview = new SupportBundlePreviewWindow(
             screenshotAvailable,
             screenshotAvailable ? null : unavailableReason,
@@ -5637,7 +5493,7 @@ public partial class MainWindow : Window
 
         var save = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Save support bundle",
+            Title = Strings.Get("Save_support_bundle"),
             FileName = SupportBundle.DefaultFileName(DateTimeOffset.Now),
             Filter = "Zip archive (*.zip)|*.zip",
             InitialDirectory = AppPaths.DownloadsHint,
@@ -5673,8 +5529,8 @@ public partial class MainWindow : Window
             }
             var fileCount = SupportBundle.Contents(includeScreenshot).Count;
             _log.Info($"Support bundle exported: {Path.GetFileName(save.FileName)} ({fileCount} files, screenshot {(includeScreenshot ? "included" : "not included")})");
-            SetStatus("Support bundle saved");
-            Announcer.Polite("Support bundle saved.");
+            SetStatus(Strings.Get("Support_bundle_saved"));
+            Announcer.Polite(Strings.Get("Support_bundle_saved_a74a"));
         }
         catch (Exception ex)
         {
@@ -5917,4 +5773,27 @@ public partial class MainWindow : Window
     // the DWM call itself lives in ThemeManager with the other theming.
 
     private void ApplyDarkTitleBar() => ThemeManager.ApplyTitleBar(this);
+
+    // Phase 4: ConnectionInfo's texts live in Core's catalog — display localized.
+    private static string LocalizedSecurityLine(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return Strings.Core("connection.none");
+        if (uri.Scheme == "https")
+            return Strings.CoreFormat("connection.https", uri.Host);
+        if (uri.Scheme == "http")
+            return Strings.CoreFormat("connection.http", uri.Host);
+        return Strings.CoreFormat("connection.other", uri.Scheme);
+    }
+
+    private static string LocalizedCertError(string? status) => status switch
+    {
+        "CertificateExpired" => Strings.Core("connection.cert.expired"),
+        "CertificateCommonNameIsIncorrect" => Strings.Core("connection.cert.name"),
+        "CertificateRevoked" => Strings.Core("connection.cert.revoked"),
+        "CertificateIsInvalid" => Strings.Core("connection.cert.invalid"),
+        "CertificateContainsErrors" => Strings.Core("connection.cert.errors"),
+        "CertificateAuthorityInvalid" => Strings.Core("connection.cert.authority"),
+        _ => Strings.Core("connection.cert.unknown"),
+    };
 }

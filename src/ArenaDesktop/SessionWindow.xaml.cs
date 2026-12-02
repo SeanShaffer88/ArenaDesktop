@@ -76,13 +76,13 @@ public partial class SessionWindow : Window
             // needs it), so a bare Clipboard is ambiguous between the WPF
             // and WinForms types.
             System.Windows.Clipboard.SetText(SummaryTextForClipboard());
-            CopyButton.Content = "Copied";
+            CopyButton.Content = Strings.Get("Copied_2");
         }
         catch
         {
             // The clipboard can be held by another app; the summary is
             // still on screen, so this is never worth an error dialog.
-            CopyButton.Content = "Couldn't copy";
+            CopyButton.Content = Strings.Get("Couldn_t_copy");
         }
     }
 

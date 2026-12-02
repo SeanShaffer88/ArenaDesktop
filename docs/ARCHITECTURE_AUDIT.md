@@ -53,3 +53,42 @@ design** (conflicts with a recorded decision).
 4. Windows runtime remains **Unverified** for everything in this PR:
    the gate proves build + Core behaviour; the moved interop and the
    rewired Delete actions have not run on a real Windows desktop.
+
+## Maturity-batch addendum (2026-12-01) — the standing items, revisited
+
+The maturity batch (PR #67) took the two standing items this audit
+recorded — the shell-side command dispatch (#4's registry point) and
+the ~5,900-line MainWindow — as far as they go without behaviour
+change, and the batch was ported onto the real v0.22.2 tree after its
+first version was caught building on a stale snapshot (CI failed on
+exactly the settings members the stale copies lacked; the port is the
+reason this addendum describes the real tree, not the first attempt).
+
+1. **Command dispatch is a registry now.** Core's `ShortcutCatalog`
+   carries a Category on every entry (the five fixed-gesture commands
+   added since the audit — focus-page, status-line, side-pane,
+   prompt-pad, command-palette — were the last uncategorised ones),
+   plus Search/ByCategory filtering, `ResolveGesture` (remappable
+   first, then fixed), and `ValidateCatalog`. The shell's delegate map
+   (`MainWindow.Commands.cs`) registers a handler for exactly the
+   catalog ids — a Core drift-guard test
+   (`ShellCommandRegistryTests`) pins the two sets equal, both ways.
+   Fixed keys are still dispatched by the window's own key handler,
+   which calls the same handler methods the map registers.
+2. **MainWindow splits where it separates cleanly.**
+   `MainWindow.Commands.cs` (delegate map + remapped-gesture
+   dispatch), `MainWindow.Layout.cs` (layout application) and
+   `MainWindow.Navigation.cs` (nav-button state, rail mode clicks,
+   restore-closed-page) hold the groups that extracted without
+   behaviour change. Groups whose real implementations had already
+   diverged (zoom presets, history menus, layout cycling) stayed in
+   `MainWindow.xaml.cs` — the partials deliberately contain no
+   duplicate twins of them. What remains in the main file, and why,
+   is unchanged from the list above: WebView lifecycle/recovery,
+   downloads status/taskbar, profile switching, geometry.
+3. **Shell regressions are testable now.** A FlaUI UI-automation
+   project (`tests/ArenaDesktop.UiTests`, docs/UI_TESTS.md) drives
+   the real shell in CI — the Settings ComboBox selection contract
+   that failed in v0.22.0 is a named regression test — and the whole
+   shell is localized (docs/LOCALIZATION.md) with guard tests pinning
+   zero hardcoded XAML display strings.

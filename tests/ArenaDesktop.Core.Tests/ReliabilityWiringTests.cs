@@ -97,7 +97,7 @@ public class ReliabilityWiringTests
     }
 
     private static string Source(string relativePath) =>
-        File.ReadAllText(Path.Combine(RepoRoot(), relativePath)).Replace("\r\n", "\n");
+        LocText.Resolve(File.ReadAllText(Path.Combine(RepoRoot(), relativePath))).Replace("\r\n", "\n");
 
     private static string RepoRoot()
     {

@@ -36,16 +36,16 @@ public partial class AboutWindow : Window
         InitializeComponent();
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
         FactsText.Text =
-            $"Version: {facts.Version}\n" +
-            $"Release channel: {facts.ChannelLabel}\n" +
-            $"Architecture: {facts.Architecture}\n" +
-            $"Windows: {facts.WindowsVersion}\n" +
-            $".NET: {facts.DotNetVersion}\n" +
-            $"WebView2 runtime: {facts.WebViewVersion}\n" +
+            Strings.Format("Version_arg0", facts.Version) +
+            Strings.Format("Release_channel_arg0", facts.ChannelLabel) + "\n" +
+            Strings.Format("Architecture_arg0", facts.Architecture) + "\n" +
+            Strings.Format("Windows_arg0", facts.WindowsVersion) + "\n" +
+            Strings.Format("NET_arg0", facts.DotNetVersion) + "\n" +
+            Strings.Format("WebView2_runtime_arg0", facts.WebViewVersion) + "\n" +
             "\n" +
-            $"Settings: {facts.SettingsPath}\n" +
-            $"Log: {facts.LogPath}\n" +
-            $"Web profile: {facts.ProfileDir}";
+            Strings.Format("Settings_arg0", facts.SettingsPath) + "\n" +
+            Strings.Format("Log_arg0", facts.LogPath) + "\n" +
+            Strings.Format("Web_profile_arg0", facts.ProfileDir);
         LicensesText.Text = LoadLicensesText();
     }
 
@@ -65,11 +65,11 @@ public partial class AboutWindow : Window
                 var path = Path.Combine(AppContext.BaseDirectory, name);
                 parts.Add(File.Exists(path)
                     ? File.ReadAllText(path).Trim()
-                    : $"({name} isn't beside the app in this install — the same file is in the ArenaDesktop repository.)");
+                    : Strings.Format("arg0_isn_t_beside_the_app", name));
             }
             catch (Exception ex)
             {
-                parts.Add($"({name} couldn't be read: {ex.Message})");
+                parts.Add(Strings.Format("arg0_couldn_t_be_read_arg1", name, ex.Message));
             }
         }
         return string.Join("\n\n----------------------------------------\n\n", parts);
@@ -80,7 +80,7 @@ public partial class AboutWindow : Window
         _licensesShown = !_licensesShown;
         FactsText.Visibility = _licensesShown ? Visibility.Collapsed : Visibility.Visible;
         LicensesText.Visibility = _licensesShown ? Visibility.Visible : Visibility.Collapsed;
-        LicensesButton.Content = _licensesShown ? "Back to About" : "Licenses & notices";
+        LicensesButton.Content = _licensesShown ? Strings.Get("Back_to_About") : Strings.Get("Licenses_notices");
     }
 
     private void OnCheckForUpdates(object sender, RoutedEventArgs e)

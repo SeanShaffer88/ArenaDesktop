@@ -1,7 +1,8 @@
 <Window x:Class="ArenaDesktop.FieldPassWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Field pass"
+        xmlns:loc="clr-namespace:ArenaDesktop"
+        Title="{loc:Loc Field_pass_32e9}"
         Width="1080" Height="680" MinWidth="860" MinHeight="540"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -45,12 +46,12 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Field pass" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="prove the app on this PC, one check at a time" Style="{StaticResource Note}"
+            <TextBlock Grid.Column="0" Text="{loc:Loc Field_pass_32e9}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{loc:Loc prove_the_app_on_this_PC}" Style="{StaticResource Note}"
                        Margin="10,4,0,0" VerticalAlignment="Center"/>
             <TextBlock x:Name="ProgressText" Grid.Column="2" Style="{StaticResource Note}" Margin="18,4,0,0"
                        VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}"
-                       AutomationProperties.Name="Field pass progress"/>
+                       AutomationProperties.Name="{loc:Loc Field_pass_progress}"/>
         </Grid>
 
         <Grid Grid.Row="1">
@@ -63,30 +64,30 @@
             <Border Grid.Column="0" Style="{StaticResource Panel}" Margin="0,0,10,0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <TextBlock Text="Progress" Style="{StaticResource Note}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Loc Progress}" Style="{StaticResource Note}" Margin="0,0,0,4"/>
                         <ProgressBar x:Name="ProgressBar" Height="8" Minimum="0" Maximum="9" Value="0"
                                      Foreground="{StaticResource AccentBrush}" Background="{StaticResource RaisedBrush}"
-                                     BorderThickness="0" AutomationProperties.Name="Checks completed"/>
+                                     BorderThickness="0" AutomationProperties.Name="{loc:Loc Checks_completed}"/>
                         <TextBlock x:Name="CountsText" Style="{StaticResource Note}" Margin="0,6,0,0"/>
-                        <Button x:Name="CopySummaryButton" Content="Copy summary" Height="32" Margin="0,12,0,0"
+                        <Button x:Name="CopySummaryButton" Content="{loc:Loc Copy_summary}" Height="32" Margin="0,12,0,0"
                                 Click="OnCopySummary"
-                                ToolTip="Copy the whole pass — verdicts and notes — as plain text for a bug report"
-                                AutomationProperties.Name="Copy summary"/>
+                                ToolTip="{loc:Loc Copy_the_whole_pass_verdicts_and}"
+                                AutomationProperties.Name="{loc:Loc Copy_summary}"/>
                         <!-- v0.14.0: the pass as a file, so a recording can be
                              attached to a bug report or kept next to a build. -->
-                        <Button x:Name="ExportSummaryButton" Content="Export report…" Height="28" Margin="0,6,0,0"
+                        <Button x:Name="ExportSummaryButton" Content="{loc:Loc Export_report}" Height="28" Margin="0,6,0,0"
                                 Click="OnExportSummary"
-                                ToolTip="Save the pass as Markdown (.md) or JSON (.json) — verdicts and notes only, nothing from the Arena page"
-                                AutomationProperties.Name="Export the field pass report"/>
-                        <Button Content="Start over" Height="28" Margin="0,6,0,0" Click="OnReset"
-                                ToolTip="Clear every verdict and note and begin the pass again (asks first)"
-                                AutomationProperties.Name="Start the field pass over"/>
+                                ToolTip="{loc:Loc Save_the_pass_as_Markdown_md}"
+                                AutomationProperties.Name="{loc:Loc Export_the_field_pass_report}"/>
+                        <Button Content="{loc:Loc Start_over}" Height="28" Margin="0,6,0,0" Click="OnReset"
+                                ToolTip="{loc:Loc Clear_every_verdict_and_note_and}"
+                                AutomationProperties.Name="{loc:Loc Start_the_field_pass_over}"/>
                     </StackPanel>
                     <ListBox x:Name="StepList" Background="Transparent" BorderThickness="0"
                              Foreground="{StaticResource TextBrush}"
                              SelectionChanged="OnStepSelectionChanged"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             AutomationProperties.Name="Field pass checks">
+                             AutomationProperties.Name="{loc:Loc Field_pass_checks}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{Binding RowBackground}" BorderBrush="{StaticResource HairlineBrush}"
@@ -124,31 +125,31 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="StepTitle" Grid.Row="0" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Row="1" Text="What to do:" Style="{StaticResource Section}" Margin="0,14,0,4"/>
+                    <TextBlock Grid.Row="1" Text="{loc:Loc What_to_do}" Style="{StaticResource Section}" Margin="0,14,0,4"/>
                     <TextBlock x:Name="InstructionsText" Grid.Row="2" FontSize="13" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Row="3" Text="Working looks like:" Style="{StaticResource Section}" Margin="0,14,0,4"/>
+                    <TextBlock Grid.Row="3" Text="{loc:Loc Working_looks_like}" Style="{StaticResource Section}" Margin="0,14,0,4"/>
                     <TextBlock x:Name="SuccessText" Grid.Row="4" FontSize="13" TextWrapping="Wrap"/>
-                    <Button x:Name="OpenFeatureButton" Grid.Row="5" Content="Open feature" Height="32" Padding="16,0"
+                    <Button x:Name="OpenFeatureButton" Grid.Row="5" Content="{loc:Loc Open_feature}" Height="32" Padding="16,0"
                             HorizontalAlignment="Left" Margin="0,14,0,0" Click="OnOpenFeature"
-                            ToolTip="Open the window this check is about" AutomationProperties.Name="Open the feature for this check"/>
+                            ToolTip="{loc:Loc Open_the_window_this_check_is}" AutomationProperties.Name="{loc:Loc Open_the_feature_for_this_check}"/>
                     <StackPanel Grid.Row="7">
-                        <TextBlock Text="Notes (optional)" Style="{StaticResource Note}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Loc Notes_optional}" Style="{StaticResource Note}" Margin="0,0,0,4"/>
                         <TextBox x:Name="NoteText" Height="64" Style="{StaticResource Field}"
                                  VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"
-                                 ToolTip="Anything worth recording about this check — it is saved on this PC as you go"
-                                 AutomationProperties.Name="Notes for this check"/>
+                                 ToolTip="{loc:Loc Anything_worth_recording_about_this_check}"
+                                 AutomationProperties.Name="{loc:Loc Notes_for_this_check}"/>
                     </StackPanel>
                     <StackPanel Grid.Row="8" Margin="0,12,0,0">
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="PassButton" Content="Pass" Height="36" Padding="26,0" Click="OnPass"
+                            <Button x:Name="PassButton" Content="{loc:Loc Pass}" Height="36" Padding="26,0" Click="OnPass"
                                     Background="{StaticResource AccentFillBrush}" Foreground="{StaticResource AccentTextBrush}"
                                     BorderThickness="0" FontWeight="SemiBold"
-                                    ToolTip="It worked the way the check describes" AutomationProperties.Name="Mark this check as passed"/>
-                            <Button Content="It has a problem" Height="36" Padding="18,0" Margin="10,0,0,0" Click="OnProblem"
-                                    ToolTip="Something was wrong — the note above says what" AutomationProperties.Name="Mark this check as having a problem"/>
-                            <Button Content="Skip for now" Height="36" Padding="18,0" Margin="10,0,0,0" Click="OnSkip"
-                                    ToolTip="Leave this check out — it doesn't apply, or it's for later" AutomationProperties.Name="Skip this check"/>
+                                    ToolTip="{loc:Loc It_worked_the_way_the_check}" AutomationProperties.Name="{loc:Loc Mark_this_check_as_passed}"/>
+                            <Button Content="{loc:Loc It_has_a_problem}" Height="36" Padding="18,0" Margin="10,0,0,0" Click="OnProblem"
+                                    ToolTip="{loc:Loc Something_was_wrong_the_note_above}" AutomationProperties.Name="{loc:Loc Mark_this_check_as_having_a}"/>
+                            <Button Content="{loc:Loc Skip_for_now}" Height="36" Padding="18,0" Margin="10,0,0,0" Click="OnSkip"
+                                    ToolTip="{loc:Loc Leave_this_check_out_it_doesn}" AutomationProperties.Name="{loc:Loc Skip_this_check}"/>
                         </StackPanel>
                         <TextBlock x:Name="VerdictText" Style="{StaticResource Note}" Margin="0,8,0,0"/>
                     </StackPanel>
@@ -162,7 +163,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Style="{StaticResource Note}" VerticalAlignment="Center"
-                       Text="Closing this window keeps your progress — every answer is saved on this PC as you go. These checks record what you saw; the app doesn't verify them by itself."/>
+                       Text="{loc:Loc Closing_this_window_keeps_your_progress}"/>
             <TextBlock x:Name="StatusText" Grid.Column="1" Style="{StaticResource Note}" Margin="14,0,0,0"
                        VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
         </Grid>

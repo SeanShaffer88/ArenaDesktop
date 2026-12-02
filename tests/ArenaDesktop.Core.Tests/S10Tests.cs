@@ -177,6 +177,7 @@ public class S10Tests
             }
         });
         Assert.NotNull(HelpCatalog.ById("app-lock-forgotten"));
+        Assert.NotNull(HelpCatalog.ById("smartscreen-warning"));
         Assert.Null(HelpCatalog.ById("nope"));
     }
 
@@ -193,6 +194,7 @@ public class S10Tests
         Assert.Contains(HelpCatalog.Search("bookmark"), p => p.Id == "pinned-mode");
         Assert.Contains(HelpCatalog.Search("how long"), p => p.Id == "session-window");
         Assert.Contains(HelpCatalog.Search("time on arena"), p => p.Id == "session-window");
+        Assert.Contains(HelpCatalog.Search("smartscreen"), p => p.Id == "smartscreen-warning");
         Assert.Empty(HelpCatalog.Search("zanzibar"));
     }
 

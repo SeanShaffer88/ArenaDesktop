@@ -1,0 +1,3857 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType><xsd:choice maxOccurs="unbounded">
+        <xsd:element name="data"><xsd:complexType>
+          <xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" /></xsd:sequence>
+          <xsd:attribute name="name" type="xsd:string" use="required" />
+          <xsd:attribute name="type" type="xsd:string" />
+          <xsd:attribute name="mimetype" type="xsd:string" />
+        </xsd:complexType></xsd:element>
+      </xsd:choice></xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+    <data name="AI_providers_BYOK" xml:space="preserve">
+    <value>AI providers (BYOK)…</value>
+  </data>
+  <data name="AI_providers_bring_your_own_key" xml:space="preserve">
+    <value>AI providers (bring your own key)</value>
+  </data>
+  <data name="API_key" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="A_arena_ai_page_address_e" xml:space="preserve">
+    <value>A arena.ai page address, e.g. https://arena.ai/chat/… — only Arena pages are accepted</value>
+  </data>
+  <data name="A_calmer_shell_Battle_Lab_and" xml:space="preserve">
+    <value>A calmer shell: Battle Lab and the prompt pad are hidden (with their shortcuts), the command palette (Ctrl+K) is off, and the tray menu keeps only Open and Exit. Nothing is deleted — turn this off to get everything back</value>
+  </data>
+  <data name="A_certificate_problem_was_found_for" xml:space="preserve">
+    <value>A certificate problem was found for {0}.</value>
+  </data>
+  <data name="A_copied_prompt_stays_on_the" xml:space="preserve">
+    <value>A copied prompt stays on the Windows clipboard until something replaces it. Clearing it after a delay limits how long it sits there for other apps and clipboard-history tools.</value>
+  </data>
+  <data name="A_download" xml:space="preserve">
+    <value>A download</value>
+  </data>
+  <data name="A_native_Windows_client_for_Arena" xml:space="preserve">
+    <value>A native Windows client for Arena at arena.ai. An independent open-source project (MIT), not made by Meta.</value>
+  </data>
+  <data name="A_password_is_set_but_the" xml:space="preserve">
+    <value>A password is set, but the lock is OFF — tick “Require my app password or PIN” to use it.</value>
+  </data>
+  <data name="A_quick_check_of_whether_downloads" xml:space="preserve">
+    <value>A quick check of whether downloads can land in that folder right now</value>
+  </data>
+  <data name="A_screenshot_isn_t_available_right" xml:space="preserve">
+    <value>A screenshot isn't available right now.</value>
+  </data>
+  <data name="A_small_color_dot_next_to" xml:space="preserve">
+    <value>A small color dot next to this profile's name in menus, the tray, and here</value>
+  </data>
+  <data name="A_specific_mode" xml:space="preserve">
+    <value>A specific mode</value>
+  </data>
+  <data name="A_support_bundle_collects_the_facts" xml:space="preserve">
+    <value>A support bundle collects the facts someone needs to help you — without your private data. Nothing is uploaded: you save the file, and you decide whether to share it.</value>
+  </data>
+  <data name="A_won" xml:space="preserve">
+    <value>A won</value>
+  </data>
+  <data name="About_ArenaDesktop" xml:space="preserve">
+    <value>About ArenaDesktop</value>
+  </data>
+  <data name="About_facts" xml:space="preserve">
+    <value>About facts</value>
+  </data>
+  <data name="Accent_color" xml:space="preserve">
+    <value>Accent color:</value>
+  </data>
+  <data name="Account_profiles" xml:space="preserve">
+    <value>Account profiles</value>
+  </data>
+  <data name="Active_downloads" xml:space="preserve">
+    <value>Active downloads</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Add_Anthropic" xml:space="preserve">
+    <value>Add Anthropic</value>
+  </data>
+  <data name="Add_Google" xml:space="preserve">
+    <value>Add Google</value>
+  </data>
+  <data name="Add_LM_Studio" xml:space="preserve">
+    <value>Add LM Studio</value>
+  </data>
+  <data name="Add_Ollama" xml:space="preserve">
+    <value>Add Ollama</value>
+  </data>
+  <data name="Add_OpenAI" xml:space="preserve">
+    <value>Add OpenAI</value>
+  </data>
+  <data name="Add_a_prompt_first_then_log" xml:space="preserve">
+    <value>Add a prompt first, then log its results.</value>
+  </data>
+  <data name="Add_a_prompt_to_the_library" xml:space="preserve">
+    <value>Add a prompt to the library</value>
+  </data>
+  <data name="Add_category_to_queue" xml:space="preserve">
+    <value>Add category to queue</value>
+  </data>
+  <data name="Add_new" xml:space="preserve">
+    <value>Add new</value>
+  </data>
+  <data name="Add_script_command" xml:space="preserve">
+    <value>Add script command</value>
+  </data>
+  <data name="Add_to_run_queue" xml:space="preserve">
+    <value>Add to run queue</value>
+  </data>
+  <data name="After_an_update_the_new_version" xml:space="preserve">
+    <value>After an update, the new version's release notes open once. The window itself also has a “don't show again” box</value>
+  </data>
+  <data name="After_the_time_below_the_web" xml:space="preserve">
+    <value>After the time below, the web view is suspended until you come back. Suspend never happens during a download, and stays out of the way after the microphone has been used (a voice session may be live)</value>
+  </data>
+  <data name="Agent" xml:space="preserve">
+    <value>Agent</value>
+  </data>
+  <data name="Agent_Mode_Arena_s_agents_take" xml:space="preserve">
+    <value>Agent Mode — Arena's agents take on longer, multi-step tasks</value>
+  </data>
+  <data name="Agent_Mode_Arena_s_agents_take_5aa4" xml:space="preserve">
+    <value>Agent Mode: Arena's agents take on longer, multi-step tasks (Ctrl+5)</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="All_profiles" xml:space="preserve">
+    <value>All profiles</value>
+  </data>
+  <data name="All_shortcuts" xml:space="preserve">
+    <value>All shortcuts…</value>
+  </data>
+  <data name="All_shortcuts_are_back_to_their" xml:space="preserve">
+    <value>All shortcuts are back to their defaults.</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Also_lock_when_the_window_hides" xml:space="preserve">
+    <value>Also lock when the window hides to the tray</value>
+  </data>
+  <data name="Always_on_top" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="Announce_status_messages_to_screen_readers" xml:space="preserve">
+    <value>Announce status messages to screen readers</value>
+  </data>
+  <data name="Any_size" xml:space="preserve">
+    <value>Any size</value>
+  </data>
+  <data name="Anything_worth_recording_about_this_check" xml:space="preserve">
+    <value>Anything worth recording about this check — it is saved on this PC as you go</value>
+  </data>
+  <data name="App_lock" xml:space="preserve">
+    <value>App lock:</value>
+  </data>
+  <data name="App_lock_is_ON_your_password" xml:space="preserve">
+    <value>App lock is ON — your password or PIN is asked at startup, from Lock now (tray and ⋯ menus), and when the window hides to the tray if that switch is on.</value>
+  </data>
+  <data name="App_lock_is_off_Set_a" xml:space="preserve">
+    <value>App lock is off. Set a password or PIN to require it before ArenaDesktop opens.</value>
+  </data>
+  <data name="App_password" xml:space="preserve">
+    <value>App password</value>
+  </data>
+  <data name="App_password_removed_the_lock_is" xml:space="preserve">
+    <value>App password removed — the lock is off once you choose OK.</value>
+  </data>
+  <data name="App_password_set_the_lock_is" xml:space="preserve">
+    <value>App password set — the lock is on. It takes effect when you choose OK.</value>
+  </data>
+  <data name="Appearance_toolbar" xml:space="preserve">
+    <value>Appearance &amp; toolbar</value>
+  </data>
+  <data name="Applies_immediately_at_OK_and_is" xml:space="preserve">
+    <value>Applies immediately at OK and is where the toolbar zoom starts next launch.</value>
+  </data>
+  <data name="Apply_the_chosen_steps_now_you" xml:space="preserve">
+    <value>Apply the chosen steps now (you'll be asked to confirm first)</value>
+  </data>
+  <data name="Architecture_arg0" xml:space="preserve">
+    <value>Architecture: {0}</value>
+  </data>
+  <data name="Arena" xml:space="preserve">
+    <value>Arena</value>
+  </data>
+  <data name="ArenaDesktop" xml:space="preserve">
+    <value>ArenaDesktop</value>
+  </data>
+  <data name="ArenaDesktop_Settings" xml:space="preserve">
+    <value>ArenaDesktop Settings</value>
+  </data>
+  <data name="ArenaDesktop_arg0" xml:space="preserve">
+    <value>ArenaDesktop {0}
+
+</value>
+  </data>
+  <data name="ArenaDesktop_arg0_c2fb" xml:space="preserve">
+    <value>ArenaDesktop — {0}</value>
+  </data>
+  <data name="ArenaDesktop_arg0_is_available" xml:space="preserve">
+    <value>ArenaDesktop {0} is available</value>
+  </data>
+  <data name="ArenaDesktop_arg0_is_available_see_the" xml:space="preserve">
+    <value>ArenaDesktop {0} is available — see the ⋯ menu</value>
+  </data>
+  <data name="ArenaDesktop_attention" xml:space="preserve">
+    <value>ArenaDesktop — attention</value>
+  </data>
+  <data name="ArenaDesktop_can_download_the_installer_for" xml:space="preserve">
+    <value>ArenaDesktop can download the installer for you and check its fingerprint (SHA-256) against the fingerprint published with the release — the installer only ever runs after that check passes, and only when you choose Install. Nothing is downloaded or installed automatically.</value>
+  </data>
+  <data name="ArenaDesktop_displays_Arena_with_Microsoft_s" xml:space="preserve">
+    <value>ArenaDesktop displays Arena with Microsoft's WebView2 Runtime. It ships with Windows 11 and most Windows 10 PCs, but this PC does not have it yet. Download the small Evergreen installer from Microsoft, run it, then retry.</value>
+  </data>
+  <data name="ArenaDesktop_hit_an_unexpected_error" xml:space="preserve">
+    <value>ArenaDesktop hit an unexpected error.</value>
+  </data>
+  <data name="ArenaDesktop_is_locked" xml:space="preserve">
+    <value>ArenaDesktop is locked</value>
+  </data>
+  <data name="ArenaDesktop_is_still_running" xml:space="preserve">
+    <value>ArenaDesktop is still running</value>
+  </data>
+  <data name="ArenaDesktop_keeps_the_five_most_recent" xml:space="preserve">
+    <value>ArenaDesktop keeps the five most recent backups of your settings and your downloads history — at most one new automatic backup per day, plus whenever you choose Back up now. Restoring settings goes through the same checks as Import.</value>
+  </data>
+  <data name="ArenaDesktop_locked" xml:space="preserve">
+    <value>ArenaDesktop — locked</value>
+  </data>
+  <data name="ArenaDesktop_log" xml:space="preserve">
+    <value>ArenaDesktop log</value>
+  </data>
+  <data name="ArenaDesktop_never_resets_settings_without_a" xml:space="preserve">
+    <value>ArenaDesktop never resets settings without a backup. Clearing site data below still works.</value>
+  </data>
+  <data name="ArenaDesktop_s_own_MIT_license_and" xml:space="preserve">
+    <value>ArenaDesktop's own MIT license and the notices for the WebView2 SDK and .NET it is built on</value>
+  </data>
+  <data name="ArenaDesktop_s_own_policy_stands_either" xml:space="preserve">
+    <value>ArenaDesktop's own policy stands either way: microphone and notifications are granted to arena.ai when the page asks; everything else is denied.</value>
+  </data>
+  <data name="ArenaDesktop_s_shell_has_almost_no" xml:space="preserve">
+    <value>ArenaDesktop's shell has almost no animation of its own; this setting quiets the one effect it does have — the taskbar attention flash. Animation inside the Arena page follows Windows' own setting.</value>
+  </data>
+  <data name="ArenaDesktop_something_went_wrong" xml:space="preserve">
+    <value>ArenaDesktop — something went wrong</value>
+  </data>
+  <data name="ArenaDesktop_supports_up_to_arg0_profiles" xml:space="preserve">
+    <value>ArenaDesktop supports up to {0} profiles.</value>
+  </data>
+  <data name="ArenaDesktop_test_notification" xml:space="preserve">
+    <value>ArenaDesktop test notification</value>
+  </data>
+  <data name="ArenaDesktop_update" xml:space="preserve">
+    <value>ArenaDesktop update</value>
+  </data>
+  <data name="Arena_could_not_start" xml:space="preserve">
+    <value>Arena could not start</value>
+  </data>
+  <data name="Arena_couldn_t_be_reached" xml:space="preserve">
+    <value>Arena couldn't be reached</value>
+  </data>
+  <data name="Arena_home" xml:space="preserve">
+    <value>Arena home</value>
+  </data>
+  <data name="Arena_isn_t_ready_yet_Quick" xml:space="preserve">
+    <value>Arena isn't ready yet — Quick ask will work once the page has loaded</value>
+  </data>
+  <data name="Arena_keeps_working_in_the_cloud" xml:space="preserve">
+    <value>Arena keeps working in the cloud. Click the tray icon to come back.</value>
+  </data>
+  <data name="Arena_keeps_working_in_the_cloud_9540" xml:space="preserve">
+    <value>Arena keeps working in the cloud. Double-click the tray icon to come back.</value>
+  </data>
+  <data name="Arena_modes" xml:space="preserve">
+    <value>Arena modes</value>
+  </data>
+  <data name="Arena_modes_pick_the_mode_ArenaDesktop" xml:space="preserve">
+    <value>Arena modes — pick the mode ArenaDesktop opens with, and pin up to three favorites. Favorites come first in the tray's Arena modes menu and the taskbar Jump List.</value>
+  </data>
+  <data name="Arena_now_has_its_own_window" xml:space="preserve">
+    <value>Arena now has its own window on your PC. Four quick choices set it up the way you like — every one of them can be changed later in Settings (⋯ menu → Settings…, or Ctrl+,).</value>
+  </data>
+  <data name="Arena_page_to_open" xml:space="preserve">
+    <value>Arena page to open</value>
+  </data>
+  <data name="Arena_s_own_in_page_notifications" xml:space="preserve">
+    <value>Arena's own in-page notifications are governed by Windows and Arena, not by these settings. The tray icon also shows your active profile's accent color as a small dot, and an unread-count badge when Arena's title provides one.</value>
+  </data>
+  <data name="Arena_s_web_view_closed_unexpectedly" xml:space="preserve">
+    <value>Arena's web view closed unexpectedly, and the automatic recovery didn't fix it. Reloading usually does, and your work is saved in the cloud.</value>
+  </data>
+  <data name="Arena_second_window" xml:space="preserve">
+    <value>Arena — second window</value>
+  </data>
+  <data name="Arena_web_content" xml:space="preserve">
+    <value>Arena web content</value>
+  </data>
+  <data name="Ask_GitHub_Releases_whether_a_newer" xml:space="preserve">
+    <value>Ask GitHub Releases whether a newer ArenaDesktop is available (the same check the ⋯ menu runs)</value>
+  </data>
+  <data name="Ask_each_Arena_mode_route_s" xml:space="preserve">
+    <value>Ask each Arena mode route's server to answer (HEAD, or GET where HEAD is refused) and report Reachable / Problem / Unreachable at the end of the report. Reachability only — nothing is read from the pages</value>
+  </data>
+  <data name="Ask_for_the_app_password_at" xml:space="preserve">
+    <value>Ask for the app password at startup and whenever the app is locked. Setting the check asks you to create the password if you haven't yet</value>
+  </data>
+  <data name="Ask_for_the_microphone_the_way" xml:space="preserve">
+    <value>Ask for the microphone the way a page does, then listen for a few seconds — the result says whether permission was granted AND whether sound actually arrived</value>
+  </data>
+  <data name="Ask_where_to_save" xml:space="preserve">
+    <value>Ask where to save</value>
+  </data>
+  <data name="Ask_where_to_save_each_download" xml:space="preserve">
+    <value>Ask where to save each download</value>
+  </data>
+  <data name="Asking_for_the_microphone" xml:space="preserve">
+    <value>Asking for the microphone…</value>
+  </data>
+  <data name="Asking_the_provider" xml:space="preserve">
+    <value>Asking the provider…</value>
+  </data>
+  <data name="Audit_log" xml:space="preserve">
+    <value>Audit log</value>
+  </data>
+  <data name="Audit_log_what_the_app_itself" xml:space="preserve">
+    <value>Audit log (what the app itself did):</value>
+  </data>
+  <data name="Automatic_backups" xml:space="preserve">
+    <value>Automatic backups:</value>
+  </data>
+  <data name="B_won" xml:space="preserve">
+    <value>B won</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Back_Alt_Left_Right_click_for" xml:space="preserve">
+    <value>Back (Alt+Left). Right-click for history.</value>
+  </data>
+  <data name="Back_always_stays_the_toolbar_must" xml:space="preserve">
+    <value>Back always stays — the toolbar must always offer navigation.</value>
+  </data>
+  <data name="Back_to_About" xml:space="preserve">
+    <value>Back to About</value>
+  </data>
+  <data name="Back_to_the_standard_toolbar_every" xml:space="preserve">
+    <value>Back to the standard toolbar: every button shown, in the original order</value>
+  </data>
+  <data name="Back_up_ArenaDesktop" xml:space="preserve">
+    <value>Back up ArenaDesktop</value>
+  </data>
+  <data name="Back_up_now" xml:space="preserve">
+    <value>Back up now</value>
+  </data>
+  <data name="Back_up_profile_encrypted" xml:space="preserve">
+    <value>Back up profile (encrypted)…</value>
+  </data>
+  <data name="Backed_up_arg0_kept_in_the" xml:space="preserve">
+    <value>Backed up: {0} — kept in the backups folder next to your settings.</value>
+  </data>
+  <data name="Backup_guide" xml:space="preserve">
+    <value>Backup guide…</value>
+  </data>
+  <data name="Backup_restore_status" xml:space="preserve">
+    <value>Backup restore status</value>
+  </data>
+  <data name="Base_URL" xml:space="preserve">
+    <value>Base URL</value>
+  </data>
+  <data name="Battle" xml:space="preserve">
+    <value>Battle</value>
+  </data>
+  <data name="BattleLab_ImportNoneMany" xml:space="preserve">
+    <value>Nothing new to import — {0} prompts were already in the library.</value>
+  </data>
+  <data name="BattleLab_ImportNoneOne" xml:space="preserve">
+    <value>Nothing new to import — {0} prompt was already in the library.</value>
+  </data>
+  <data name="BattleLab_ImportedMany" xml:space="preserve">
+    <value>Imported {0} prompts</value>
+  </data>
+  <data name="BattleLab_ImportedManySkipped" xml:space="preserve">
+    <value>Imported {0} prompts; {1} already in the library, skipped.</value>
+  </data>
+  <data name="BattleLab_ImportedOne" xml:space="preserve">
+    <value>Imported {0} prompt</value>
+  </data>
+  <data name="BattleLab_ImportedOneSkipped" xml:space="preserve">
+    <value>Imported {0} prompt; {1} already in the library, skipped.</value>
+  </data>
+  <data name="BattleLab_QueuedMany" xml:space="preserve">
+    <value>Added {0} prompts from '{1}' to the run queue.</value>
+  </data>
+  <data name="BattleLab_QueuedNone" xml:space="preserve">
+    <value>Everything in '{0}' is already in the run queue.</value>
+  </data>
+  <data name="BattleLab_QueuedOne" xml:space="preserve">
+    <value>Added {0} prompt from '{1}' to the run queue.</value>
+  </data>
+  <data name="Battle_Arena_home" xml:space="preserve">
+    <value>Battle (Arena home)</value>
+  </data>
+  <data name="Battle_Lab" xml:space="preserve">
+    <value>Battle Lab</value>
+  </data>
+  <data name="Battle_Lab_a59e" xml:space="preserve">
+    <value>Battle Lab</value>
+  </data>
+  <data name="Battle_Lab_prompt_copied_click_the" xml:space="preserve">
+    <value>Battle Lab prompt copied — click the prompt box on {0} and paste (Ctrl+V).</value>
+  </data>
+  <data name="Battle_two_anonymous_models_answer_your" xml:space="preserve">
+    <value>Battle: two anonymous models answer your prompt — vote, then see who they were (Ctrl+1)</value>
+  </data>
+  <data name="Behavior" xml:space="preserve">
+    <value>Behavior</value>
+  </data>
+  <data name="Blanks_like_topic_ask_you_to" xml:space="preserve">
+    <value>Blanks like [topic] ask you to fill them in each run.</value>
+  </data>
+  <data name="Blanks_still_empty" xml:space="preserve">
+    <value>Blanks still empty</value>
+  </data>
+  <data name="Blanks_to_fill_in_at_copy" xml:space="preserve">
+    <value>Blanks to fill in at copy time: {0}.</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Branch" xml:space="preserve">
+    <value>Branch:</value>
+  </data>
+  <data name="Branch_2" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="Browsing_data_cleared_sign_in_to" xml:space="preserve">
+    <value>Browsing data cleared — sign in to Arena to continue</value>
+  </data>
+  <data name="Build_websites_and_apps_with_the" xml:space="preserve">
+    <value>Build websites and apps with the top coding models</value>
+  </data>
+  <data name="Can_be_changed_in_Settings" xml:space="preserve">
+    <value>Can be changed in Settings</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Cancel_download" xml:space="preserve">
+    <value>Cancel download</value>
+  </data>
+  <data name="Cancel_the_most_recent_download_Downloads" xml:space="preserve">
+    <value>Cancel the most recent download (Downloads… manages each one)</value>
+  </data>
+  <data name="Cancel_the_snooze_set_from_the" xml:space="preserve">
+    <value>Cancel the snooze set from the update window (Remind me tomorrow / next week)</value>
+  </data>
+  <data name="Captures_ONLY_the_ArenaDesktop_window_never" xml:space="preserve">
+    <value>Captures ONLY the ArenaDesktop window — never your desktop or other apps. Off by default</value>
+  </data>
+  <data name="Categories" xml:space="preserve">
+    <value>Categories:</value>
+  </data>
+  <data name="Category_pick_an_existing_one_or" xml:space="preserve">
+    <value>Category — pick an existing one or type a new one</value>
+  </data>
+  <data name="Certificate_arg0" xml:space="preserve">
+    <value>Certificate: {0}</value>
+  </data>
+  <data name="Certificate_choices_forgotten_you_ll_be" xml:space="preserve">
+    <value>Certificate choices forgotten — you'll be asked again</value>
+  </data>
+  <data name="Certificate_warning" xml:space="preserve">
+    <value>Certificate warning</value>
+  </data>
+  <data name="Changeable_shortcuts_click_a_key_button" xml:space="preserve">
+    <value>Changeable shortcuts — click a key button, then press the new combination (it must include Ctrl or Alt). Reset puts one key back to its default:</value>
+  </data>
+  <data name="Changed_files" xml:space="preserve">
+    <value>Changed files</value>
+  </data>
+  <data name="Changes_apply_when_you_choose_OK" xml:space="preserve">
+    <value>Changes apply when you choose OK. Start-with-Windows writes the usual per-user Run entry; nothing here phones home beyond the update check you control.</value>
+  </data>
+  <data name="Chat_with_one_named_model_picked" xml:space="preserve">
+    <value>Chat with one named model (picked at the top of the page)</value>
+  </data>
+  <data name="Check_automatically" xml:space="preserve">
+    <value>Check automatically:</value>
+  </data>
+  <data name="Check_for_updates" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="Check_for_updates_when_the_app" xml:space="preserve">
+    <value>Check for updates when the app starts</value>
+  </data>
+  <data name="Check_mode_routes" xml:space="preserve">
+    <value>Check mode routes</value>
+  </data>
+  <data name="Check_the_app_s_own_files" xml:space="preserve">
+    <value>Check the app's own files; anything that cannot be read is copied beside itself before it is reset</value>
+  </data>
+  <data name="Checking_for_updates" xml:space="preserve">
+    <value>Checking for updates…</value>
+  </data>
+  <data name="Checking_the_mode_routes" xml:space="preserve">
+    <value>Checking the mode routes…</value>
+  </data>
+  <data name="Checks_completed" xml:space="preserve">
+    <value>Checks completed</value>
+  </data>
+  <data name="Choose_Yes_to_copy_it_anyway" xml:space="preserve">
+    <value>Choose Yes to copy it anyway, No to export it as a .txt file instead, or Cancel to do neither.</value>
+  </data>
+  <data name="Choose_an_app_password_or_PIN" xml:space="preserve">
+    <value>Choose an app password or PIN (4–64 characters — a PIN is fine; 6 or more characters is better). You'll type it whenever ArenaDesktop starts locked.</value>
+  </data>
+  <data name="Choose_at_least_one_thing_to" xml:space="preserve">
+    <value>Choose at least one thing to reset above, then run it.</value>
+  </data>
+  <data name="Choose_project_folder" xml:space="preserve">
+    <value>Choose project folder…</value>
+  </data>
+  <data name="Choose_project_folder_2" xml:space="preserve">
+    <value>Choose project folder</value>
+  </data>
+  <data name="Choose_the_folder_Arena_may_read" xml:space="preserve">
+    <value>Choose the folder Arena may read (read-only)</value>
+  </data>
+  <data name="Choose_where_ArenaDesktop_saves_downloads" xml:space="preserve">
+    <value>Choose where ArenaDesktop saves downloads</value>
+  </data>
+  <data name="Choose_where_profile_arg0_saves_downloads" xml:space="preserve">
+    <value>Choose where profile "{0}" saves downloads</value>
+  </data>
+  <data name="Choose_where_to_save" xml:space="preserve">
+    <value>Choose where to save…</value>
+  </data>
+  <data name="Clean_caches" xml:space="preserve">
+    <value>Clean caches</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Clear_all" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="Clear_all_notifications" xml:space="preserve">
+    <value>Clear all notifications</value>
+  </data>
+  <data name="Clear_all_site_data_for_arg0" xml:space="preserve">
+    <value>Clear all site data for {0} (signs that profile out of Arena)</value>
+  </data>
+  <data name="Clear_all_site_data_for_arg0_8f5a" xml:space="preserve">
+    <value>Clear all site data for {0}?</value>
+  </data>
+  <data name="Clear_b27f" xml:space="preserve">
+    <value>Clear…</value>
+  </data>
+  <data name="Clear_browsing_data" xml:space="preserve">
+    <value>Clear browsing data</value>
+  </data>
+  <data name="Clear_copied_prompts_after" xml:space="preserve">
+    <value>Clear copied prompts after:</value>
+  </data>
+  <data name="Clear_data_result" xml:space="preserve">
+    <value>Clear data result</value>
+  </data>
+  <data name="Clear_download_history" xml:space="preserve">
+    <value>Clear download history</value>
+  </data>
+  <data name="Clear_every_verdict_and_note_and" xml:space="preserve">
+    <value>Clear every verdict and note and begin the pass again (asks first)</value>
+  </data>
+  <data name="Clear_history" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="Clear_just_the_profile_you_re" xml:space="preserve">
+    <value>Clear just the profile you're using, or every profile on this PC</value>
+  </data>
+  <data name="Clear_queue" xml:space="preserve">
+    <value>Clear queue</value>
+  </data>
+  <data name="Clear_site_data_for_ALL_profiles" xml:space="preserve">
+    <value>• Clear site data for ALL profiles — every profile is signed out of Arena</value>
+  </data>
+  <data name="Clear_site_data_for_all_profiles" xml:space="preserve">
+    <value>Clear site data for all profiles</value>
+  </data>
+  <data name="Clear_the_chosen_data_now_you" xml:space="preserve">
+    <value>Clear the chosen data now (you'll be asked to confirm, with exactly what it does)</value>
+  </data>
+  <data name="Clear_the_download_history_This_only" xml:space="preserve">
+    <value>Clear the download history?
+
+This only removes the list — the downloaded files themselves stay where they are.</value>
+  </data>
+  <data name="Clear_this_profile" xml:space="preserve">
+    <value>Clear this profile…</value>
+  </data>
+  <data name="Clear_this_profile_a8e5" xml:space="preserve">
+    <value>Clear this profile</value>
+  </data>
+  <data name="Clearing_browsing_data_cookies_cache_site" xml:space="preserve">
+    <value>Clearing browsing data (cookies, cache, site data) moved to Privacy &amp; security below, where you can choose exactly what to clear and for which profiles.</value>
+  </data>
+  <data name="Click_then_press_the_new_keys" xml:space="preserve">
+    <value>Click, then press the new keys for {0}</value>
+  </data>
+  <data name="Click_to_open_the_file" xml:space="preserve">
+    <value>Click to open the file</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Close_Battle_Lab" xml:space="preserve">
+    <value>Close Battle Lab</value>
+  </data>
+  <data name="Close_Battle_Lab_Ctrl_Shift_B" xml:space="preserve">
+    <value>Close Battle Lab (Ctrl+Shift+B)</value>
+  </data>
+  <data name="Close_find" xml:space="preserve">
+    <value>Close find</value>
+  </data>
+  <data name="Close_find_Esc" xml:space="preserve">
+    <value>Close find (Esc)</value>
+  </data>
+  <data name="Close_the_command_palette" xml:space="preserve">
+    <value>Close the command palette</value>
+  </data>
+  <data name="Close_the_prompt_pad" xml:space="preserve">
+    <value>Close the prompt pad</value>
+  </data>
+  <data name="Close_this_and_reopen_at_the" xml:space="preserve">
+    <value>Close this and reopen at the Arena home page with customisations bypassed (--safe-mode)</value>
+  </data>
+  <data name="Close_this_window_without_unlocking" xml:space="preserve">
+    <value>Close this window without unlocking</value>
+  </data>
+  <data name="Close_window_to_tray_instead_of" xml:space="preserve">
+    <value>Close window to tray (instead of quitting)</value>
+  </data>
+  <data name="Closing_this_window_keeps_your_progress" xml:space="preserve">
+    <value>Closing this window keeps your progress — every answer is saved on this PC as you go. These checks record what you saw; the app doesn't verify them by itself.</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Code_build_websites_and_apps_with" xml:space="preserve">
+    <value>Code: build websites and apps with the top coding models (Ctrl+7)</value>
+  </data>
+  <data name="Collect_the_figures_again" xml:space="preserve">
+    <value>Collect the figures again</value>
+  </data>
+  <data name="Colors_ArenaDesktop_s_own_highlights_section" xml:space="preserve">
+    <value>Colors ArenaDesktop's own highlights (section titles, buttons). Each accent is checked for readable contrast on both shell themes. This is separate from profile colors</value>
+  </data>
+  <data name="Command_palette" xml:space="preserve">
+    <value>Command palette</value>
+  </data>
+  <data name="Command_palette_2" xml:space="preserve">
+    <value>Command palette…</value>
+  </data>
+  <data name="Command_palette_headline" xml:space="preserve">
+    <value>Command palette headline</value>
+  </data>
+  <data name="Command_run_with_the_Windows_shell" xml:space="preserve">
+    <value>Command (run with the Windows shell, in the folder below)</value>
+  </data>
+  <data name="Command_to_find" xml:space="preserve">
+    <value>Command to find</value>
+  </data>
+  <data name="Command_to_run" xml:space="preserve">
+    <value>Command to run</value>
+  </data>
+  <data name="Commit_message" xml:space="preserve">
+    <value>Commit message</value>
+  </data>
+  <data name="Commit_staged" xml:space="preserve">
+    <value>Commit staged</value>
+  </data>
+  <data name="Commit_staged_changes" xml:space="preserve">
+    <value>Commit staged changes</value>
+  </data>
+  <data name="Compact_Focus" xml:space="preserve">
+    <value>Compact Focus</value>
+  </data>
+  <data name="Compact_Focus_layout" xml:space="preserve">
+    <value>Compact Focus layout</value>
+  </data>
+  <data name="Compare_two_named_models_on_one" xml:space="preserve">
+    <value>Compare two named models on one prompt (picked at the top of the page)</value>
+  </data>
+  <data name="Comparison_copied_as_Markdown" xml:space="preserve">
+    <value>Comparison copied as Markdown.</value>
+  </data>
+  <data name="Comparison_targets" xml:space="preserve">
+    <value>Comparison targets</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Configured_providers" xml:space="preserve">
+    <value>Configured providers</value>
+  </data>
+  <data name="Confirm_password" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Connecting_to_Arena" xml:space="preserve">
+    <value>Connecting to Arena…</value>
+  </data>
+  <data name="Connection_security" xml:space="preserve">
+    <value>Connection security…</value>
+  </data>
+  <data name="Connection_security_9f26" xml:space="preserve">
+    <value>Connection security</value>
+  </data>
+  <data name="Cookie_counts_only_cookie_values_are" xml:space="preserve">
+    <value>Cookie counts only — cookie values are never shown anywhere in ArenaDesktop.</value>
+  </data>
+  <data name="Cookies_cache_and_site_storage_for" xml:space="preserve">
+    <value>Cookies, cache, and site storage for every profile — this is the step that fixes most sign-in problems</value>
+  </data>
+  <data name="Cools_the_toolbar_down_to_a" xml:space="preserve">
+    <value>Cools the toolbar down to a faint presence while the Arena page has focus</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied.</value>
+  </data>
+  <data name="Copied_2" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Copied_anything_the_check_flagged_was" xml:space="preserve">
+    <value>Copied — anything the check flagged was removed first.</value>
+  </data>
+  <data name="Copied_arg0" xml:space="preserve">
+    <value>Copied: {0}</value>
+  </data>
+  <data name="Copied_the_most_recent_error_redacted" xml:space="preserve">
+    <value>Copied the most recent error (redacted).</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Copy_amp_open" xml:space="preserve">
+    <value>Copy &amp; open</value>
+  </data>
+  <data name="Copy_amp_open_Battle" xml:space="preserve">
+    <value>Copy &amp; open Battle</value>
+  </data>
+  <data name="Copy_as_Markdown" xml:space="preserve">
+    <value>Copy as Markdown</value>
+  </data>
+  <data name="Copy_comparison_as_Markdown" xml:space="preserve">
+    <value>Copy comparison as Markdown</value>
+  </data>
+  <data name="Copy_details" xml:space="preserve">
+    <value>Copy details</value>
+  </data>
+  <data name="Copy_it_anyway_suffix" xml:space="preserve">
+    <value>
+
+Copy it anyway?</value>
+  </data>
+  <data name="Copy_just_the_most_recent_ERROR" xml:space="preserve">
+    <value>Copy just the most recent ERROR line from the log (redacted)</value>
+  </data>
+  <data name="Copy_just_the_most_recent_ERROR_29e8" xml:space="preserve">
+    <value>Copy just the most recent ERROR line (redacted) — the one line a bug report usually needs</value>
+  </data>
+  <data name="Copy_last_error" xml:space="preserve">
+    <value>Copy last error</value>
+  </data>
+  <data name="Copy_link_address" xml:space="preserve">
+    <value>Copy link address</value>
+  </data>
+  <data name="Copy_page_address" xml:space="preserve">
+    <value>Copy page address</value>
+  </data>
+  <data name="Copy_path" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="Copy_prompt_and_open_Battle" xml:space="preserve">
+    <value>Copy prompt and open Battle</value>
+  </data>
+  <data name="Copy_prompt_open_Battle" xml:space="preserve">
+    <value>Copy prompt &amp; open Battle</value>
+  </data>
+  <data name="Copy_prompt_open_arg0" xml:space="preserve">
+    <value>Copy prompt &amp; open {0}</value>
+  </data>
+  <data name="Copy_redacted_log" xml:space="preserve">
+    <value>Copy redacted log</value>
+  </data>
+  <data name="Copy_report" xml:space="preserve">
+    <value>Copy report</value>
+  </data>
+  <data name="Copy_summary" xml:space="preserve">
+    <value>Copy summary</value>
+  </data>
+  <data name="Copy_target_page" xml:space="preserve">
+    <value>Copy target page</value>
+  </data>
+  <data name="Copy_the_log_with_anything_the" xml:space="preserve">
+    <value>Copy the log with anything the redaction check flagged removed first</value>
+  </data>
+  <data name="Copy_the_new_profile_s_settings" xml:space="preserve">
+    <value>Copy the new profile's settings from this profile; its sign-in is never copied</value>
+  </data>
+  <data name="Copy_the_next_queued_prompt" xml:space="preserve">
+    <value>Copy the next queued prompt</value>
+  </data>
+  <data name="Copy_the_prompt_and_open_the" xml:space="preserve">
+    <value>Copy the prompt and open the page</value>
+  </data>
+  <data name="Copy_the_selected_prompt_the_copy" xml:space="preserve">
+    <value>Copy the selected prompt — the copy is named '… copy'</value>
+  </data>
+  <data name="Copy_the_whole_pass_verdicts_and" xml:space="preserve">
+    <value>Copy the whole pass — verdicts and notes — as plain text for a bug report</value>
+  </data>
+  <data name="Copy_this_report_the_exception_where" xml:space="preserve">
+    <value>Copy this report — the exception, where it was thrown, and the last 25 log lines</value>
+  </data>
+  <data name="Copy_this_report_to_the_clipboard" xml:space="preserve">
+    <value>Copy this report to the clipboard (it contains file paths on this PC, no page content)</value>
+  </data>
+  <data name="Copying_to_the_clipboard_failed_try" xml:space="preserve">
+    <value>Copying to the clipboard failed — try again.</value>
+  </data>
+  <data name="Couldn_t_change_that_permission_arg0" xml:space="preserve">
+    <value>Couldn't change that permission ({0}).</value>
+  </data>
+  <data name="Couldn_t_check_for_updates_GitHub" xml:space="preserve">
+    <value>Couldn't check for updates — GitHub didn't answer</value>
+  </data>
+  <data name="Couldn_t_check_for_updates_are" xml:space="preserve">
+    <value>Couldn't check for updates — are you offline?</value>
+  </data>
+  <data name="Couldn_t_copy" xml:space="preserve">
+    <value>Couldn't copy</value>
+  </data>
+  <data name="Couldn_t_copy_the_clipboard_is" xml:space="preserve">
+    <value>Couldn't copy — the clipboard is busy.</value>
+  </data>
+  <data name="Couldn_t_copy_the_clipboard_is_b26d" xml:space="preserve">
+    <value>Couldn't copy — the clipboard is busy. Try again.</value>
+  </data>
+  <data name="Couldn_t_copy_the_page_address" xml:space="preserve">
+    <value>Couldn't copy the page address</value>
+  </data>
+  <data name="Couldn_t_copy_the_path_the" xml:space="preserve">
+    <value>Couldn't copy the path — the clipboard is busy.</value>
+  </data>
+  <data name="Couldn_t_delete_arg0_arg1" xml:space="preserve">
+    <value>Couldn't delete "{0}" ({1}).</value>
+  </data>
+  <data name="Couldn_t_open_a_second_window" xml:space="preserve">
+    <value>Couldn't open a second window</value>
+  </data>
+  <data name="Couldn_t_open_arg0" xml:space="preserve">
+    <value>Couldn't open "{0}".</value>
+  </data>
+  <data name="Couldn_t_open_the_Open_with" xml:space="preserve">
+    <value>Couldn't open the Open-with dialog for "{0}".</value>
+  </data>
+  <data name="Couldn_t_open_the_data_folder" xml:space="preserve">
+    <value>Couldn't open the data folder ({0}). It is at {1}.</value>
+  </data>
+  <data name="Couldn_t_open_the_log_file" xml:space="preserve">
+    <value>Couldn't open the log file ({0}). It lives at {1}.</value>
+  </data>
+  <data name="Couldn_t_read_saved_permissions_arg0" xml:space="preserve">
+    <value>Couldn't read saved permissions ({0}).</value>
+  </data>
+  <data name="Couldn_t_read_that_file_arg0" xml:space="preserve">
+    <value>Couldn't read that file ({0}).</value>
+  </data>
+  <data name="Couldn_t_read_the_log_file" xml:space="preserve">
+    <value>Couldn't read the log file ({0}). It lives at {1}.</value>
+  </data>
+  <data name="Couldn_t_read_the_update_information" xml:space="preserve">
+    <value>Couldn't read the update information</value>
+  </data>
+  <data name="Couldn_t_retry_arg0" xml:space="preserve">
+    <value>Couldn't retry "{0}".</value>
+  </data>
+  <data name="Couldn_t_retry_arg0_42bb" xml:space="preserve">
+    <value>Couldn't retry {0}</value>
+  </data>
+  <data name="Couldn_t_save_that_mark_see" xml:space="preserve">
+    <value>Couldn't save that mark — see the log.</value>
+  </data>
+  <data name="Couldn_t_write_that_file_arg0" xml:space="preserve">
+    <value>Couldn't write that file ({0}).</value>
+  </data>
+  <data name="Couldn_t_write_the_backup_file" xml:space="preserve">
+    <value>Couldn't write the backup file ({0}) — your settings were NOT reset.</value>
+  </data>
+  <data name="Counted_in_memory_while_ArenaDesktop_is" xml:space="preserve">
+    <value>Counted in memory while ArenaDesktop is running. Nothing here is written to disk, and nothing leaves this PC.</value>
+  </data>
+  <data name="Crash_report_details_what_Copy_details" xml:space="preserve">
+    <value>Crash report details (what Copy details puts on the clipboard)</value>
+  </data>
+  <data name="Create_desktop_shortcut" xml:space="preserve">
+    <value>Create desktop shortcut</value>
+  </data>
+  <data name="Current_zoom_Ctrl_0_resets" xml:space="preserve">
+    <value>Current zoom. Ctrl+0 resets.</value>
+  </data>
+  <data name="Cycle_layout" xml:space="preserve">
+    <value>Cycle layout</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Dark_is_the_family_black_red" xml:space="preserve">
+    <value>Dark is the family black/red identity; Light is a light shell; Follow Windows matches your Windows app theme. Arena's page itself is never restyled</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Data_repair_result" xml:space="preserve">
+    <value>Data repair result</value>
+  </data>
+  <data name="Data_size_cap" xml:space="preserve">
+    <value>Data size cap:</value>
+  </data>
+  <data name="Default_model" xml:space="preserve">
+    <value>Default model</value>
+  </data>
+  <data name="Default_zoom" xml:space="preserve">
+    <value>Default zoom:</value>
+  </data>
+  <data name="Delete_arg0_from_this_PC_The" xml:space="preserve">
+    <value>Delete "{0}" from this PC?
+
+The file is deleted (not sent to the Recycle Bin by this action — Windows deletes it directly) and its entry is removed from this list. This can't be undone from ArenaDesktop.</value>
+  </data>
+  <data name="Delete_downloaded_file" xml:space="preserve">
+    <value>Delete downloaded file</value>
+  </data>
+  <data name="Delete_entry" xml:space="preserve">
+    <value>Delete entry</value>
+  </data>
+  <data name="Delete_every_selected_file_from_this" xml:space="preserve">
+    <value>Delete every selected file from this PC, and their entries from this list (Ctrl+click or Shift+click to select several)</value>
+  </data>
+  <data name="Delete_file" xml:space="preserve">
+    <value>Delete file</value>
+  </data>
+  <data name="Delete_journal_entry" xml:space="preserve">
+    <value>Delete journal entry</value>
+  </data>
+  <data name="Delete_only_arg0_s_disposable_caches" xml:space="preserve">
+    <value>Delete only {0}'s disposable caches (GPU, code, and page caches) — cookies and sign-ins are never touched</value>
+  </data>
+  <data name="Delete_prompt" xml:space="preserve">
+    <value>Delete prompt</value>
+  </data>
+  <data name="Delete_selected" xml:space="preserve">
+    <value>Delete selected…</value>
+  </data>
+  <data name="Delete_the_prompt_arg0_It_also" xml:space="preserve">
+    <value>Delete the prompt '{0}'? It also leaves the run queue. Journal entries keep their history.</value>
+  </data>
+  <data name="Delete_the_selected_journal_entry" xml:space="preserve">
+    <value>Delete the selected journal entry</value>
+  </data>
+  <data name="Delete_the_selected_prompt_journal_entries" xml:space="preserve">
+    <value>Delete the selected prompt (journal entries keep their history)</value>
+  </data>
+  <data name="Delete_this_journal_entry_for_arg0" xml:space="preserve">
+    <value>Delete this journal entry for '{0}'?</value>
+  </data>
+  <data name="Deleted_arg0" xml:space="preserve">
+    <value>Deleted '{0}'.</value>
+  </data>
+  <data name="Deleted_arg0_ac45" xml:space="preserve">
+    <value>Deleted "{0}".</value>
+  </data>
+  <data name="Describe_the_problem_in_a_word" xml:space="preserve">
+    <value>Describe the problem in a word or two — microphone, sign in, downloads…</value>
+  </data>
+  <data name="Desktop_shortcut_created_arg0" xml:space="preserve">
+    <value>Desktop shortcut created: {0}</value>
+  </data>
+  <data name="Details_also_on_the_clipboard_after" xml:space="preserve">
+    <value>Details (also on the clipboard after Copy details)</value>
+  </data>
+  <data name="Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Diagnostics_618f" xml:space="preserve">
+    <value>Diagnostics…</value>
+  </data>
+  <data name="Diagnostics_couldn_t_be_collected_arg0" xml:space="preserve">
+    <value>Diagnostics couldn't be collected ({0}). The log has the details.</value>
+  </data>
+  <data name="Diagnostics_report" xml:space="preserve">
+    <value>Diagnostics report</value>
+  </data>
+  <data name="Diff" xml:space="preserve">
+    <value>Diff</value>
+  </data>
+  <data name="Dim_the_toolbar_while_I_m" xml:space="preserve">
+    <value>Dim the toolbar while I'm reading</value>
+  </data>
+  <data name="Direct_Chat" xml:space="preserve">
+    <value>Direct Chat</value>
+  </data>
+  <data name="Direct_Chat_chat_with_one_named" xml:space="preserve">
+    <value>Direct Chat: chat with one named model — pick it at the top of the page (Ctrl+2)</value>
+  </data>
+  <data name="Don_t_copy_settings" xml:space="preserve">
+    <value>Don't copy settings</value>
+  </data>
+  <data name="Don_t_show_What_s_New" xml:space="preserve">
+    <value>Don't show What's New again</value>
+  </data>
+  <data name="Double_click_or_press_Enter_to" xml:space="preserve">
+    <value>Double-click (or press Enter) to load a remembered prompt into the box</value>
+  </data>
+  <data name="Download_WebView2_Runtime" xml:space="preserve">
+    <value>Download WebView2 Runtime</value>
+  </data>
+  <data name="Download_and_install_the_update_inside" xml:space="preserve">
+    <value>Download and install the update inside ArenaDesktop</value>
+  </data>
+  <data name="Download_and_update_events_are_announced" xml:space="preserve">
+    <value>Download and update events are announced either way. This only widens that to everyday status-bar outcomes; progress lines stay silent so they never talk over the page.</value>
+  </data>
+  <data name="Download_cancelled" xml:space="preserve">
+    <value>Download cancelled</value>
+  </data>
+  <data name="Download_cancelled_name" xml:space="preserve">
+    <value>Download cancelled: {0}</value>
+  </data>
+  <data name="Download_cant_resume" xml:space="preserve">
+    <value>This download can't be resumed: {0}</value>
+  </data>
+  <data name="Download_complete" xml:space="preserve">
+    <value>Download complete</value>
+  </data>
+  <data name="Download_complete_click" xml:space="preserve">
+    <value>Download complete: {0} — click to open</value>
+  </data>
+  <data name="Download_couldnt_open" xml:space="preserve">
+    <value>Couldn't open {0} — it's in your downloads folder</value>
+  </data>
+  <data name="Download_history" xml:space="preserve">
+    <value>Download history</value>
+  </data>
+  <data name="Download_interrupted_name" xml:space="preserve">
+    <value>Download interrupted: {0} ({1})</value>
+  </data>
+  <data name="Download_paused_name" xml:space="preserve">
+    <value>Download paused: {0}</value>
+  </data>
+  <data name="Download_the_installer_for_this_PC" xml:space="preserve">
+    <value>Download the installer for this PC and verify it against the release's SHA256SUMS.txt</value>
+  </data>
+  <data name="Download_update" xml:space="preserve">
+    <value>Download update</value>
+  </data>
+  <data name="Downloaded_and_verified_the_installer_s_f39b" xml:space="preserve">
+    <value>Downloaded and verified — the installer's fingerprint matches the fingerprint published with the release. Choose Install when you're ready: ArenaDesktop will close and the installer will update it in place (your sign-in and settings carry over).</value>
+  </data>
+  <data name="Downloading_update" xml:space="preserve">
+    <value>Downloading update…</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Downloads_8395" xml:space="preserve">
+    <value>Downloads…</value>
+  </data>
+  <data name="Downloads_DetailLine" xml:space="preserve">
+    <value>{0}{1} · {2} · {3}</value>
+  </data>
+  <data name="Downloads_FailedPrefix" xml:space="preserve">
+    <value>Failed · </value>
+  </data>
+  <data name="Downloads_FailedReasonPrefix" xml:space="preserve">
+    <value>Failed ({0}) · </value>
+  </data>
+  <data name="Downloads_folder_check" xml:space="preserve">
+    <value>Downloads folder check</value>
+  </data>
+  <data name="Downloads_folder_for_this_profile_optional" xml:space="preserve">
+    <value>Downloads folder for this profile (optional — overrides the shared folder below):</value>
+  </data>
+  <data name="Downloads_history_restored_from_the_arg0" xml:space="preserve">
+    <value>Downloads history restored from the {0:yyyy-MM-dd HH:mm} backup.</value>
+  </data>
+  <data name="Downloads_local_tasks_and_comparisons_the" xml:space="preserve">
+    <value>Downloads, local tasks and comparisons — the durable notification record</value>
+  </data>
+  <data name="Drag_to_resize_the_Battle_Lab" xml:space="preserve">
+    <value>Drag to resize the Battle Lab pane</value>
+  </data>
+  <data name="Drop_on_the_Arena_page_to" xml:space="preserve">
+    <value>Drop on the Arena page to attach the file to your conversation</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Duplicate_prompt" xml:space="preserve">
+    <value>Duplicate prompt</value>
+  </data>
+  <data name="Duplicated_as_arg0" xml:space="preserve">
+    <value>Duplicated as '{0}'.</value>
+  </data>
+  <data name="During_quiet_hours_ArenaDesktop_shows_no" xml:space="preserve">
+    <value>During quiet hours ArenaDesktop shows no tray balloons and no taskbar flash (the suppression is written to the log, never silent). Your Windows Do Not Disturb setting is always respected too</value>
+  </data>
+  <data name="Each_profile_is_a_separate_Arena" xml:space="preserve">
+    <value>Each profile is a separate Arena sign-in (its own cookies and data on this PC). Switching restarts the app immediately, discarding other unsaved changes in this window. You can't remove the profile you're currently using.</value>
+  </data>
+  <data name="Editor" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="Editor_tab" xml:space="preserve">
+    <value>Editor tab</value>
+  </data>
+  <data name="Empty_means_your_Windows_Downloads_folder" xml:space="preserve">
+    <value>Empty means your Windows Downloads folder. Changing it does not move files already downloaded.</value>
+  </data>
+  <data name="Empty_the_remembered_list_the_text" xml:space="preserve">
+    <value>Empty the remembered list (the text in the box is untouched)</value>
+  </data>
+  <data name="Empty_the_run_queue" xml:space="preserve">
+    <value>Empty the run queue</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Enter_loads_the_selected_prompt_into" xml:space="preserve">
+    <value>Enter loads the selected prompt into the box.</value>
+  </data>
+  <data name="Every_keyboard_shortcut_in_one_searchable" xml:space="preserve">
+    <value>Every keyboard shortcut in one searchable list; three of them can be changed in Settings</value>
+  </data>
+  <data name="Every_launch" xml:space="preserve">
+    <value>Every launch</value>
+  </data>
+  <data name="Every_part_of_Arena_one_click" xml:space="preserve">
+    <value>Every part of Arena, one click away</value>
+  </data>
+  <data name="Exactly_what_to_copy_to_back" xml:space="preserve">
+    <value>Exactly what to copy to back up your sign-ins, and what an export does and doesn't cover</value>
+  </data>
+  <data name="Exit_ArenaDesktop" xml:space="preserve">
+    <value>Exit ArenaDesktop</value>
+  </data>
+  <data name="Export_ArenaDesktop_settings" xml:space="preserve">
+    <value>Export ArenaDesktop settings</value>
+  </data>
+  <data name="Export_as_JSON" xml:space="preserve">
+    <value>Export as JSON…</value>
+  </data>
+  <data name="Export_as_Markdown" xml:space="preserve">
+    <value>Export as Markdown…</value>
+  </data>
+  <data name="Export_journal" xml:space="preserve">
+    <value>Export journal…</value>
+  </data>
+  <data name="Export_journal_ed8b" xml:space="preserve">
+    <value>Export journal</value>
+  </data>
+  <data name="Export_library" xml:space="preserve">
+    <value>Export library…</value>
+  </data>
+  <data name="Export_library_2460" xml:space="preserve">
+    <value>Export library</value>
+  </data>
+  <data name="Export_library_as_JSON" xml:space="preserve">
+    <value>Export library as JSON</value>
+  </data>
+  <data name="Export_library_as_Markdown" xml:space="preserve">
+    <value>Export library as Markdown</value>
+  </data>
+  <data name="Export_password" xml:space="preserve">
+    <value>Export password</value>
+  </data>
+  <data name="Export_profile_settings" xml:space="preserve">
+    <value>Export profile settings…</value>
+  </data>
+  <data name="Export_profile_settings_2" xml:space="preserve">
+    <value>Export profile settings</value>
+  </data>
+  <data name="Export_report" xml:space="preserve">
+    <value>Export report…</value>
+  </data>
+  <data name="Export_saves_the_settings_shown_here" xml:space="preserve">
+    <value>Export saves the settings shown here (including profiles and per-profile start pages) as a small JSON file. Sign-ins themselves are not exported — those stay in each profile's own data.</value>
+  </data>
+  <data name="Export_selected_profile_settings" xml:space="preserve">
+    <value>Export selected profile settings</value>
+  </data>
+  <data name="Export_settings" xml:space="preserve">
+    <value>Export settings…</value>
+  </data>
+  <data name="Export_support_bundle" xml:space="preserve">
+    <value>Export support bundle…</value>
+  </data>
+  <data name="Export_support_bundle_9529" xml:space="preserve">
+    <value>Export support bundle</value>
+  </data>
+  <data name="Export_the_Battle_Lab_journal" xml:space="preserve">
+    <value>Export the Battle Lab journal</value>
+  </data>
+  <data name="Export_the_Battle_Lab_prompt_library" xml:space="preserve">
+    <value>Export the Battle Lab prompt library</value>
+  </data>
+  <data name="Export_the_field_pass" xml:space="preserve">
+    <value>Export the field pass</value>
+  </data>
+  <data name="Export_the_field_pass_report" xml:space="preserve">
+    <value>Export the field pass report</value>
+  </data>
+  <data name="Export_the_prompt_as_a_text" xml:space="preserve">
+    <value>Export the prompt as a text file</value>
+  </data>
+  <data name="Export_this_profile_s_preferences_only" xml:space="preserve">
+    <value>Export this profile's preferences only. Sign-in cookies and site data are not included.</value>
+  </data>
+  <data name="Exported_arg0_journal_arg1_to_arg2" xml:space="preserve">
+    <value>Exported {0} journal {1} to {2}.</value>
+  </data>
+  <data name="Exported_arg0_prompts_to_arg1" xml:space="preserve">
+    <value>Exported {0} prompts to {1}.</value>
+  </data>
+  <data name="Exporting_the_journal_failed_the_file" xml:space="preserve">
+    <value>Exporting the journal failed — the file couldn't be written.</value>
+  </data>
+  <data name="Exporting_the_library_failed_the_file" xml:space="preserve">
+    <value>Exporting the library failed — the file couldn't be written.</value>
+  </data>
+  <data name="Extended_zoom_range_25_500" xml:space="preserve">
+    <value>Extended zoom range (25%–500%)</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Failed_this_session_Retry_starts_the" xml:space="preserve">
+    <value>Failed this session — Retry starts the download again</value>
+  </data>
+  <data name="Favorite_modes" xml:space="preserve">
+    <value>Favorite modes:</value>
+  </data>
+  <data name="FieldPass_CheckTitle" xml:space="preserve">
+    <value>Check {0} — {1}</value>
+  </data>
+  <data name="FieldPass_Counts" xml:space="preserve">
+    <value>{0} done · {1} to go</value>
+  </data>
+  <data name="FieldPass_MarkedAs" xml:space="preserve">
+    <value>Marked as {0} — you can change it at any time.</value>
+  </data>
+  <data name="FieldPass_MarkedAsWhen" xml:space="preserve">
+    <value>Marked as {0} · {1} — you can change it at any time.</value>
+  </data>
+  <data name="Field_pass" xml:space="preserve">
+    <value>Field pass…</value>
+  </data>
+  <data name="Field_pass_32e9" xml:space="preserve">
+    <value>Field pass</value>
+  </data>
+  <data name="Field_pass_checks" xml:space="preserve">
+    <value>Field pass checks</value>
+  </data>
+  <data name="Field_pass_progress" xml:space="preserve">
+    <value>Field pass progress</value>
+  </data>
+  <data name="FileFilter_Json" xml:space="preserve">
+    <value>JSON files (*.json)|*.json|All files (*.*)|*.*</value>
+  </data>
+  <data name="FileFilter_Markdown" xml:space="preserve">
+    <value>Markdown files (*.md)|*.md|All files (*.*)|*.*</value>
+  </data>
+  <data name="Files_Arena_downloaded_for_you_The" xml:space="preserve">
+    <value>Files Arena downloaded for you. The list is kept on this PC only.</value>
+  </data>
+  <data name="Files_Arena_downloaded_for_you_newest" xml:space="preserve">
+    <value>Files Arena downloaded for you, newest first. The list is kept on this PC only.</value>
+  </data>
+  <data name="Files_Arena_has_downloaded_for_you" xml:space="preserve">
+    <value>Files Arena has downloaded for you, newest first</value>
+  </data>
+  <data name="Files_attach_on_the_Arena_page" xml:space="preserve">
+    <value>Files attach on the Arena page — drop them onto the conversation, not the toolbar</value>
+  </data>
+  <data name="Fill_blanks" xml:space="preserve">
+    <value>Fill blanks…</value>
+  </data>
+  <data name="Fill_in_and_copy_the_first" xml:space="preserve">
+    <value>Fill in and copy the first prompt in the queue, and open the page picked beside the copy button</value>
+  </data>
+  <data name="Fill_in_any_blanks_copy_the" xml:space="preserve">
+    <value>Fill in any blanks, copy the finished prompt, and bring the picked page forward so you can paste it</value>
+  </data>
+  <data name="Fill_in_the_blanks" xml:space="preserve">
+    <value>Fill in the blanks</value>
+  </data>
+  <data name="Fill_in_the_blanks_arg0" xml:space="preserve">
+    <value>Fill in the blanks — {0}</value>
+  </data>
+  <data name="Fill_in_the_blanks_for_this" xml:space="preserve">
+    <value>Fill in the blanks for this prompt. Anything left empty keeps its [blank] in the copied text.</value>
+  </data>
+  <data name="Fill_in_the_prompt_s_blanks" xml:space="preserve">
+    <value>Fill in the prompt's blanks</value>
+  </data>
+  <data name="Fill_this_prompt_s_blanks_before" xml:space="preserve">
+    <value>Fill this prompt's [blanks] before copying it</value>
+  </data>
+  <data name="Filter_by_action_name_or_key" xml:space="preserve">
+    <value>Filter by action name or key</value>
+  </data>
+  <data name="Filter_by_state" xml:space="preserve">
+    <value>Filter by state</value>
+  </data>
+  <data name="Filter_commands_as_you_type" xml:space="preserve">
+    <value>Filter commands as you type</value>
+  </data>
+  <data name="Filter_journal_by_date_range" xml:space="preserve">
+    <value>Filter journal by date range</value>
+  </data>
+  <data name="Filter_journal_by_mode" xml:space="preserve">
+    <value>Filter journal by mode</value>
+  </data>
+  <data name="Filter_journal_by_prompt_name" xml:space="preserve">
+    <value>Filter journal by prompt name</value>
+  </data>
+  <data name="Filter_the_journal_by_prompt_name" xml:space="preserve">
+    <value>Filter the journal by prompt name</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Find_duplicates" xml:space="preserve">
+    <value>Find duplicates</value>
+  </data>
+  <data name="Find_in_page" xml:space="preserve">
+    <value>Find in page…</value>
+  </data>
+  <data name="Find_in_page_9962" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="Find_in_the_log" xml:space="preserve">
+    <value>Find in the log</value>
+  </data>
+  <data name="Find_options" xml:space="preserve">
+    <value>Find options</value>
+  </data>
+  <data name="Find_options_whole_word_and_match" xml:space="preserve">
+    <value>Find options: whole word and match case</value>
+  </data>
+  <data name="Find_results_count" xml:space="preserve">
+    <value>Find results count</value>
+  </data>
+  <data name="First_favorite_mode_leads_the_tray" xml:space="preserve">
+    <value>First favorite mode — leads the tray menu and the Jump List</value>
+  </data>
+  <data name="Fixed" xml:space="preserve">
+    <value>Fixed</value>
+  </data>
+  <data name="Flash_the_taskbar_button_when_Arena" xml:space="preserve">
+    <value>Flash the taskbar button when Arena needs attention while I'm away</value>
+  </data>
+  <data name="Focus_mode" xml:space="preserve">
+    <value>Focus mode</value>
+  </data>
+  <data name="Focus_mode_press_F8_or_Esc" xml:space="preserve">
+    <value>Focus mode — press F8 or Esc to exit</value>
+  </data>
+  <data name="Follow_Windows" xml:space="preserve">
+    <value>Follow Windows</value>
+  </data>
+  <data name="Follow_Windows_reads_the_Windows_animation" xml:space="preserve">
+    <value>Follow Windows reads the Windows animation-effects setting; On keeps the shell's effects off regardless</value>
+  </data>
+  <data name="For_sign_in_cookies_and_site" xml:space="preserve">
+    <value>For sign-in cookies and site data, copy this folder only after ArenaDesktop is fully exited. Restore only while it is closed, under the same Windows user on the same PC; Windows usually cannot decrypt these cookies on another PC or account.</value>
+  </data>
+  <data name="For_when_ArenaDesktop_won_t_start" xml:space="preserve">
+    <value>For when ArenaDesktop won't start properly or won't sign in. This walks through the reset in order — nothing happens until the last step, and your current settings are backed up before anything changes.</value>
+  </data>
+  <data name="Forget" xml:space="preserve">
+    <value>Forget</value>
+  </data>
+  <data name="Forget_all" xml:space="preserve">
+    <value>Forget all</value>
+  </data>
+  <data name="Forget_every_remembered_prompt" xml:space="preserve">
+    <value>Forget every remembered prompt</value>
+  </data>
+  <data name="Forget_the_selected_remembered_prompt" xml:space="preserve">
+    <value>Forget the selected remembered prompt</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="Forward_Alt_Right_Right_click_for" xml:space="preserve">
+    <value>Forward (Alt+Right). Right-click for history.</value>
+  </data>
+  <data name="Fresh_pass_nothing_is_marked" xml:space="preserve">
+    <value>Fresh pass — nothing is marked.</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Generate_and_compare_images_from_the" xml:space="preserve">
+    <value>Generate and compare images from the top image models</value>
+  </data>
+  <data name="Generate_and_compare_videos_from_the" xml:space="preserve">
+    <value>Generate and compare videos from the top video models</value>
+  </data>
+  <data name="Git_panel" xml:space="preserve">
+    <value>Git panel…</value>
+  </data>
+  <data name="Git_project_folder" xml:space="preserve">
+    <value>Git — project folder</value>
+  </data>
+  <data name="Global_hotkey_registered_with_Windows_so" xml:space="preserve">
+    <value>Global hotkey — registered with Windows, so it works while any app has focus. Click the key button, then press the new combination (it must include Ctrl or Alt):</value>
+  </data>
+  <data name="Global_hotkey_status" xml:space="preserve">
+    <value>Global hotkey status</value>
+  </data>
+  <data name="Go_back_recommended_or_continue_anyway" xml:space="preserve">
+    <value>Go back (recommended), or continue anyway? Continuing applies to this site for the rest of this session only — restarting ArenaDesktop forgets it.</value>
+  </data>
+  <data name="Go_to_pinned_mode" xml:space="preserve">
+    <value>Go to pinned mode</value>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Help_page_text" xml:space="preserve">
+    <value>Help page text</value>
+  </data>
+  <data name="Help_topics" xml:space="preserve">
+    <value>Help topics</value>
+  </data>
+  <data name="Help_troubleshooting" xml:space="preserve">
+    <value>Help &amp; troubleshooting</value>
+  </data>
+  <data name="Help_troubleshooting_a929" xml:space="preserve">
+    <value>Help &amp; troubleshooting…</value>
+  </data>
+  <data name="Hide_the_toolbar_and_status_bar" xml:space="preserve">
+    <value>Hide the toolbar and status bar (F8 or Esc to exit)</value>
+  </data>
+  <data name="Hide_update_reminders_for_a_week" xml:space="preserve">
+    <value>Hide update reminders for a week (Settings → Behavior)</value>
+  </data>
+  <data name="Hide_update_reminders_until_tomorrow" xml:space="preserve">
+    <value>Hide update reminders until tomorrow</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="History_keeps_names_sizes_dates_and" xml:space="preserve">
+    <value>History keeps names, sizes, dates, and paths only — never the addresses files came from. Failed downloads are listed too.</value>
+  </data>
+  <data name="History_reloaded" xml:space="preserve">
+    <value>History reloaded.</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="How_long_the_window_may_sit" xml:space="preserve">
+    <value>How long the window may sit hidden in the tray before the web view suspends</value>
+  </data>
+  <data name="How_many_finished_downloads_the_Downloads" xml:space="preserve">
+    <value>How many finished downloads the Downloads window remembers</value>
+  </data>
+  <data name="How_often_the_automatic_check_runs" xml:space="preserve">
+    <value>How often the automatic check runs. The ⋯ menu's Check for updates always works, whatever this says</value>
+  </data>
+  <data name="If_Arena_still_won_t_sign" xml:space="preserve">
+    <value>
+If Arena still won't sign in, the backup guide in Settings → Data explains what else can be copied aside.</value>
+  </data>
+  <data name="If_the_file_already_exists" xml:space="preserve">
+    <value>If the file already exists:</value>
+  </data>
+  <data name="If_this_reset_makes_things_worse" xml:space="preserve">
+    <value>If this reset makes things worse, Settings → Data → Import settings… brings them back.</value>
+  </data>
+  <data name="Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Image_generate_and_compare_images_from" xml:space="preserve">
+    <value>Image: generate and compare images from the top image models (Ctrl+6)</value>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Import_ArenaDesktop_settings" xml:space="preserve">
+    <value>Import ArenaDesktop settings</value>
+  </data>
+  <data name="Import_a_Battle_Lab_prompt_library" xml:space="preserve">
+    <value>Import a Battle Lab prompt library</value>
+  </data>
+  <data name="Import_library" xml:space="preserve">
+    <value>Import library…</value>
+  </data>
+  <data name="Import_library_e7ea" xml:space="preserve">
+    <value>Import library</value>
+  </data>
+  <data name="Import_settings" xml:space="preserve">
+    <value>Import settings…</value>
+  </data>
+  <data name="Include_a_screenshot_of_the_ArenaDesktop" xml:space="preserve">
+    <value>Include a screenshot of the ArenaDesktop window</value>
+  </data>
+  <data name="Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Issued_by_arg0" xml:space="preserve">
+    <value>Issued by: {0}</value>
+  </data>
+  <data name="It_has_a_problem" xml:space="preserve">
+    <value>It has a problem</value>
+  </data>
+  <data name="It_worked_the_way_the_check" xml:space="preserve">
+    <value>It worked the way the check describes</value>
+  </data>
+  <data name="Journal" xml:space="preserve">
+    <value>Journal</value>
+  </data>
+  <data name="Journal_scoreboard" xml:space="preserve">
+    <value>Journal scoreboard</value>
+  </data>
+  <data name="Journal_tab" xml:space="preserve">
+    <value>Journal tab</value>
+  </data>
+  <data name="JumpList_ProfileCurrent" xml:space="preserve">
+    <value>{0} (current)</value>
+  </data>
+  <data name="Jump_straight_to_a_part_of" xml:space="preserve">
+    <value>Jump straight to a part of Arena: Battle, Direct Chat, Side by Side, the Leaderboard, Agent, Image, Code, Video, or Web Search</value>
+  </data>
+  <data name="Jump_to_the_mode_you_pinned" xml:space="preserve">
+    <value>Jump to the mode you pinned</value>
+  </data>
+  <data name="Jump_to_the_next_match_Enter" xml:space="preserve">
+    <value>Jump to the next match (Enter in the box does the same)</value>
+  </data>
+  <data name="Jump_to_the_previous_match_Shift" xml:space="preserve">
+    <value>Jump to the previous match (Shift+Enter in the box does the same)</value>
+  </data>
+  <data name="Keep_ArenaDesktop_above_other_windows" xml:space="preserve">
+    <value>Keep ArenaDesktop above other windows</value>
+  </data>
+  <data name="Keep_both_add_the_file_s" xml:space="preserve">
+    <value>Keep both — add the file's under a “… copy” name</value>
+  </data>
+  <data name="Keep_both_prompts" xml:space="preserve">
+    <value>Keep both prompts</value>
+  </data>
+  <data name="Keep_download_history" xml:space="preserve">
+    <value>Keep download history:</value>
+  </data>
+  <data name="Keep_this_prompt_in_Battle_Lab" xml:space="preserve">
+    <value>Keep this prompt in Battle Lab's library (Ctrl+S), in a "Prompt pad" category</value>
+  </data>
+  <data name="Keep_this_window_on_top" xml:space="preserve">
+    <value>Keep this window on top</value>
+  </data>
+  <data name="Key_not_set" xml:space="preserve">
+    <value>Key: not set</value>
+  </data>
+  <data name="Keyboard_accessibility" xml:space="preserve">
+    <value>Keyboard &amp; accessibility</value>
+  </data>
+  <data name="Keyboard_shortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts…</value>
+  </data>
+  <data name="Keyboard_shortcuts_de33" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language:</value>
+  </data>
+  <data name="Language_Tooltip" xml:space="preserve">
+    <value>The language of ArenaDesktop's own windows, menus and messages. The Arena web pages themselves are not translated by ArenaDesktop.</value>
+  </data>
+  <data name="Language_note" xml:space="preserve">
+    <value>Language changes apply the next time ArenaDesktop starts — restart ArenaDesktop to see the new language.</value>
+  </data>
+  <data name="Largest_first" xml:space="preserve">
+    <value>Largest first</value>
+  </data>
+  <data name="Last_cleanup_arg0_freed_arg1" xml:space="preserve">
+    <value> Last cleanup: {0} — freed {1}.</value>
+  </data>
+  <data name="Last_mode_I_used" xml:space="preserve">
+    <value>Last mode I used</value>
+  </data>
+  <data name="Launch_ArenaDesktop_when_you_sign_in" xml:space="preserve">
+    <value>Launch ArenaDesktop when you sign in to Windows (the usual per-user Run entry)</value>
+  </data>
+  <data name="Launch_ArenaDesktop_when_you_sign_in_1c33" xml:space="preserve">
+    <value>Launch ArenaDesktop when you sign in — it waits in the tray until you open it</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="Leaderboard" xml:space="preserve">
+    <value>Leaderboard</value>
+  </data>
+  <data name="Leaderboard_the_public_model_rankings_by" xml:space="preserve">
+    <value>Leaderboard: the public model rankings, by category (Ctrl+4)</value>
+  </data>
+  <data name="Leave_the_page_exactly_as_it" xml:space="preserve">
+    <value>Leave the page exactly as it is; don't check again for 2 minutes</value>
+  </data>
+  <data name="Leave_this_check_out_it_doesn" xml:space="preserve">
+    <value>Leave this check out — it doesn't apply, or it's for later</value>
+  </data>
+  <data name="Left_Rail" xml:space="preserve">
+    <value>Left Rail</value>
+  </data>
+  <data name="Left_Rail_layout" xml:space="preserve">
+    <value>Left Rail layout</value>
+  </data>
+  <data name="Let_Arena_save_passwords_in_the" xml:space="preserve">
+    <value>Let Arena save passwords in the web view</value>
+  </data>
+  <data name="Let_arenadesktop_links_open_ArenaDesktop" xml:space="preserve">
+    <value>Let arenadesktop:// links open ArenaDesktop</value>
+  </data>
+  <data name="Let_the_web_view_remember_and" xml:space="preserve">
+    <value>Let the web view remember and refill form entries</value>
+  </data>
+  <data name="Library_search_amp_export" xml:space="preserve">
+    <value>Library — search &amp; export</value>
+  </data>
+  <data name="Library_search_amp_export_2" xml:space="preserve">
+    <value>Library search &amp; export…</value>
+  </data>
+  <data name="Library_search_results" xml:space="preserve">
+    <value>Library search results</value>
+  </data>
+  <data name="Licenses_and_third_party_notices" xml:space="preserve">
+    <value>Licenses and third-party notices</value>
+  </data>
+  <data name="Licenses_notices" xml:space="preserve">
+    <value>Licenses &amp; notices</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Line_arg0_arg1" xml:space="preserve">
+    <value>Line {0}: {1}.</value>
+  </data>
+  <data name="Line_this_prompt_up_in_the" xml:space="preserve">
+    <value>Line this prompt up in the run queue</value>
+  </data>
+  <data name="Line_up_every_prompt_in_the" xml:space="preserve">
+    <value>Line up every prompt in the selected prompt's category that isn't queued yet</value>
+  </data>
+  <data name="Links_links_that_start_with_arenadesktop" xml:space="preserve">
+    <value>Links — links that start with arenadesktop:// can open ArenaDesktop at a fixed set of places (the window, Home, Settings, Downloads, Help, or a profile). A link can never carry a web address or open anything else, and while the app is locked, links wait until you unlock.</value>
+  </data>
+  <data name="List_models_from_provider" xml:space="preserve">
+    <value>List models from provider</value>
+  </data>
+  <data name="List_prompts_whose_text_is_identical" xml:space="preserve">
+    <value>List prompts whose text is identical, or whose name is used more than once</value>
+  </data>
+  <data name="Load_failed_arg0" xml:space="preserve">
+    <value>Load failed: {0}</value>
+  </data>
+  <data name="Loading_Arena" xml:space="preserve">
+    <value>Loading Arena…</value>
+  </data>
+  <data name="Lock_ArenaDesktop_with_your_app_password" xml:space="preserve">
+    <value>Lock ArenaDesktop with your app password until you unlock it</value>
+  </data>
+  <data name="Lock_after" xml:space="preserve">
+    <value>Lock after</value>
+  </data>
+  <data name="Lock_after_idle_time" xml:space="preserve">
+    <value>Lock after idle time</value>
+  </data>
+  <data name="Lock_itself_after_this_long_with" xml:space="preserve">
+    <value>Lock itself after this long with no keyboard or mouse input anywhere on the PC. Off by default</value>
+  </data>
+  <data name="Lock_now" xml:space="preserve">
+    <value>Lock now</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Locked_open_Arena_to_unlock" xml:space="preserve">
+    <value>Locked — open Arena to unlock</value>
+  </data>
+  <data name="Log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Log_a_result" xml:space="preserve">
+    <value>+ Log a result</value>
+  </data>
+  <data name="Log_a_result_13f6" xml:space="preserve">
+    <value>Log a result</value>
+  </data>
+  <data name="Log_arg0" xml:space="preserve">
+    <value>Log: {0}</value>
+  </data>
+  <data name="Log_contents" xml:space="preserve">
+    <value>Log contents</value>
+  </data>
+  <data name="Long_prompt_arg0" xml:space="preserve">
+    <value>Long prompt — {0}</value>
+  </data>
+  <data name="Long_prompt_prompt_pad" xml:space="preserve">
+    <value>Long prompt — prompt pad</value>
+  </data>
+  <data name="Manual_only_I_ll_check_myself" xml:space="preserve">
+    <value>Manual only — I'll check myself</value>
+  </data>
+  <data name="Mark_all_notifications_read" xml:space="preserve">
+    <value>Mark all notifications read</value>
+  </data>
+  <data name="Mark_all_read" xml:space="preserve">
+    <value>Mark all read</value>
+  </data>
+  <data name="Mark_this_check_as_having_a" xml:space="preserve">
+    <value>Mark this check as having a problem</value>
+  </data>
+  <data name="Mark_this_check_as_passed" xml:space="preserve">
+    <value>Mark this check as passed</value>
+  </data>
+  <data name="Match_case" xml:space="preserve">
+    <value>Match case</value>
+  </data>
+  <data name="Match_only_the_exact_capitalisation" xml:space="preserve">
+    <value>Match only the exact capitalisation</value>
+  </data>
+  <data name="Match_only_whole_words" xml:space="preserve">
+    <value>Match only whole words</value>
+  </data>
+  <data name="Matching_commands" xml:space="preserve">
+    <value>Matching commands</value>
+  </data>
+  <data name="Measure_each_profile_s_data_folder" xml:space="preserve">
+    <value>Measure each profile's data folder and count its cookies again</value>
+  </data>
+  <data name="Merge_a_library_file_into_this" xml:space="preserve">
+    <value>Merge a library file into this one — prompts already here are skipped</value>
+  </data>
+  <data name="Merge_a_library_file_into_this_2" xml:space="preserve">
+    <value>Merge a library file into this one — you choose what happens when a title is already here</value>
+  </data>
+  <data name="Microphone_notification_tests" xml:space="preserve">
+    <value>Microphone &amp; notification tests:</value>
+  </data>
+  <data name="Microphone_test_page" xml:space="preserve">
+    <value>Microphone test page</value>
+  </data>
+  <data name="Microphone_test_result" xml:space="preserve">
+    <value>Microphone test result</value>
+  </data>
+  <data name="Microphone_test_status" xml:space="preserve">
+    <value>Microphone test status</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Mode_route_check_finished_the_results" xml:space="preserve">
+    <value>Mode route check finished — the results are at the end of the report.</value>
+  </data>
+  <data name="Mode_route_last_checked" xml:space="preserve">
+    <value>Mode route last checked</value>
+  </data>
+  <data name="More_options" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="Most_common" xml:space="preserve">
+    <value>Most common:</value>
+  </data>
+  <data name="Move_down" xml:space="preserve">
+    <value>↓ Move down</value>
+  </data>
+  <data name="Move_queue_item_down" xml:space="preserve">
+    <value>Move queue item down</value>
+  </data>
+  <data name="Move_queue_item_up" xml:space="preserve">
+    <value>Move queue item up</value>
+  </data>
+  <data name="Move_the_selected_prompt_down" xml:space="preserve">
+    <value>Move the selected prompt down</value>
+  </data>
+  <data name="Move_the_selected_prompt_up" xml:space="preserve">
+    <value>Move the selected prompt up</value>
+  </data>
+  <data name="Move_up" xml:space="preserve">
+    <value>↑ Move up</value>
+  </data>
+  <data name="NET_arg0" xml:space="preserve">
+    <value>.NET: {0}</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Name_A_Z" xml:space="preserve">
+    <value>Name A–Z</value>
+  </data>
+  <data name="Name_for_a_new_profile_e" xml:space="preserve">
+    <value>Name for a new profile, e.g. Work</value>
+  </data>
+  <data name="Name_rename_the_selected_profile" xml:space="preserve">
+    <value>Name (rename the selected profile):</value>
+  </data>
+  <data name="Named_zoom_jumps_beside_the_Ctrl" xml:space="preserve">
+    <value>Named zoom jumps beside the Ctrl+± steps</value>
+  </data>
+  <data name="Navigate" xml:space="preserve">
+    <value>Navigate</value>
+  </data>
+  <data name="Navigation_and_the_Arena_modes_in" xml:space="preserve">
+    <value>Navigation and the Arena modes in a slim rail down the left edge, a thin title strip on top, and the status bar along the bottom</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="New_profile_optionally_copy_settings_start" xml:space="preserve">
+    <value>New profile — optionally copy settings (start page, downloads folder, zoom, color) from an existing one. Sign-ins are never copied:</value>
+  </data>
+  <data name="New_prompt" xml:space="preserve">
+    <value>+ New prompt</value>
+  </data>
+  <data name="New_prompt_9000" xml:space="preserve">
+    <value>New prompt</value>
+  </data>
+  <data name="New_tab" xml:space="preserve">
+    <value>New tab</value>
+  </data>
+  <data name="New_tab_Ctrl_T" xml:space="preserve">
+    <value>New tab (Ctrl+T)</value>
+  </data>
+  <data name="New_window" xml:space="preserve">
+    <value>New window</value>
+  </data>
+  <data name="Newest_first" xml:space="preserve">
+    <value>Newest first</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Next_match" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="Next_match_Enter" xml:space="preserve">
+    <value>Next match (Enter)</value>
+  </data>
+  <data name="Nine_guided_checks_that_prove_the" xml:space="preserve">
+    <value>Nine guided checks that prove the app on this PC — layouts, Battle Lab, modes, downloads, tray, lock, profiles, updates</value>
+  </data>
+  <data name="No_backups_yet_the_first_automatic" xml:space="preserve">
+    <value>No backups yet — the first automatic one is written today, or use Back up now.</value>
+  </data>
+  <data name="No_closed_page_to_restore" xml:space="preserve">
+    <value>No closed page to restore</value>
+  </data>
+  <data name="No_downloads_match_the_current_search" xml:space="preserve">
+    <value>No downloads match the current search/filter.</value>
+  </data>
+  <data name="No_downloads_yet" xml:space="preserve">
+    <value>No downloads yet</value>
+  </data>
+  <data name="No_errors_in_the_current_log" xml:space="preserve">
+    <value>No errors in the current log — nothing to copy.</value>
+  </data>
+  <data name="No_page_matches_that_try_a" xml:space="preserve">
+    <value>No page matches that — try a shorter word (microphone, sign in, download).</value>
+  </data>
+  <data name="No_providers_yet_add_one_in" xml:space="preserve">
+    <value>No providers yet — add one in AI providers (BYOK) first.</value>
+  </data>
+  <data name="No_results" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="No_screenshot_while_the_app_is" xml:space="preserve">
+    <value>No screenshot while the app is locked — unlock first if you want one.</value>
+  </data>
+  <data name="No_site_has_a_saved_permission" xml:space="preserve">
+    <value>No site has a saved permission choice in this profile. ArenaDesktop's own policy: microphone and notifications are granted to arena.ai when the page asks; everything else is denied.</value>
+  </data>
+  <data name="No_size_cap_this_profile_s" xml:space="preserve">
+    <value>No size cap: this profile's data folder grows as Arena uses it.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Not_marked_yet_you_can_change" xml:space="preserve">
+    <value>Not marked yet — you can change a mark at any time.</value>
+  </data>
+  <data name="Note_optional" xml:space="preserve">
+    <value>Note (optional)</value>
+  </data>
+  <data name="Notes_for_this_check" xml:space="preserve">
+    <value>Notes for this check</value>
+  </data>
+  <data name="Notes_optional" xml:space="preserve">
+    <value>Notes (optional)</value>
+  </data>
+  <data name="Nothing_here_yet_files_you_download" xml:space="preserve">
+    <value>Nothing here yet — files you download from Arena will appear in this list.</value>
+  </data>
+  <data name="Nothing_is_downloading_right_now" xml:space="preserve">
+    <value>Nothing is downloading right now.</value>
+  </data>
+  <data name="Nothing_is_scraped_from_arena_ai" xml:space="preserve">
+    <value>Nothing is scraped from arena.ai — you record winners and notes yourself.</value>
+  </data>
+  <data name="Nothing_pinned" xml:space="preserve">
+    <value>Nothing pinned.</value>
+  </data>
+  <data name="Nothing_to_copy_yet_run_a" xml:space="preserve">
+    <value>Nothing to copy yet — run a comparison first.</value>
+  </data>
+  <data name="Nothing_to_report_every_prompt_in_the" xml:space="preserve">
+    <value>Nothing to report: every prompt in the library has different text, and no name is used twice.</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Notifications_2" xml:space="preserve">
+    <value>Notifications…</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Off_by_default_While_this_is" xml:space="preserve">
+    <value>Off by default. While this is on, ArenaDesktop adds a small bridge to Arena pages so the page can list and read text files in the one folder you pick below. Nothing outside that folder can be reached, and files can never be changed through it</value>
+  </data>
+  <data name="Off_full_motion" xml:space="preserve">
+    <value>Off (full motion)</value>
+  </data>
+  <data name="Offline_pages_for_the_common_problems" xml:space="preserve">
+    <value>Offline pages for the common problems: sign-in loops, microphone, silent notifications, missing runtime, failing downloads, a forgotten app password</value>
+  </data>
+  <data name="Oldest_first" xml:space="preserve">
+    <value>Oldest first</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="On_by_default_Startup_locking_and" xml:space="preserve">
+    <value>On by default. Startup locking and Lock now apply either way</value>
+  </data>
+  <data name="On_one_click_on_the_tray" xml:space="preserve">
+    <value>On: one click on the tray icon brings the window back. Off: double-click, as always</value>
+  </data>
+  <data name="On_reduce_motion" xml:space="preserve">
+    <value>On (reduce motion)</value>
+  </data>
+  <data name="On_this_profile_zooms_independently_Off" xml:space="preserve">
+    <value>On: this profile zooms independently. Off: it uses the shared default zoom below. Zooming in the app updates the custom zoom while it's on</value>
+  </data>
+  <data name="Once_a_day" xml:space="preserve">
+    <value>Once a day</value>
+  </data>
+  <data name="Once_a_week" xml:space="preserve">
+    <value>Once a week</value>
+  </data>
+  <data name="One_prompt_sent_to_your_own" xml:space="preserve">
+    <value>One prompt, sent to your own providers and local models side by side. Arena models are not offered here: Arena has no API, and ArenaDesktop never reads the Arena page — Arena-side comparison stays in Battle Lab.</value>
+  </data>
+  <data name="One_silent_request_to_GitHub_Releases" xml:space="preserve">
+    <value>One silent request to GitHub Releases per launch; failures are ignored</value>
+  </data>
+  <data name="One_zip_with_the_diagnostics_report" xml:space="preserve">
+    <value>One .zip with the diagnostics report, the redacted log tail, sanitized settings, and download history — previewed first, uploaded nowhere</value>
+  </data>
+  <data name="Only_affects_the_sign_in_launch" xml:space="preserve">
+    <value>Only affects the sign-in launch: on = ArenaDesktop waits in the tray; off = the window opens like a normal launch. Double-clicking the app always opens the window</value>
+  </data>
+  <data name="Only_text_ArenaDesktop_copied_is_cleared" xml:space="preserve">
+    <value>Only text ArenaDesktop copied is cleared — anything you copied afterwards is left alone</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Open_Arena" xml:space="preserve">
+    <value>Open Arena</value>
+  </data>
+  <data name="Open_ArenaDesktop_and_its_Settings_window" xml:space="preserve">
+    <value>Open ArenaDesktop and its Settings window</value>
+  </data>
+  <data name="Open_ArenaDesktop_at_Battle_two_anonymous" xml:space="preserve">
+    <value>Open ArenaDesktop at Battle — two anonymous models, you vote</value>
+  </data>
+  <data name="Open_ArenaDesktop_at_the_public_model" xml:space="preserve">
+    <value>Open ArenaDesktop at the public model Leaderboard</value>
+  </data>
+  <data name="Open_ArenaDesktop_at_your_start_page" xml:space="preserve">
+    <value>Open ArenaDesktop at your start page</value>
+  </data>
+  <data name="Open_ArenaDesktop_with_the_Arena_page" xml:space="preserve">
+    <value>Open ArenaDesktop with the Arena page focused, ready to type</value>
+  </data>
+  <data name="Open_ArenaDesktop_with_the_arg0_profile" xml:space="preserve">
+    <value>Open ArenaDesktop with the {0} profile</value>
+  </data>
+  <data name="Open_Battle_Lab_beside_the_Arena" xml:space="preserve">
+    <value>Open Battle Lab beside the Arena page — prompt library, run queue and results journal, without leaving the page</value>
+  </data>
+  <data name="Open_Downloads_window" xml:space="preserve">
+    <value>Open Downloads window…</value>
+  </data>
+  <data name="Open_data_folder" xml:space="preserve">
+    <value>Open data folder</value>
+  </data>
+  <data name="Open_feature" xml:space="preserve">
+    <value>Open feature</value>
+  </data>
+  <data name="Open_in_browser" xml:space="preserve">
+    <value>Open in browser</value>
+  </data>
+  <data name="Open_in_new_window" xml:space="preserve">
+    <value>Open in new window</value>
+  </data>
+  <data name="Open_link_in_browser" xml:space="preserve">
+    <value>Open link in browser</value>
+  </data>
+  <data name="Open_log_folder" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="Open_selected_profile_site_data_folder" xml:space="preserve">
+    <value>Open selected profile site-data folder</value>
+  </data>
+  <data name="Open_the_current_page_in_a" xml:space="preserve">
+    <value>Open the current page in a second window on the same profile</value>
+  </data>
+  <data name="Open_the_feature_for_this_check" xml:space="preserve">
+    <value>Open the feature for this check</value>
+  </data>
+  <data name="Open_the_folder_with_settings_logs" xml:space="preserve">
+    <value>Open the folder with settings, logs, and download history in File Explorer</value>
+  </data>
+  <data name="Open_the_in_app_place_this" xml:space="preserve">
+    <value>Open the in-app place this page points at</value>
+  </data>
+  <data name="Open_the_log_file_itself_in" xml:space="preserve">
+    <value>Open the log file itself in your default text editor</value>
+  </data>
+  <data name="Open_the_release_page_in_your" xml:space="preserve">
+    <value>Open the release page in your browser instead (the old way)</value>
+  </data>
+  <data name="Open_the_searchable_list_of_every" xml:space="preserve">
+    <value>Open the searchable list of every shortcut (Ctrl+/)</value>
+  </data>
+  <data name="Open_the_selected_profile_s_WebView2" xml:space="preserve">
+    <value>Open the selected profile's WebView2 folder. Exit ArenaDesktop fully before copying or restoring files there.</value>
+  </data>
+  <data name="Open_the_window_this_check_is" xml:space="preserve">
+    <value>Open the window this check is about</value>
+  </data>
+  <data name="Open_this_page_in_your_default" xml:space="preserve">
+    <value>Open this page in your default browser</value>
+  </data>
+  <data name="Open_this_profile_s_site_data" xml:space="preserve">
+    <value>Open this profile’s site-data folder…</value>
+  </data>
+  <data name="Open_today_s_log" xml:space="preserve">
+    <value>Open today's log</value>
+  </data>
+  <data name="Open_with" xml:space="preserve">
+    <value>Open with…</value>
+  </data>
+  <data name="Opened_link_in_your_browser" xml:space="preserve">
+    <value>Opened link in your browser</value>
+  </data>
+  <data name="Opens_in_your_browser_needs" xml:space="preserve">
+    <value> — opens in your browser (needs the internet). A support bundle (⋯ → Diagnostics → Export support bundle…) gives whoever helps you the facts without your private data.</value>
+  </data>
+  <data name="Optional_cap_on_this_profile_s" xml:space="preserve">
+    <value>Optional cap on this profile's data folder. When the folder passes the cap, only disposable caches are emptied (oldest first) — cookies and sign-ins are never touched</value>
+  </data>
+  <data name="Over_100_MB" xml:space="preserve">
+    <value>Over 100 MB</value>
+  </data>
+  <data name="Over_10_MB" xml:space="preserve">
+    <value>Over 10 MB</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="Page_address_copied" xml:space="preserve">
+    <value>Page address copied</value>
+  </data>
+  <data name="Page_left_as_is_the_responsiveness" xml:space="preserve">
+    <value>Page left as-is — the responsiveness check is paused for 2 minutes</value>
+  </data>
+  <data name="Page_not_responding_notice" xml:space="preserve">
+    <value>Page not responding notice</value>
+  </data>
+  <data name="Pages_visited_time_on_Arena_downloads" xml:space="preserve">
+    <value>Pages visited, time on Arena, downloads, and mode jumps — this run only, saved nowhere</value>
+  </data>
+  <data name="Palette_status" xml:space="preserve">
+    <value>Palette status</value>
+  </data>
+  <data name="Pass" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Paste_a_key_first" xml:space="preserve">
+    <value>Paste a key first.</value>
+  </data>
+  <data name="Paste_ready_copy_of_the_head" xml:space="preserve">
+    <value>Paste-ready copy of the head of the run queue, with the Battle page opened for it — the same as Battle Lab's Use next, without opening the pane</value>
+  </data>
+  <data name="Path_copied_to_the_clipboard" xml:space="preserve">
+    <value>Path copied to the clipboard.</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Permissions_profile_ArenaDesktop_is_currently_ru" xml:space="preserve">
+    <value>Permissions (profile ArenaDesktop is currently running):</value>
+  </data>
+  <data name="Pick_the_one_folder_Arena_may" xml:space="preserve">
+    <value>Pick the one folder Arena may read while sharing is on</value>
+  </data>
+  <data name="Pick_the_prompt_that_was_run" xml:space="preserve">
+    <value>Pick the prompt that was run first.</value>
+  </data>
+  <data name="Pick_the_zip_s_name_and" xml:space="preserve">
+    <value>Pick the .zip's name and folder; the bundle is written there</value>
+  </data>
+  <data name="Pin_the_page_you_are_on" xml:space="preserve">
+    <value>Pin the page you are on so one click (and the status bar) brings you back to it</value>
+  </data>
+  <data name="Pin_this_mode" xml:space="preserve">
+    <value>Pin this mode</value>
+  </data>
+  <data name="Pinned_mode_one_mode_ArenaDesktop_keeps" xml:space="preserve">
+    <value>Pinned mode: one mode ArenaDesktop keeps a one-click jump to in the status bar and the ⋯ menu. Pin the page you are on from ⋯ → Pin this mode.</value>
+  </data>
+  <data name="Portable_mode_is_ON_settings_download" xml:space="preserve">
+    <value>Portable mode is ON: settings, download history, logs and the WebView2 sign-in profiles live in {0} — a data folder beside the app. The sign-in only works for this Windows user on this PC: WebView2 cookies are protected by Windows for this user and machine, so a copy taken elsewhere will ask you to sign in again.</value>
+  </data>
+  <data name="Pre_releases_are_unfinished_test_builds" xml:space="preserve">
+    <value>Pre-releases are unfinished test builds: they can contain bugs and half-finished features. Only choose the pre-release channel if you want to help test. Switching back to Stable offers you the next stable release — it never downgrades you on its own.</value>
+  </data>
+  <data name="Preferences_only_your_profiles_sign_ins" xml:space="preserve">
+    <value>Preferences only — your profiles, sign-ins, and files stay. The setup wizard will offer itself again next launch.</value>
+  </data>
+  <data name="Preferences_startup_theme_downloads_tray_zoom" xml:space="preserve">
+    <value>Preferences (startup, theme, downloads, tray, zoom…) return to their defaults. Profiles, sign-ins, last pages, and downloaded files are never touched by a settings reset</value>
+  </data>
+  <data name="Press_keys_Esc_cancels" xml:space="preserve">
+    <value>Press keys… (Esc cancels)</value>
+  </data>
+  <data name="Press_the_combination_anywhere_to_bring" xml:space="preserve">
+    <value>Press the combination anywhere to bring ArenaDesktop forward; press it again to hide it to the tray</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Previous_match" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="Previous_match_Shift_Enter" xml:space="preserve">
+    <value>Previous match (Shift+Enter)</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="Printing_isn_t_available_right_now" xml:space="preserve">
+    <value>Printing isn't available right now</value>
+  </data>
+  <data name="Privacy_report" xml:space="preserve">
+    <value>Privacy report:</value>
+  </data>
+  <data name="Privacy_security" xml:space="preserve">
+    <value>Privacy &amp; security</value>
+  </data>
+  <data name="ProfileData_Line" xml:space="preserve">
+    <value>{0} — {1}{2}{3}</value>
+  </data>
+  <data name="Profile_Default" xml:space="preserve">
+    <value>Profile: Default</value>
+  </data>
+  <data name="Profile_arg0" xml:space="preserve">
+    <value>Profile: {0}</value>
+  </data>
+  <data name="Profile_arg0_adcd" xml:space="preserve">
+    <value>Profile {0}</value>
+  </data>
+  <data name="Profile_exports_include_its_name_start" xml:space="preserve">
+    <value>Profile exports include its name, start page, downloads folder, color, zoom and data cap. They do not contain cookies or sign-ins.</value>
+  </data>
+  <data name="Profile_operation_status" xml:space="preserve">
+    <value>Profile operation status</value>
+  </data>
+  <data name="Profile_switches_downloads_data_clearing_backups" xml:space="preserve">
+    <value>Profile switches, downloads, data clearing, backups and permission denials — timestamps and kinds only, never URLs or content. Stored in audit-log.jsonl beside the settings.</value>
+  </data>
+  <data name="Profile_zoom" xml:space="preserve">
+    <value>Profile zoom:</value>
+  </data>
+  <data name="Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="Prompt" xml:space="preserve">
+    <value>Prompt</value>
+  </data>
+  <data name="Prompt_category" xml:space="preserve">
+    <value>Prompt category</value>
+  </data>
+  <data name="Prompt_editor_panel" xml:space="preserve">
+    <value>Prompt editor panel</value>
+  </data>
+  <data name="Prompt_library" xml:space="preserve">
+    <value>Prompt library</value>
+  </data>
+  <data name="Prompt_library_panel" xml:space="preserve">
+    <value>Prompt library panel</value>
+  </data>
+  <data name="Prompt_name" xml:space="preserve">
+    <value>Prompt name</value>
+  </data>
+  <data name="Prompt_pad" xml:space="preserve">
+    <value>Prompt pad</value>
+  </data>
+  <data name="Prompt_pad_2" xml:space="preserve">
+    <value>Prompt pad…</value>
+  </data>
+  <data name="Prompt_pad_headline" xml:space="preserve">
+    <value>Prompt pad headline</value>
+  </data>
+  <data name="Prompt_pad_status" xml:space="preserve">
+    <value>Prompt pad status</value>
+  </data>
+  <data name="Prompt_text" xml:space="preserve">
+    <value>Prompt text</value>
+  </data>
+  <data name="Prompt_to_compare" xml:space="preserve">
+    <value>Prompt to compare</value>
+  </data>
+  <data name="Prompts" xml:space="preserve">
+    <value>Prompts</value>
+  </data>
+  <data name="Prompts_tab" xml:space="preserve">
+    <value>Prompts tab</value>
+  </data>
+  <data name="Provider_base_URL" xml:space="preserve">
+    <value>Provider base URL</value>
+  </data>
+  <data name="Provider_name" xml:space="preserve">
+    <value>Provider name</value>
+  </data>
+  <data name="Pull" xml:space="preserve">
+    <value>Pull</value>
+  </data>
+  <data name="Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="Put_arg0_back_to_arg1" xml:space="preserve">
+    <value>Put {0} back to {1}</value>
+  </data>
+  <data name="Put_every_changed_shortcut_back_to" xml:space="preserve">
+    <value>Put every changed shortcut back to its default</value>
+  </data>
+  <data name="Put_the_global_hotkey_back_to" xml:space="preserve">
+    <value>Put the global hotkey back to the default, Ctrl+Alt+A</value>
+  </data>
+  <data name="Put_the_prompt_on_the_clipboard" xml:space="preserve">
+    <value>Put the prompt on the clipboard and open the page (Ctrl+Enter)</value>
+  </data>
+  <data name="Put_these_numbers_on_the_clipboard" xml:space="preserve">
+    <value>Put these numbers on the clipboard as plain text</value>
+  </data>
+  <data name="Puts_a_shortcut_on_the_Desktop" xml:space="preserve">
+    <value>Puts a shortcut on the Desktop that opens ArenaDesktop with this profile</value>
+  </data>
+  <data name="Quick_ask" xml:space="preserve">
+    <value>Quick ask</value>
+  </data>
+  <data name="Quiet_from" xml:space="preserve">
+    <value>Quiet from:</value>
+  </data>
+  <data name="Quiet_hours_begin_on_the_hour" xml:space="preserve">
+    <value>Quiet hours begin (on the hour)</value>
+  </data>
+  <data name="Quiet_hours_end_on_the_hour" xml:space="preserve">
+    <value>Quiet hours end (on the hour) — earlier than the start is fine; the window wraps midnight</value>
+  </data>
+  <data name="Quiet_hours_keep_ArenaDesktop_s_balloons" xml:space="preserve">
+    <value>Quiet hours: keep ArenaDesktop's balloons and flashes silent</value>
+  </data>
+  <data name="Re_download_a_file_that_failed" xml:space="preserve">
+    <value>Re-download a file that failed during this session</value>
+  </data>
+  <data name="Re_run_the_one_screen_first" xml:space="preserve">
+    <value>Re-run the one-screen first-run setup (close-to-tray, start with Windows, downloads folder, update checks)</value>
+  </data>
+  <data name="Read_the_diagnostic_log_in_the" xml:space="preserve">
+    <value>Read the diagnostic log in the app, with its redaction check</value>
+  </data>
+  <data name="Read_the_diagnostic_log_in_the_84fa" xml:space="preserve">
+    <value>Read the diagnostic log in the app, with its redaction check and a copy-redacted button</value>
+  </data>
+  <data name="Read_the_log_file_again" xml:space="preserve">
+    <value>Read the log file again</value>
+  </data>
+  <data name="Read_the_running_profile_s_saved" xml:space="preserve">
+    <value>Read the running profile's saved permission choices again</value>
+  </data>
+  <data name="Reading_the_saved_permission_choices" xml:space="preserve">
+    <value>Reading the saved permission choices…</value>
+  </data>
+  <data name="Reading_time_by_mode" xml:space="preserve">
+    <value>Reading time by mode</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Recently_denied_by_ArenaDesktop_nothing_yet" xml:space="preserve">
+    <value>Recently denied by ArenaDesktop: nothing yet.</value>
+  </data>
+  <data name="Recently_denied_by_ArenaDesktop_this_PC" xml:space="preserve">
+    <value>Recently denied by ArenaDesktop (this PC, all profiles):</value>
+  </data>
+  <data name="Record_a_Battle_result_by_hand" xml:space="preserve">
+    <value>Record a Battle result by hand</value>
+  </data>
+  <data name="Redaction_check_result" xml:space="preserve">
+    <value>Redaction check result</value>
+  </data>
+  <data name="Redaction_findings_by_line" xml:space="preserve">
+    <value>Redaction findings by line</value>
+  </data>
+  <data name="Reduce_motion" xml:space="preserve">
+    <value>Reduce motion:</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Refresh_permissions" xml:space="preserve">
+    <value>Refresh permissions</value>
+  </data>
+  <data name="Refresh_site_data" xml:space="preserve">
+    <value>Refresh site data</value>
+  </data>
+  <data name="Register_ArenaDesktop_as_the_handler_for" xml:space="preserve">
+    <value>Register ArenaDesktop as the handler for arenadesktop:// links for your Windows user account</value>
+  </data>
+  <data name="Reinstall_ArenaDesktop_arg0_The_installer_for" xml:space="preserve">
+    <value>Reinstall ArenaDesktop {0}?
+
+The installer for the previous version will run and replace this version in place. Your sign-in, profiles, and settings are kept (the same as any in-place install). ArenaDesktop will close while it installs.</value>
+  </data>
+  <data name="Reinstall_previous_version" xml:space="preserve">
+    <value>Reinstall previous version</value>
+  </data>
+  <data name="Release_channel" xml:space="preserve">
+    <value>Release channel:</value>
+  </data>
+  <data name="Release_channel_arg0" xml:space="preserve">
+    <value>Release channel: {0}</value>
+  </data>
+  <data name="Release_page" xml:space="preserve">
+    <value>Release page</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Reload_Arena" xml:space="preserve">
+    <value>Reload Arena</value>
+  </data>
+  <data name="Reload_Ctrl_R_F5" xml:space="preserve">
+    <value>Reload (Ctrl+R / F5)</value>
+  </data>
+  <data name="Reload_now_chat_drafts_and_scroll" xml:space="preserve">
+    <value>Reload now — chat drafts and scroll position can be lost</value>
+  </data>
+  <data name="Reload_the_page" xml:space="preserve">
+    <value>Reload the page</value>
+  </data>
+  <data name="Remembered_prompts" xml:space="preserve">
+    <value>Remembered prompts</value>
+  </data>
+  <data name="Remembered_prompts_heading" xml:space="preserve">
+    <value>Remembered prompts heading</value>
+  </data>
+  <data name="Remind_me_next_week" xml:space="preserve">
+    <value>Remind me next week</value>
+  </data>
+  <data name="Remind_me_tomorrow" xml:space="preserve">
+    <value>Remind me tomorrow</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Remove_API_key" xml:space="preserve">
+    <value>Remove API key</value>
+  </data>
+  <data name="Remove_app_password" xml:space="preserve">
+    <value>Remove app password</value>
+  </data>
+  <data name="Remove_from_queue" xml:space="preserve">
+    <value>Remove from queue</value>
+  </data>
+  <data name="Remove_key" xml:space="preserve">
+    <value>Remove key</value>
+  </data>
+  <data name="Remove_password" xml:space="preserve">
+    <value>Remove password…</value>
+  </data>
+  <data name="Remove_provider" xml:space="preserve">
+    <value>Remove provider</value>
+  </data>
+  <data name="Remove_script_command" xml:space="preserve">
+    <value>Remove script command</value>
+  </data>
+  <data name="Remove_the_app_password_and_turn" xml:space="preserve">
+    <value>Remove the app password and turn the lock off</value>
+  </data>
+  <data name="Remove_the_app_password_and_turn_6343" xml:space="preserve">
+    <value>Remove the app password and turn the app lock off?
+
+ArenaDesktop will open without asking for anything. You can set a new password here any time.</value>
+  </data>
+  <data name="Remove_the_selected_prompt_from_this" xml:space="preserve">
+    <value>Remove the selected prompt from this list (the text in the box is untouched)</value>
+  </data>
+  <data name="Remove_this_profile_s_downloads_folder" xml:space="preserve">
+    <value>Remove this profile's downloads-folder override</value>
+  </data>
+  <data name="Removes_the_profile_its_local_sign" xml:space="preserve">
+    <value>Removes the profile; its local sign-in data is deleted when you choose OK</value>
+  </data>
+  <data name="Reopen_the_page_it_was_last" xml:space="preserve">
+    <value>Reopen the page it was last on</value>
+  </data>
+  <data name="Repair_data_files" xml:space="preserve">
+    <value>Repair data files…</value>
+  </data>
+  <data name="Replace_existing_prompts" xml:space="preserve">
+    <value>Replace existing prompts</value>
+  </data>
+  <data name="Replace_mine_the_file_s_text" xml:space="preserve">
+    <value>Replace mine — the file's text and category take over</value>
+  </data>
+  <data name="Replace_these_settings_with_ones_from" xml:space="preserve">
+    <value>Replace these settings with ones from an exported file</value>
+  </data>
+  <data name="Report_a_problem_on_GitHub" xml:space="preserve">
+    <value>Report a problem on GitHub</value>
+  </data>
+  <data name="Repository" xml:space="preserve">
+    <value>Repository:</value>
+  </data>
+  <data name="Repository_2" xml:space="preserve">
+    <value>Repository</value>
+  </data>
+  <data name="Require_my_app_password_or_PIN" xml:space="preserve">
+    <value>Require my app password or PIN</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Reset_ArenaDesktop" xml:space="preserve">
+    <value>Reset ArenaDesktop</value>
+  </data>
+  <data name="Reset_ArenaDesktop_3821" xml:space="preserve">
+    <value>Reset ArenaDesktop…</value>
+  </data>
+  <data name="Reset_all_keys" xml:space="preserve">
+    <value>Reset all keys</value>
+  </data>
+  <data name="Reset_all_settings_to_defaults" xml:space="preserve">
+    <value>Reset all settings to defaults…</value>
+  </data>
+  <data name="Reset_counters" xml:space="preserve">
+    <value>Reset counters</value>
+  </data>
+  <data name="Reset_layout" xml:space="preserve">
+    <value>Reset layout</value>
+  </data>
+  <data name="Reset_my_settings_to_defaults" xml:space="preserve">
+    <value>Reset my settings to defaults</value>
+  </data>
+  <data name="Reset_privacy_counters" xml:space="preserve">
+    <value>Reset privacy counters</value>
+  </data>
+  <data name="Reset_restores_preferences_only_profiles_sign" xml:space="preserve">
+    <value>Reset restores preferences only — profiles, sign-ins, last pages, and downloaded files stay exactly as they are. A backup of your current settings is saved first, so Import can undo it.</value>
+  </data>
+  <data name="Reset_your_settings_to_defaults_backup" xml:space="preserve">
+    <value>• Reset your settings to defaults (backup already saved)</value>
+  </data>
+  <data name="Resize_the_Battle_Lab_pane" xml:space="preserve">
+    <value>Resize the Battle Lab pane</value>
+  </data>
+  <data name="Restart_ArenaDesktop_signed_in_with_another" xml:space="preserve">
+    <value>Restart ArenaDesktop signed in with another profile</value>
+  </data>
+  <data name="Restart_in_safe_mode" xml:space="preserve">
+    <value>Restart in safe mode</value>
+  </data>
+  <data name="Restarts_ArenaDesktop_signed_in_with_the" xml:space="preserve">
+    <value>Restarts ArenaDesktop signed in with the selected profile</value>
+  </data>
+  <data name="Restore" xml:space="preserve">
+    <value>Restore…</value>
+  </data>
+  <data name="Restore_a_profile_backup_made_by" xml:space="preserve">
+    <value>Restore a profile backup made by ArenaDesktop (you will see a preview first)</value>
+  </data>
+  <data name="Restore_last_closed_page" xml:space="preserve">
+    <value>Restore last closed page</value>
+  </data>
+  <data name="Restore_preferences_into_this_profile_without" xml:space="preserve">
+    <value>Restore preferences into this profile without changing its sign-in or profile id. Site data is not included.</value>
+  </data>
+  <data name="Restore_profile_backup" xml:space="preserve">
+    <value>Restore profile backup…</value>
+  </data>
+  <data name="Restore_profile_settings" xml:space="preserve">
+    <value>Restore profile settings…</value>
+  </data>
+  <data name="Restore_profile_settings_2" xml:space="preserve">
+    <value>Restore profile settings</value>
+  </data>
+  <data name="Restore_settings_into_the_selected_profile" xml:space="preserve">
+    <value>Restore settings into the selected profile</value>
+  </data>
+  <data name="Restored_the_last_closed_page" xml:space="preserve">
+    <value>Restored the last closed page</value>
+  </data>
+  <data name="Restores_every_preference_to_its_default" xml:space="preserve">
+    <value>Restores every preference to its default. Your current settings are exported to a backup file first; profiles, sign-ins, and downloads are not touched</value>
+  </data>
+  <data name="Result_logged_for_arg0" xml:space="preserve">
+    <value>Result logged for '{0}'.</value>
+  </data>
+  <data name="Result_logged_for_arg0_it_has" xml:space="preserve">
+    <value>Result logged for '{0}' — it has left the run queue.</value>
+  </data>
+  <data name="Result_note" xml:space="preserve">
+    <value>Result note</value>
+  </data>
+  <data name="Results_are_recorded_by_hand_ArenaDesktop" xml:space="preserve">
+    <value>Results are recorded by hand — ArenaDesktop never reads them from the page.</value>
+  </data>
+  <data name="Results_journal" xml:space="preserve">
+    <value>Results journal</value>
+  </data>
+  <data name="Results_journal_panel" xml:space="preserve">
+    <value>Results journal panel</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Retrying_arg0_watch_the_active_list" xml:space="preserve">
+    <value>Retrying "{0}" — watch the active list / status bar for progress.</value>
+  </data>
+  <data name="Retrying_download_arg0" xml:space="preserve">
+    <value>Retrying download: {0}…</value>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="Run_command" xml:space="preserve">
+    <value>Run command</value>
+  </data>
+  <data name="Run_commands_in_your_project_folder" xml:space="preserve">
+    <value>Run commands in your project folder, with streamed output</value>
+  </data>
+  <data name="Run_comparison" xml:space="preserve">
+    <value>Run comparison</value>
+  </data>
+  <data name="Run_queue" xml:space="preserve">
+    <value>Run queue</value>
+  </data>
+  <data name="Run_the_highlighted_command" xml:space="preserve">
+    <value>Run the highlighted command</value>
+  </data>
+  <data name="Run_the_previous_version_s_installer" xml:space="preserve">
+    <value>Run the previous version's installer, kept by the in-app updater, and replace this version in place</value>
+  </data>
+  <data name="Run_the_reset" xml:space="preserve">
+    <value>Run the reset</value>
+  </data>
+  <data name="Run_the_reset_now" xml:space="preserve">
+    <value>Run the reset now?</value>
+  </data>
+  <data name="Run_the_setup_wizard_again" xml:space="preserve">
+    <value>Run the setup wizard again…</value>
+  </data>
+  <data name="Run_the_verified_installer_ArenaDesktop_closes" xml:space="preserve">
+    <value>Run the verified installer — ArenaDesktop closes and the installer takes over, keeping your sign-in and settings</value>
+  </data>
+  <data name="SECTIONS" xml:space="preserve">
+    <value>SECTIONS</value>
+  </data>
+  <data name="S_15_minutes" xml:space="preserve">
+    <value>15 minutes</value>
+  </data>
+  <data name="S_1_minute" xml:space="preserve">
+    <value>1 minute</value>
+  </data>
+  <data name="S_5_minutes" xml:space="preserve">
+    <value>5 minutes</value>
+  </data>
+  <data name="Safe_mode_Loading_Arena" xml:space="preserve">
+    <value>Safe mode — Loading Arena…</value>
+  </data>
+  <data name="Save_API_key" xml:space="preserve">
+    <value>Save API key</value>
+  </data>
+  <data name="Save_as_PDF" xml:space="preserve">
+    <value>Save as PDF…</value>
+  </data>
+  <data name="Save_as_a_new_name" xml:space="preserve">
+    <value>Save as a new name</value>
+  </data>
+  <data name="Save_download" xml:space="preserve">
+    <value>Save download</value>
+  </data>
+  <data name="Save_key" xml:space="preserve">
+    <value>Save key</value>
+  </data>
+  <data name="Save_memory_while_hidden_in_the" xml:space="preserve">
+    <value>Save memory while hidden in the tray</value>
+  </data>
+  <data name="Save_one_zip_with_this_report" xml:space="preserve">
+    <value>Save one .zip with this report, the redacted log tail, sanitized settings, and download history — after a preview of exactly what's in it. Nothing is uploaded</value>
+  </data>
+  <data name="Save_page_as_PDF" xml:space="preserve">
+    <value>Save page as PDF</value>
+  </data>
+  <data name="Save_result" xml:space="preserve">
+    <value>Save result</value>
+  </data>
+  <data name="Save_setup" xml:space="preserve">
+    <value>Save setup</value>
+  </data>
+  <data name="Save_support_bundle" xml:space="preserve">
+    <value>Save support bundle</value>
+  </data>
+  <data name="Save_the_journal_entries_shown_after" xml:space="preserve">
+    <value>Save the journal entries shown (after the filter) as a Markdown file</value>
+  </data>
+  <data name="Save_the_pass_as_Markdown_md" xml:space="preserve">
+    <value>Save the pass as Markdown (.md) or JSON (.json) — verdicts and notes only, nothing from the Arena page</value>
+  </data>
+  <data name="Save_the_prompt_to_Battle_Lab" xml:space="preserve">
+    <value>Save the prompt to Battle Lab</value>
+  </data>
+  <data name="Save_the_whole_prompt_library_as" xml:space="preserve">
+    <value>Save the whole prompt library as a JSON file you can share or keep</value>
+  </data>
+  <data name="Save_these_settings_to_a_file" xml:space="preserve">
+    <value>Save these settings to a file you can keep or move to another PC</value>
+  </data>
+  <data name="Save_to_Battle_Lab" xml:space="preserve">
+    <value>Save to Battle Lab</value>
+  </data>
+  <data name="Save_under_a_new_name_automatically" xml:space="preserve">
+    <value>Save under a new name automatically, or ask where to save that file</value>
+  </data>
+  <data name="Saved_PDF_to_arg0" xml:space="preserve">
+    <value>Saved PDF to {0}</value>
+  </data>
+  <data name="Saved_choices_in_this_profile_from" xml:space="preserve">
+    <value>Saved choices in this profile (from any site the profile has visited). Allow / Block change the saved choice; Forget returns it to asking ArenaDesktop's policy each time:</value>
+  </data>
+  <data name="Saved_permissions_status" xml:space="preserve">
+    <value>Saved permissions status</value>
+  </data>
+  <data name="Saving_the_PDF_failed" xml:space="preserve">
+    <value>Saving the PDF failed</value>
+  </data>
+  <data name="Scales_ArenaDesktop_s_own_text_toolbar" xml:space="preserve">
+    <value>Scales ArenaDesktop's own text (toolbar, menus, Settings) — separate from page zoom. The tray menu is drawn by Windows and keeps its system size</value>
+  </data>
+  <data name="Scratch_comparison" xml:space="preserve">
+    <value>Scratch comparison</value>
+  </data>
+  <data name="Scratch_comparison_2" xml:space="preserve">
+    <value>Scratch comparison…</value>
+  </data>
+  <data name="Screenshot_preview" xml:space="preserve">
+    <value>Screenshot preview</value>
+  </data>
+  <data name="Script_command" xml:space="preserve">
+    <value>Script command</value>
+  </data>
+  <data name="Script_commands" xml:space="preserve">
+    <value>Script commands</value>
+  </data>
+  <data name="Script_commands_2" xml:space="preserve">
+    <value>Script commands…</value>
+  </data>
+  <data name="Script_name" xml:space="preserve">
+    <value>Script name</value>
+  </data>
+  <data name="Script_working_folder" xml:space="preserve">
+    <value>Script working folder</value>
+  </data>
+  <data name="Search_Settings_controls" xml:space="preserve">
+    <value>Search Settings controls</value>
+  </data>
+  <data name="Search_and_export_everything_ArenaDesktop_itself" xml:space="preserve">
+    <value>Search and export everything ArenaDesktop itself stores</value>
+  </data>
+  <data name="Search_by_file_name" xml:space="preserve">
+    <value>Search by file name</value>
+  </data>
+  <data name="Search_by_name_category_or_prompt" xml:space="preserve">
+    <value>Search by name, category, or prompt text</value>
+  </data>
+  <data name="Search_downloads" xml:space="preserve">
+    <value>Search downloads</value>
+  </data>
+  <data name="Search_everything_ArenaDesktop_itself_stores_Bat" xml:space="preserve">
+    <value>Search everything ArenaDesktop itself stores: Battle Lab prompts and journal, prompt pad entries, download history. Your Arena conversations are not stored by the app (they live on Arena's servers), so they are not searchable or exportable here.</value>
+  </data>
+  <data name="Search_for_a_setting_or_control" xml:space="preserve">
+    <value>Search for a setting or control — matching sections stay in the left list; Down/Up browse controls and Enter jumps to one</value>
+  </data>
+  <data name="Search_help" xml:space="preserve">
+    <value>Search help</value>
+  </data>
+  <data name="Search_prompts" xml:space="preserve">
+    <value>Search prompts</value>
+  </data>
+  <data name="Search_settings" xml:space="preserve">
+    <value>Search settings:</value>
+  </data>
+  <data name="Search_shortcuts" xml:space="preserve">
+    <value>Search shortcuts:</value>
+  </data>
+  <data name="Search_shortcuts_6307" xml:space="preserve">
+    <value>Search shortcuts</value>
+  </data>
+  <data name="Search_the_library" xml:space="preserve">
+    <value>Search the library</value>
+  </data>
+  <data name="Search_the_web_with_AI_search" xml:space="preserve">
+    <value>Search the web with AI search models</value>
+  </data>
+  <data name="Second_favorite_mode" xml:space="preserve">
+    <value>Second favorite mode</value>
+  </data>
+  <data name="See_whether_a_newer_ArenaDesktop_is" xml:space="preserve">
+    <value>See whether a newer ArenaDesktop is available</value>
+  </data>
+  <data name="Select_file_s_first" xml:space="preserve">
+    <value>Select file(s) first.</value>
+  </data>
+  <data name="Select_file_s_first_Ctrl_Shift" xml:space="preserve">
+    <value>Select file(s) first (Ctrl/Shift-click for several).</value>
+  </data>
+  <data name="Send_one_prompt_to_your_own" xml:space="preserve">
+    <value>Send one prompt to your own BYOK and local models side by side</value>
+  </data>
+  <data name="Send_test_notification" xml:space="preserve">
+    <value>Send test notification</value>
+  </data>
+  <data name="Session_headline" xml:space="preserve">
+    <value>Session headline</value>
+  </data>
+  <data name="Session_summary" xml:space="preserve">
+    <value>Session summary</value>
+  </data>
+  <data name="Set_a_new_app_password_or" xml:space="preserve">
+    <value>Set a new app password or PIN (4–64 characters; 6 or more is better)</value>
+  </data>
+  <data name="Set_or_change_password" xml:space="preserve">
+    <value>Set or change password…</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="Settings_are_back_to_defaults_choose" xml:space="preserve">
+    <value>Settings are back to defaults (choose OK in Settings to apply them).</value>
+  </data>
+  <data name="Settings_arg0" xml:space="preserve">
+    <value>Settings: {0}</value>
+  </data>
+  <data name="Settings_download_history_and_logs_live" xml:space="preserve">
+    <value>Settings, download history, and logs live in {0}. For portable use, put an empty file named portable.txt beside ArenaDesktop.exe and restart: settings and sign-in profiles then live in a data folder beside the app and start fresh there — nothing is moved automatically.</value>
+  </data>
+  <data name="Settings_f4f7" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings_import_export_status" xml:space="preserve">
+    <value>Settings import/export status</value>
+  </data>
+  <data name="Settings_imported_choose_OK_to_apply" xml:space="preserve">
+    <value>Settings imported — choose OK to apply them. If the file names a different active profile, that change takes effect next launch.</value>
+  </data>
+  <data name="Settings_load_warning" xml:space="preserve">
+    <value>Settings load warning</value>
+  </data>
+  <data name="Settings_profile_preferences_in_one_passphrase" xml:space="preserve">
+    <value>Settings + profile preferences in one passphrase-encrypted file (no sign-ins — Windows binds those to this PC)</value>
+  </data>
+  <data name="Settings_reset_status" xml:space="preserve">
+    <value>Settings reset status</value>
+  </data>
+  <data name="Settings_reset_to_defaults_Backup_saved" xml:space="preserve">
+    <value>Settings reset to defaults. Backup saved as {0} in the settings folder — Import it any time to undo.</value>
+  </data>
+  <data name="Settings_restored_from_the_arg0_backup" xml:space="preserve">
+    <value>Settings restored from the {0:yyyy-MM-dd HH:mm} backup — review them, then OK to apply.</value>
+  </data>
+  <data name="Settings_search_results" xml:space="preserve">
+    <value>Settings search results</value>
+  </data>
+  <data name="Settings_sections" xml:space="preserve">
+    <value>Settings sections</value>
+  </data>
+  <data name="Settings_startup_downloads_updates_memory_and" xml:space="preserve">
+    <value>Settings — startup, downloads, updates, memory, and data options</value>
+  </data>
+  <data name="Share_a_local_folder_with_Arena" xml:space="preserve">
+    <value>Share a local folder with Arena (read-only)</value>
+  </data>
+  <data name="Shared_folder_let_Arena_read_files" xml:space="preserve">
+    <value>Shared folder (let Arena read files you choose):</value>
+  </data>
+  <data name="Shell_layout" xml:space="preserve">
+    <value>Shell layout:</value>
+  </data>
+  <data name="Shell_text_size" xml:space="preserve">
+    <value>Shell text size:</value>
+  </data>
+  <data name="Shell_theme" xml:space="preserve">
+    <value>Shell theme:</value>
+  </data>
+  <data name="Shortcut_editor_status" xml:space="preserve">
+    <value>Shortcut editor status</value>
+  </data>
+  <data name="Shortcut_search_results" xml:space="preserve">
+    <value>Shortcut search results</value>
+  </data>
+  <data name="Shortcuts_list" xml:space="preserve">
+    <value>Shortcuts list</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Show_Battle_Lab_pane" xml:space="preserve">
+    <value>Show Battle Lab pane</value>
+  </data>
+  <data name="Show_What_s_New_the_first" xml:space="preserve">
+    <value>Show “What's New” the first time a new version runs</value>
+  </data>
+  <data name="Show_a_test_tray_notification_now" xml:space="preserve">
+    <value>Show a test tray notification now. A test you ask for is sent even during quiet hours — the result line says if automatic notifications are being held back</value>
+  </data>
+  <data name="Show_all_completed_only_or_failed" xml:space="preserve">
+    <value>Show all, completed only, or failed only</value>
+  </data>
+  <data name="Show_in_folder" xml:space="preserve">
+    <value>Show in folder</value>
+  </data>
+  <data name="Show_only_battles_from_the_last" xml:space="preserve">
+    <value>Show only battles from the last 7 or 30 days</value>
+  </data>
+  <data name="Show_only_battles_recorded_in_one" xml:space="preserve">
+    <value>Show only battles recorded in one mode</value>
+  </data>
+  <data name="Show_only_files_in_this_size" xml:space="preserve">
+    <value>Show only files in this size range</value>
+  </data>
+  <data name="Show_or_hide_ArenaDesktop_with_a" xml:space="preserve">
+    <value>Show or hide ArenaDesktop with a global hotkey</value>
+  </data>
+  <data name="Shows_a_Save_As_dialog_for" xml:space="preserve">
+    <value>Shows a Save-As dialog for every file</value>
+  </data>
+  <data name="Shows_a_tray_balloon_naming_the" xml:space="preserve">
+    <value>Shows a tray balloon naming the file. Off by default; never makes a sound</value>
+  </data>
+  <data name="Side_by_Side" xml:space="preserve">
+    <value>Side by Side</value>
+  </data>
+  <data name="Side_by_Side_compare_two_named" xml:space="preserve">
+    <value>Side by Side: compare two named models — pick both at the top of the page (Ctrl+3)</value>
+  </data>
+  <data name="Sign_in_profiles_each_keeps_its" xml:space="preserve">
+    <value>Sign-in profiles — each keeps its own Arena session</value>
+  </data>
+  <data name="Signs_every_profile_out_of_Arena" xml:space="preserve">
+    <value>Signs every profile out of Arena (your chats are in your Arena account, never at risk). This happens as soon as you run the reset — Settings' Cancel can't undo it.</value>
+  </data>
+  <data name="Simple_Mode" xml:space="preserve">
+    <value>Simple Mode</value>
+  </data>
+  <data name="Since_arg0_on" xml:space="preserve">
+    <value>Since {0}, on</value>
+  </data>
+  <data name="Single_click_the_tray_icon_to" xml:space="preserve">
+    <value>Single-click the tray icon to reopen (instead of double-click)</value>
+  </data>
+  <data name="Site_data_couldn_t_be_cleared" xml:space="preserve">
+    <value>Site data couldn't be cleared — the web view isn't running yet.</value>
+  </data>
+  <data name="Site_data_per_profile" xml:space="preserve">
+    <value>Site data per profile:</value>
+  </data>
+  <data name="Size_1_to_10_MB" xml:space="preserve">
+    <value>1–10 MB</value>
+  </data>
+  <data name="Size_filter" xml:space="preserve">
+    <value>Size filter</value>
+  </data>
+  <data name="Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Skip_clashing_prompts" xml:space="preserve">
+    <value>Skip clashing prompts</value>
+  </data>
+  <data name="Skip_for_now" xml:space="preserve">
+    <value>Skip for now</value>
+  </data>
+  <data name="Skip_them_keep_what_I_have" xml:space="preserve">
+    <value>Skip them — keep what I have</value>
+  </data>
+  <data name="Skip_this_check" xml:space="preserve">
+    <value>Skip this check</value>
+  </data>
+  <data name="Slim_toolbar_and_the_status_bar" xml:space="preserve">
+    <value>Slim toolbar, and the status bar becomes a small pill in the corner — the Arena page gets the extra room</value>
+  </data>
+  <data name="Smallest_first" xml:space="preserve">
+    <value>Smallest first</value>
+  </data>
+  <data name="Some_prompts_in_this_file_may" xml:space="preserve">
+    <value>Some prompts in this file may have the same title as prompts already in your library. What should happen to those? Prompts with new titles are always added, and a prompt whose title and text both match is always skipped.</value>
+  </data>
+  <data name="Some_settings_could_not_be_shown" xml:space="preserve">
+    <value>Some settings could not be shown.</value>
+  </data>
+  <data name="Something_was_wrong_the_note_above" xml:space="preserve">
+    <value>Something was wrong — the note above says what</value>
+  </data>
+  <data name="Something_went_wrong_starting_the_web" xml:space="preserve">
+    <value>Something went wrong starting the web view ({0}). The log at {1} has the details.</value>
+  </data>
+  <data name="Sort_downloads" xml:space="preserve">
+    <value>Sort downloads</value>
+  </data>
+  <data name="Sort_the_history" xml:space="preserve">
+    <value>Sort the history</value>
+  </data>
+  <data name="Speaks_ordinary_outcomes_a_copy_that" xml:space="preserve">
+    <value>Speaks ordinary outcomes — a copy that failed, a refused link, a saved setting — through the polite live region</value>
+  </data>
+  <data name="Stable_pre_releases" xml:space="preserve">
+    <value>Stable + pre-releases</value>
+  </data>
+  <data name="Stable_releases_only" xml:space="preserve">
+    <value>Stable releases only</value>
+  </data>
+  <data name="Stable_releases_only_or_also_pre" xml:space="preserve">
+    <value>Stable releases only, or also pre-releases (test builds). Stable users are never offered a pre-release</value>
+  </data>
+  <data name="Stage_selected" xml:space="preserve">
+    <value>Stage selected</value>
+  </data>
+  <data name="Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Standard_Compact_Focus_Left_Rail_Standard" xml:space="preserve">
+    <value>Standard → Compact Focus → Left Rail → Standard, so one key reaches all three</value>
+  </data>
+  <data name="Standard_is_the_classic_toolbar_and" xml:space="preserve">
+    <value>Standard is the classic toolbar and status bar. Compact Focus gives the page more room: a slim toolbar, and the status bar becomes a small pill in the corner. Left Rail moves navigation and the Arena modes into a slim rail down the left edge, with a thin title strip on top and the status bar along the bottom. New installs start in Compact Focus; a layout you pick here (or in the ⋯ menu) is always kept</value>
+  </data>
+  <data name="Standard_layout" xml:space="preserve">
+    <value>Standard layout</value>
+  </data>
+  <data name="Start_at_a_specific_Arena_page" xml:space="preserve">
+    <value>Start at a specific Arena page:</value>
+  </data>
+  <data name="Start_at_the_Arena_home_page" xml:space="preserve">
+    <value>Start at the Arena home page</value>
+  </data>
+  <data name="Start_over" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="Start_the_field_pass_over" xml:space="preserve">
+    <value>Start the field pass over</value>
+  </data>
+  <data name="Start_the_field_pass_over_Every" xml:space="preserve">
+    <value>Start the field pass over? Every verdict and note is cleared. This can't be undone.</value>
+  </data>
+  <data name="Start_the_privacy_report_s_counts" xml:space="preserve">
+    <value>Start the privacy report's counts over from today</value>
+  </data>
+  <data name="Start_the_privacy_report_s_counts_556c" xml:space="preserve">
+    <value>Start the privacy report's counts over from today? The recent-denials list clears too. Nothing else is affected.</value>
+  </data>
+  <data name="Start_with_Windows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Startup_downloads_updates_memory_and_data" xml:space="preserve">
+    <value>Startup, downloads, updates, memory, and data options</value>
+  </data>
+  <data name="Startup_mode" xml:space="preserve">
+    <value>Startup mode:</value>
+  </data>
+  <data name="Status_diff_stage_commit_push_and" xml:space="preserve">
+    <value>Status, diff, stage, commit, push and branch switching for your project folder</value>
+  </data>
+  <data name="Status_pill" xml:space="preserve">
+    <value>Status pill</value>
+  </data>
+  <data name="Stay_locked" xml:space="preserve">
+    <value>Stay locked</value>
+  </data>
+  <data name="Step_1_Backup_done_for_you" xml:space="preserve">
+    <value>Step 1 — Backup (done for you)</value>
+  </data>
+  <data name="Step_2_Choose_what_to_reset" xml:space="preserve">
+    <value>Step 2 — Choose what to reset</value>
+  </data>
+  <data name="Step_3_Run_the_reset" xml:space="preserve">
+    <value>Step 3 — Run the reset</value>
+  </data>
+  <data name="Still_stuck" xml:space="preserve">
+    <value>Still stuck? </value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Stop_comparison" xml:space="preserve">
+    <value>Stop comparison</value>
+  </data>
+  <data name="Stop_offering_the_pinned_mode" xml:space="preserve">
+    <value>Stop offering the pinned mode</value>
+  </data>
+  <data name="Stop_offering_the_pinned_mode_in" xml:space="preserve">
+    <value>Stop offering the pinned mode in the status bar and this menu</value>
+  </data>
+  <data name="Stop_running_command" xml:space="preserve">
+    <value>Stop running command</value>
+  </data>
+  <data name="Stop_sharing_any_folder_the_folder" xml:space="preserve">
+    <value>Stop sharing any folder (the folder itself is untouched)</value>
+  </data>
+  <data name="Stop_snoozing_update_reminders" xml:space="preserve">
+    <value>Stop snoozing update reminders</value>
+  </data>
+  <data name="Stop_the_download_the_partial_file" xml:space="preserve">
+    <value>Stop the download (the partial file is deleted)</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped.</value>
+  </data>
+  <data name="Summary_copied_paste_it_into_a" xml:space="preserve">
+    <value>Summary copied — paste it into a bug report or keep it with your notes.</value>
+  </data>
+  <data name="Support_bundle_saved" xml:space="preserve">
+    <value>Support bundle saved</value>
+  </data>
+  <data name="Support_bundle_saved_a74a" xml:space="preserve">
+    <value>Support bundle saved.</value>
+  </data>
+  <data name="Suspend_after_hidden_for" xml:space="preserve">
+    <value>Suspend after hidden for:</value>
+  </data>
+  <data name="Switch" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="Switch_profile" xml:space="preserve">
+    <value>Switch profile</value>
+  </data>
+  <data name="Switch_profile_restart_ArenaDesktop_signed_in" xml:space="preserve">
+    <value>Switch profile — restart ArenaDesktop signed in with another profile</value>
+  </data>
+  <data name="Switch_to_profile_arg0_ArenaDesktop_restarts" xml:space="preserve">
+    <value>Switch to profile "{0}"?
+
+ArenaDesktop restarts now with that profile's sign-in. Any other unsaved changes in this window are discarded.</value>
+  </data>
+  <data name="Switch_to_profile_arg0_ArenaDesktop_restarts_d0fc" xml:space="preserve">
+    <value>Switch to profile "{0}"?
+
+ArenaDesktop restarts now with that profile's sign-in.</value>
+  </data>
+  <data name="Switch_to_this_profile" xml:space="preserve">
+    <value>Switch to this profile</value>
+  </data>
+  <data name="System_default" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="Take_the_selected_prompt_out_of" xml:space="preserve">
+    <value>Take the selected prompt out of the queue</value>
+  </data>
+  <data name="Tell_me_when_a_download_finishes" xml:space="preserve">
+    <value>Tell me when a download finishes while the window is hidden</value>
+  </data>
+  <data name="Terminal" xml:space="preserve">
+    <value>Terminal…</value>
+  </data>
+  <data name="Terminal_output" xml:space="preserve">
+    <value>Terminal output</value>
+  </data>
+  <data name="Terminal_project_folder" xml:space="preserve">
+    <value>Terminal — project folder</value>
+  </data>
+  <data name="Test_finished" xml:space="preserve">
+    <value>Test finished.</value>
+  </data>
+  <data name="Test_finished_the_microphone_didn_t" xml:space="preserve">
+    <value>Test finished — the microphone didn't pass.</value>
+  </data>
+  <data name="Test_microphone" xml:space="preserve">
+    <value>Test microphone</value>
+  </data>
+  <data name="Test_microphone_f648" xml:space="preserve">
+    <value>Test microphone…</value>
+  </data>
+  <data name="Test_notification_shown_asked_for_in" xml:space="preserve">
+    <value>Test notification shown (asked for in Settings) while automatic notifications are held back: {0}</value>
+  </data>
+  <data name="That_backup_couldn_t_be_read" xml:space="preserve">
+    <value>That backup couldn't be read ({0}).</value>
+  </data>
+  <data name="That_backup_isn_t_a_settings" xml:space="preserve">
+    <value>That backup isn't a settings file ArenaDesktop can use ({0}).</value>
+  </data>
+  <data name="That_download_can_t_be_retried" xml:space="preserve">
+    <value>That download can't be retried anymore (retries last for this session only)</value>
+  </data>
+  <data name="That_file_couldn_t_be_read" xml:space="preserve">
+    <value>That file couldn't be read — nothing was imported.</value>
+  </data>
+  <data name="That_folder_is_not_a_git" xml:space="preserve">
+    <value>That folder is not a git working tree.</value>
+  </data>
+  <data name="That_isn_t_a_Battle_Lab" xml:space="preserve">
+    <value>That isn't a Battle Lab library file — nothing was imported.</value>
+  </data>
+  <data name="That_link_can_t_open_inside" xml:space="preserve">
+    <value>That link can't open inside ArenaDesktop</value>
+  </data>
+  <data name="That_link_was_blocked" xml:space="preserve">
+    <value>That link was blocked</value>
+  </data>
+  <data name="That_s_not_the_current_password" xml:space="preserve">
+    <value>That's not the current password — nothing was changed.</value>
+  </data>
+  <data name="That_s_not_the_right_password" xml:space="preserve">
+    <value>That's not the right password. Too many wrong tries — wait for the countdown, then try again.</value>
+  </data>
+  <data name="That_s_not_the_right_password_bbe5" xml:space="preserve">
+    <value>That's not the right password. ({0} of {1} tries before a short pause)</value>
+  </data>
+  <data name="The_ArenaDesktop_window_isn_t_visible" xml:space="preserve">
+    <value>The ArenaDesktop window isn't visible right now, so there's nothing to capture.</value>
+  </data>
+  <data name="The_WebView2_Runtime_is_missing" xml:space="preserve">
+    <value>The WebView2 Runtime is missing</value>
+  </data>
+  <data name="The_X_button_hides_the_window" xml:space="preserve">
+    <value>The X button hides the window; Exit lives on the tray menu</value>
+  </data>
+  <data name="The_X_button_hides_the_window_b8cd" xml:space="preserve">
+    <value>The X button hides the window to the system tray; Exit lives on the tray menu</value>
+  </data>
+  <data name="The_backup_couldn_t_be_written" xml:space="preserve">
+    <value>The backup couldn't be written — the log has the details.</value>
+  </data>
+  <data name="The_backup_couldn_t_be_written_6415" xml:space="preserve">
+    <value>The backup couldn't be written ({0}), so the settings reset is unavailable — </value>
+  </data>
+  <data name="The_classic_toolbar_across_the_top" xml:space="preserve">
+    <value>The classic toolbar across the top and the status bar along the bottom</value>
+  </data>
+  <data name="The_current_global_hotkey_combination_click" xml:space="preserve">
+    <value>The current global hotkey combination — click, then press a new one</value>
+  </data>
+  <data name="The_current_site_s_connection_address" xml:space="preserve">
+    <value>The current site's connection: address, encryption, and the WebView2 runtime version</value>
+  </data>
+  <data name="The_default_is_Ctrl_Alt_A" xml:space="preserve">
+    <value>The default is Ctrl+Alt+A. If another app already uses the combination, registration fails and the status line above says so — pick a different one. While the app is locked, the hotkey only ever shows the lock screen.</value>
+  </data>
+  <data name="The_durable_record_of_what_ArenaDesktop" xml:space="preserve">
+    <value>The durable record of what ArenaDesktop itself noticed: downloads, local tasks (terminal, Git), scratch comparisons, and app events. Balloons still follow the quiet-hours / Do Not Disturb policy; this list keeps everything either way.</value>
+  </data>
+  <data name="The_exception_and_the_part_of" xml:space="preserve">
+    <value>The exception, and the part of ArenaDesktop that was running when it was thrown</value>
+  </data>
+  <data name="The_folder_for_arg0_no_longer" xml:space="preserve">
+    <value>The folder for "{0}" no longer exists.</value>
+  </data>
+  <data name="The_guided_reset_backup_first_then" xml:space="preserve">
+    <value>The guided reset: backup first, then choose — reset settings, clear site data for all profiles, or both — each step explained</value>
+  </data>
+  <data name="The_history_couldn_t_be_restored" xml:space="preserve">
+    <value>The history couldn't be restored ({0}).</value>
+  </data>
+  <data name="The_installer_couldn_t_be_started_3f91" xml:space="preserve">
+    <value>The installer couldn't be started. The verified installer is kept in the updates folder ({0}) — you can run it from there.</value>
+  </data>
+  <data name="The_library_is_full_arg0_prompts" xml:space="preserve">
+    <value>The library is full ({0} prompts) — delete one before duplicating.</value>
+  </data>
+  <data name="The_lock_stops_casual_access_to" xml:space="preserve">
+    <value>The lock stops casual access to the open app on this PC. It does NOT encrypt your Arena sign-ins on disk. Only a salted one-way hash of the password is stored — the password itself never is. If you forget it: quit ArenaDesktop, open the data folder (Data section above) and delete settings.json, then start the app — the lock is gone and settings return to defaults; your default profile stays signed in, because sign-ins live in the separate profile folders, not in settings.json.</value>
+  </data>
+  <data name="The_log_is_empty_right_now" xml:space="preserve">
+    <value>The log is empty right now — nothing has been written to it yet.</value>
+  </data>
+  <data name="The_main_window_s_toolbar_buttons" xml:space="preserve">
+    <value>The main window's toolbar buttons, in order, grouped as they appear (Back…Home on the left, zoom…browser on the right)</value>
+  </data>
+  <data name="The_microphone_test_runs_in_this" xml:space="preserve">
+    <value>The microphone test runs in this profile and checks the whole path Arena's voice input uses — Windows' microphone permission included. The notification test fires ArenaDesktop's own tray balloon; Arena's in-page alerts are Arena's side of the fence.</value>
+  </data>
+  <data name="The_mode_route_check_failed_arg0" xml:space="preserve">
+    <value>The mode route check failed ({0}). The log has the details.</value>
+  </data>
+  <data name="The_mode_to_open_with_when" xml:space="preserve">
+    <value>The mode to open with when “A specific mode” is chosen</value>
+  </data>
+  <data name="The_page_hasn_t_answered_ArenaDesktop" xml:space="preserve">
+    <value>The page hasn't answered ArenaDesktop's last two checks — it may be busy or hung. Nothing has been reloaded; reload only when it won't interrupt you.</value>
+  </data>
+  <data name="The_page_stopped_responding" xml:space="preserve">
+    <value>The page stopped responding</value>
+  </data>
+  <data name="The_page_stopped_responding_reloading_it" xml:space="preserve">
+    <value>The page stopped responding — reloading it</value>
+  </data>
+  <data name="The_page_the_copy_button_opens" xml:space="preserve">
+    <value>The page the copy button opens: Battle, Direct Chat, or Side by Side</value>
+  </data>
+  <data name="The_previous_version_s_installer_couldn" xml:space="preserve">
+    <value>The previous version's installer couldn't be started. It is kept in the updates folder:</value>
+  </data>
+  <data name="The_profile_picks_up_where_it" xml:space="preserve">
+    <value>The profile picks up where it left off (the long-standing behavior)</value>
+  </data>
+  <data name="The_prompt_text_Square_brackets_like" xml:space="preserve">
+    <value>The prompt text. Square brackets like [topic] are blanks you fill in at copy time.</value>
+  </data>
+  <data name="The_public_model_rankings_by_category" xml:space="preserve">
+    <value>The public model rankings, by category</value>
+  </data>
+  <data name="The_report_counts_only_what_kind" xml:space="preserve">
+    <value>The report counts only — what kind of thing was blocked, how many times, and which site. No page addresses, no content, and nothing leaves this PC.</value>
+  </data>
+  <data name="The_run_queue_is_empty" xml:space="preserve">
+    <value>The run queue is empty.</value>
+  </data>
+  <data name="The_same_text_Copy_details_copies" xml:space="preserve">
+    <value>The same text Copy details copies — read it before you paste it anywhere</value>
+  </data>
+  <data name="The_selected_profile_s_name_shown" xml:space="preserve">
+    <value>The selected profile's name, shown in menus and the tray</value>
+  </data>
+  <data name="The_shared_default_zoom_applies_at" xml:space="preserve">
+    <value>The shared default zoom — applies at OK and is where the toolbar zoom starts next launch</value>
+  </data>
+  <data name="The_shared_folder_Empty_nothing_is" xml:space="preserve">
+    <value>The shared folder. Empty = nothing is shared, even with the switch on</value>
+  </data>
+  <data name="The_test_notification_isn_t_available" xml:space="preserve">
+    <value>The test notification isn't available right now.</value>
+  </data>
+  <data name="The_toolbar_returns_to_full_strength" xml:space="preserve">
+    <value>The toolbar returns to full strength when you point at it or tab back into the shell. The Arena page itself is never affected.</value>
+  </data>
+  <data name="The_two_passwords_don_t_match" xml:space="preserve">
+    <value>The two passwords don't match. Type them again.</value>
+  </data>
+  <data name="The_update_couldn_t_be_downloaded" xml:space="preserve">
+    <value>The update couldn't be downloaded.</value>
+  </data>
+  <data name="The_web_view_is_still_starting" xml:space="preserve">
+    <value>The web view is still starting — give it a moment and try again.</value>
+  </data>
+  <data name="The_web_view_isn_t_running" xml:space="preserve">
+    <value>The web view isn't running yet — try again once Arena has loaded.</value>
+  </data>
+  <data name="The_web_view_isn_t_running_8198" xml:space="preserve">
+    <value>The web view isn't running yet, so saved permissions can't be read. </value>
+  </data>
+  <data name="The_web_view_stopped_rebuilding_it" xml:space="preserve">
+    <value>The web view stopped — rebuilding it</value>
+  </data>
+  <data name="The_window_couldn_t_be_captured" xml:space="preserve">
+    <value>The window couldn't be captured — the bundle will be written without a screenshot.</value>
+  </data>
+  <data name="Theme_accent_layout_and_text_size" xml:space="preserve">
+    <value>Theme, accent, layout, and text size restyle ArenaDesktop's own windows only — never the Arena page.</value>
+  </data>
+  <data name="There_s_no_in_app_page" xml:space="preserve">
+    <value>There's no in-app page to open in a new window</value>
+  </data>
+  <data name="There_s_no_log_file_yet" xml:space="preserve">
+    <value>There's no log file yet — it appears once something is written to it.</value>
+  </data>
+  <data name="There_s_no_log_file_yet_7887" xml:space="preserve">
+    <value>There's no log file yet</value>
+  </data>
+  <data name="These_are_the_web_engine_s" xml:space="preserve">
+    <value>These are the web engine's features, shared by every window in the profile. They apply to the profile ArenaDesktop is currently running and take effect as soon as you choose OK.</value>
+  </data>
+  <data name="These_pages_live_inside_the_app" xml:space="preserve">
+    <value>These pages live inside the app — no internet needed to read them.</value>
+  </data>
+  <data name="Third_favorite_mode" xml:space="preserve">
+    <value>Third favorite mode</value>
+  </data>
+  <data name="This_is_the_test_notification_you" xml:space="preserve">
+    <value>This is the test notification you asked for in Settings — ArenaDesktop’s notifications work.</value>
+  </data>
+  <data name="This_may_include_your_conversation_text" xml:space="preserve">
+    <value>This may include your conversation text. Review it before sharing; you can blur or crop it in Paint first. The screenshot shows exactly the ArenaDesktop window — no other windows, not your desktop.</value>
+  </data>
+  <data name="This_page_s_text_is_missing" xml:space="preserve">
+    <value>This page's text is missing from the help file that shipped with the app — the steps in the catalog couldn't be shown. Reinstalling ArenaDesktop restores it.</value>
+  </data>
+  <data name="This_profile_always_opens_at_Arena" xml:space="preserve">
+    <value>This profile always opens at Arena's home page</value>
+  </data>
+  <data name="This_profile_only" xml:space="preserve">
+    <value>This profile only</value>
+  </data>
+  <data name="This_profile_opens_at_the_arena" xml:space="preserve">
+    <value>This profile opens at the arena.ai page below — validated before use; an address ArenaDesktop can't open falls back to the home page</value>
+  </data>
+  <data name="This_profile_s_downloads_land_here" xml:space="preserve">
+    <value>This profile's downloads land here; empty uses the shared Downloads folder</value>
+  </data>
+  <data name="This_profile_s_own_zoom_used" xml:space="preserve">
+    <value>This profile's own zoom (used while the custom-zoom box above is ticked)</value>
+  </data>
+  <data name="This_profile_will_start_at_that" xml:space="preserve">
+    <value>This profile will start at that Arena page.</value>
+  </data>
+  <data name="This_session" xml:space="preserve">
+    <value>This session</value>
+  </data>
+  <data name="This_session_2" xml:space="preserve">
+    <value>This session…</value>
+  </data>
+  <data name="This_session_you_chose_to_continue" xml:space="preserve">
+    <value>This session, you chose to continue past certificate warnings for: {0}. Restarting ArenaDesktop forgets those choices.</value>
+  </data>
+  <data name="This_test_asks_for_the_microphone" xml:space="preserve">
+    <value>This test asks for the microphone exactly the way a page does, then listens for a few seconds. Say something while it listens — that's how it knows sound actually arrives, not just that permission was granted.</value>
+  </data>
+  <data name="Tick_at_least_one_target_with" xml:space="preserve">
+    <value>Tick at least one target with a model name.</value>
+  </data>
+  <data name="Tie" xml:space="preserve">
+    <value>Tie</value>
+  </data>
+  <data name="Today_arg0" xml:space="preserve">
+    <value>Today, {0}</value>
+  </data>
+  <data name="Too_many_wrong_tries_Try_again" xml:space="preserve">
+    <value>Too many wrong tries. Try again in {0} s…</value>
+  </data>
+  <data name="Toolbar_buttons_tick_to_show_select" xml:space="preserve">
+    <value>Toolbar buttons — tick to show, select then move with ↑ / ↓ (the ⋯ menu is always there, last):</value>
+  </data>
+  <data name="Tools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="Tray_ProfileTitle" xml:space="preserve">
+    <value>ArenaDesktop — {0}</value>
+  </data>
+  <data name="Tray_notifications" xml:space="preserve">
+    <value>Tray &amp; notifications</value>
+  </data>
+  <data name="Turning_sharing_on_applies_to_Arena" xml:space="preserve">
+    <value>Turning sharing on applies to Arena pages loaded afterwards — reload the page (F5) if it was already open. Turning it off stops answers at once. To use it, paste the “Use my shared folder” prompt from Battle Lab into a chat; whether Arena's agent acts on it is Arena's side of the fence.</value>
+  </data>
+  <data name="Turns_off_this_window_for_future" xml:space="preserve">
+    <value>Turns off this window for future versions (it can be turned back on in Settings → Behavior)</value>
+  </data>
+  <data name="Two_anonymous_models_answer_your_prompt" xml:space="preserve">
+    <value>Two anonymous models answer your prompt — vote, then see who they were</value>
+  </data>
+  <data name="Type_a_password_first" xml:space="preserve">
+    <value>Type a password first.</value>
+  </data>
+  <data name="Type_a_prompt_first" xml:space="preserve">
+    <value>Type a prompt first.</value>
+  </data>
+  <data name="Type_it_again_to_confirm" xml:space="preserve">
+    <value>Type it again to confirm:</value>
+  </data>
+  <data name="Type_the_password_for_this_encrypted" xml:space="preserve">
+    <value>Type the password for this encrypted settings export:</value>
+  </data>
+  <data name="Type_to_filter_the_section_list" xml:space="preserve">
+    <value>Type to filter the section list and controls. Down and Up browse matching controls; Enter moves focus to one.</value>
+  </data>
+  <data name="Type_to_jump_to_a_setting" xml:space="preserve">
+    <value>Type to jump to a setting — matching sections stay visible and are highlighted; the rest hide while you search</value>
+  </data>
+  <data name="Type_what_you_want_to_do" xml:space="preserve">
+    <value>Type what you want to do — a mode, a window, a layout. The same words work in Settings, Help and the shortcut list.</value>
+  </data>
+  <data name="Type_what_you_want_to_do_2" xml:space="preserve">
+    <value>Type what you want to do — every Arena mode, window and layout in one searchable list</value>
+  </data>
+  <data name="Type_your_CURRENT_app_password_or" xml:space="preserve">
+    <value>Type your CURRENT app password or PIN first:</value>
+  </data>
+  <data name="Type_your_app_password_or_PIN" xml:space="preserve">
+    <value>Type your app password or PIN to keep using ArenaDesktop. Your chats and sign-ins are untouched — this only unlocks the app on this PC.</value>
+  </data>
+  <data name="Under_1_MB" xml:space="preserve">
+    <value>Under 1 MB</value>
+  </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Unlock_ArenaDesktop_Enter" xml:space="preserve">
+    <value>Unlock ArenaDesktop (Enter)</value>
+  </data>
+  <data name="Unlock_status" xml:space="preserve">
+    <value>Unlock status</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="Unpin_mode" xml:space="preserve">
+    <value>Unpin mode</value>
+  </data>
+  <data name="Unstage_selected" xml:space="preserve">
+    <value>Unstage selected</value>
+  </data>
+  <data name="Update_available_arg0" xml:space="preserve">
+    <value>⬆ Update available: {0}</value>
+  </data>
+  <data name="Update_download_progress" xml:space="preserve">
+    <value>Update download progress</value>
+  </data>
+  <data name="Update_download_status" xml:space="preserve">
+    <value>Update download status</value>
+  </data>
+  <data name="Update_headline" xml:space="preserve">
+    <value>Update headline</value>
+  </data>
+  <data name="Updating_ArenaDesktop_will_close_and_reopen" xml:space="preserve">
+    <value>Updating — ArenaDesktop will close and reopen on the new version.</value>
+  </data>
+  <data name="Use_a_custom_zoom_for_this" xml:space="preserve">
+    <value>Use a custom zoom for this profile</value>
+  </data>
+  <data name="Use_at_least_arg0_characters" xml:space="preserve">
+    <value>Use at least {0} characters.</value>
+  </data>
+  <data name="Use_at_most_arg0_characters" xml:space="preserve">
+    <value>Use at most {0} characters.</value>
+  </data>
+  <data name="Use_next_from_queue" xml:space="preserve">
+    <value>Use next from queue</value>
+  </data>
+  <data name="Valid_arg0_to_arg1" xml:space="preserve">
+    <value>Valid: {0} to {1}</value>
+  </data>
+  <data name="Value_for_arg0" xml:space="preserve">
+    <value>Value for [{0}]</value>
+  </data>
+  <data name="Version_arg0" xml:space="preserve">
+    <value>Version: {0}
+</value>
+  </data>
+  <data name="Versions_runtime_health_proxy_memory_startup" xml:space="preserve">
+    <value>Versions, runtime health, proxy, memory, startup timings, data sizes, and recent errors — with a Copy button and the support-bundle export</value>
+  </data>
+  <data name="Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Video_generate_and_compare_videos_from" xml:space="preserve">
+    <value>Video: generate and compare videos from the top video models (Ctrl+8)</value>
+  </data>
+  <data name="View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="View_log" xml:space="preserve">
+    <value>View log…</value>
+  </data>
+  <data name="Wait" xml:space="preserve">
+    <value>Wait</value>
+  </data>
+  <data name="Wait_for_Arena_to_load_then" xml:space="preserve">
+    <value>Wait for Arena to load, then retry the download</value>
+  </data>
+  <data name="Walk_the_nine_guided_checks_that" xml:space="preserve">
+    <value>Walk the nine guided checks that prove the app on this PC (this window closes and the field pass opens)</value>
+  </data>
+  <data name="Warning_while_sharing_is_on_any" xml:space="preserve">
+    <value>Warning: while sharing is on, any script running on arena.ai can read the files in this folder — Arena's own scripts included. Only share a folder whose contents you are happy for Arena to see. Every list and read is written to the audit log below.</value>
+  </data>
+  <data name="WebView2_Runtime_missing_see_the_message" xml:space="preserve">
+    <value>WebView2 Runtime missing — see the message above</value>
+  </data>
+  <data name="WebView2_runtime_arg0" xml:space="preserve">
+    <value>WebView2 runtime: {0}</value>
+  </data>
+  <data name="WebView2_s_general_autofill_for_ordinary" xml:space="preserve">
+    <value>WebView2's general autofill for ordinary form fields, on by default</value>
+  </data>
+  <data name="WebView2_s_own_password_save_on" xml:space="preserve">
+    <value>WebView2's own password save, on by default. Turning this off stops NEW passwords being saved; ones already saved still fill until you clear site data</value>
+  </data>
+  <data name="Web_Search" xml:space="preserve">
+    <value>Web Search</value>
+  </data>
+  <data name="Web_Search_search_the_web_with" xml:space="preserve">
+    <value>Web Search: search the web with AI search models (Ctrl+9)</value>
+  </data>
+  <data name="Web_profile_arg0" xml:space="preserve">
+    <value>Web profile: {0}</value>
+  </data>
+  <data name="Web_view_permissions_transparency" xml:space="preserve">
+    <value>Web view permissions transparency</value>
+  </data>
+  <data name="Web_view_problem_arg0" xml:space="preserve">
+    <value>Web view problem: {0}</value>
+  </data>
+  <data name="Welcome_to_ArenaDesktop" xml:space="preserve">
+    <value>Welcome to ArenaDesktop</value>
+  </data>
+  <data name="What_happened" xml:space="preserve">
+    <value>What happened</value>
+  </data>
+  <data name="What_happened_the_exception_and_the" xml:space="preserve">
+    <value>What happened: the exception and the code that threw it</value>
+  </data>
+  <data name="What_s_going_wrong" xml:space="preserve">
+    <value>What's going wrong?</value>
+  </data>
+  <data name="What_s_happening_under_the_hood" xml:space="preserve">
+    <value>What's happening under the hood: the WebView2 runtime's health, the proxy Windows is using, current memory, and how fast the last launches started. Everything here is read from this PC, on demand — nothing is sent anywhere.</value>
+  </data>
+  <data name="What_s_new" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="What_s_new_headline" xml:space="preserve">
+    <value>What's new headline</value>
+  </data>
+  <data name="What_s_new_in_ArenaDesktop_arg0" xml:space="preserve">
+    <value>What's new in ArenaDesktop {0}</value>
+  </data>
+  <data name="What_s_new_in_this_version" xml:space="preserve">
+    <value>What's new in this version</value>
+  </data>
+  <data name="What_the_support_bundle_contains" xml:space="preserve">
+    <value>What the support bundle contains</value>
+  </data>
+  <data name="What_the_web_view_can_do" xml:space="preserve">
+    <value>What the web view can do — and how to revoke it:</value>
+  </data>
+  <data name="What_to_clear_cookies_only_cache" xml:space="preserve">
+    <value>What to clear: cookies only, cache only, or all site data</value>
+  </data>
+  <data name="What_to_do" xml:space="preserve">
+    <value>What to do:</value>
+  </data>
+  <data name="When_Arena_s_title_shows_an" xml:space="preserve">
+    <value>When Arena's title shows an unread count (like (2) Arena) and you're not looking at the window, the taskbar button flashes a few times — it never steals focus. Off by default</value>
+  </data>
+  <data name="When_starting_with_Windows_open_in" xml:space="preserve">
+    <value>When starting with Windows, open in the tray (not on screen)</value>
+  </data>
+  <data name="When_this_profile_s_data_folder" xml:space="preserve">
+    <value>When this profile's data folder passes {0}, only its disposable caches are emptied, oldest first — cookies and sign-ins are never touched.</value>
+  </data>
+  <data name="When_this_profile_starts" xml:space="preserve">
+    <value>When this profile starts:</value>
+  </data>
+  <data name="Where_downloads_are_saved" xml:space="preserve">
+    <value>Where downloads are saved</value>
+  </data>
+  <data name="Where_downloads_are_saved_empty_your" xml:space="preserve">
+    <value>Where downloads are saved (empty = your Windows Downloads folder):</value>
+  </data>
+  <data name="Where_files_Arena_makes_for_you" xml:space="preserve">
+    <value>Where files Arena makes for you are saved</value>
+  </data>
+  <data name="Which_Arena_mode_a_launch_opens" xml:space="preserve">
+    <value>Which Arena mode a launch opens with when it starts at the Arena home page. A profile's restored last page or custom start page (Account profiles) still wins</value>
+  </data>
+  <data name="Which_Arena_page_the_copy_opens" xml:space="preserve">
+    <value>Which Arena page the copy opens</value>
+  </data>
+  <data name="Which_mode_was_it_run_in" xml:space="preserve">
+    <value>Which mode was it run in?</value>
+  </data>
+  <data name="Which_prompt_was_run" xml:space="preserve">
+    <value>Which prompt was run?</value>
+  </data>
+  <data name="Who_won" xml:space="preserve">
+    <value>Who won?</value>
+  </data>
+  <data name="Whole_word" xml:space="preserve">
+    <value>Whole word</value>
+  </data>
+  <data name="Widens_the_zoom_range_and_its" xml:space="preserve">
+    <value>Widens the zoom range and its steps for low-vision use: 25% to 500% instead of the standard 50% to 200%</value>
+  </data>
+  <data name="Window_no_longer_stays_on_top" xml:space="preserve">
+    <value>Window no longer stays on top</value>
+  </data>
+  <data name="Window_will_stay_on_top" xml:space="preserve">
+    <value>Window will stay on top</value>
+  </data>
+  <data name="Windows_arg0" xml:space="preserve">
+    <value>Windows: {0}</value>
+  </data>
+  <data name="Won_t_start_or_won_t" xml:space="preserve">
+    <value>Won't start, or won't sign in? The guided reset walks through the fix step by step — a backup of your current settings is written before anything changes.</value>
+  </data>
+  <data name="Working_folder_blank_the_project_folder" xml:space="preserve">
+    <value>Working folder (blank = the project folder)</value>
+  </data>
+  <data name="Working_looks_like" xml:space="preserve">
+    <value>Working looks like:</value>
+  </data>
+  <data name="Write_a_commit_message_first" xml:space="preserve">
+    <value>Write a commit message first.</value>
+  </data>
+  <data name="Write_a_fresh_backup_of_settings" xml:space="preserve">
+    <value>Write a fresh backup of settings and downloads history right now</value>
+  </data>
+  <data name="Write_one_prompt_in_a_scratchpad" xml:space="preserve">
+    <value>Write one prompt in a scratchpad, copy it, and open the Arena page you pick — pasting is your Ctrl+V</value>
+  </data>
+  <data name="Write_or_paste_one_prompt_here" xml:space="preserve">
+    <value>Write or paste one prompt here, then copy it and jump to the Arena page you picked. ArenaDesktop never types into Arena — the paste is your own Ctrl+V. Remembered prompts stay on this PC and never leave it.</value>
+  </data>
+  <data name="Write_the_prompt_here_Square_brackets" xml:space="preserve">
+    <value>Write the prompt here. Square brackets like [topic] become blanks to fill in at copy time.</value>
+  </data>
+  <data name="Writing_a_backup_of_your_current" xml:space="preserve">
+    <value>Writing a backup of your current settings…</value>
+  </data>
+  <data name="You_already_have_arg0_profiles_Each" xml:space="preserve">
+    <value>You already have {0} profiles. Each profile keeps its own Arena sign-in data on this PC, so many profiles use more disk.
+
+Add another profile?</value>
+  </data>
+  <data name="You_can_try_again_now" xml:space="preserve">
+    <value>You can try again now.</value>
+  </data>
+  <data name="You_re_up_to_date_v" xml:space="preserve">
+    <value>You're up to date (v{0})</value>
+  </data>
+  <data name="Your_current_settings_were_saved_to" xml:space="preserve">
+    <value>Your current settings were saved to {0} in the settings folder. </value>
+  </data>
+  <data name="Your_own_OpenAI_Anthropic_Google_or" xml:space="preserve">
+    <value>Your own OpenAI, Anthropic, Google or local-model keys, for Scratch comparison</value>
+  </data>
+  <data name="Your_own_OpenAI_Anthropic_or_Google" xml:space="preserve">
+    <value>Your own OpenAI, Anthropic or Google key turns ArenaDesktop into a general multi-model client (used by Scratch comparison). Keys are stored on this PC protected by Windows (DPAPI, this user only) in a separate file — never in settings, never in exports, never logged. Local servers (Ollama, LM Studio) need no key.</value>
+  </data>
+  <data name="Your_own_commands_in_the_command" xml:space="preserve">
+    <value>Your own commands in the command palette — the local automation surface</value>
+  </data>
+  <data name="Your_own_commands_offered_in_the" xml:space="preserve">
+    <value>Your own commands, offered in the command palette (Ctrl+K) under Scripts and run in the terminal. The palette shows the full command text before you run it. These are your commands on your machine — ArenaDesktop never loads third-party code into itself.</value>
+  </data>
+  <data name="Your_prompt_library_run_queue_and" xml:space="preserve">
+    <value>Your prompt library, run queue, and results journal for Battle</value>
+  </data>
+  <data name="Your_session_is_safe_nothing_was" xml:space="preserve">
+    <value>Your session is safe — nothing was closed and nothing was sent anywhere.</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Zoom_100_actual_size" xml:space="preserve">
+    <value>100% (actual size)</value>
+  </data>
+  <data name="Zoom_in" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="Zoom_in_Ctrl" xml:space="preserve">
+    <value>Zoom in (Ctrl++)</value>
+  </data>
+  <data name="Zoom_out" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="Zoom_out_Ctrl" xml:space="preserve">
+    <value>Zoom out (Ctrl+-)</value>
+  </data>
+  <data name="Zoom_presets" xml:space="preserve">
+    <value>Zoom presets</value>
+  </data>
+  <data name="Zoom_steps_get_finer_near_100" xml:space="preserve">
+    <value>Zoom steps get finer near 100% either way; the extended range adds the extremes.</value>
+  </data>
+  <data name="and_arg0_more" xml:space="preserve">
+    <value>
+…and {0} more.</value>
+  </data>
+  <data name="arena_ai_the_Arena_itself" xml:space="preserve">
+    <value>arena.ai — the Arena itself</value>
+  </data>
+  <data name="arg0_ArenaDesktop" xml:space="preserve">
+    <value>{0} — ArenaDesktop</value>
+  </data>
+  <data name="arg0_added_to_the_run_queue" xml:space="preserve">
+    <value>'{0}' added to the run queue.</value>
+  </data>
+  <data name="arg0_arg1" xml:space="preserve">
+    <value>{0} — {1:yyyy-MM-dd HH:mm}</value>
+  </data>
+  <data name="arg0_arg1_arg2" xml:space="preserve">
+    <value>• {0}× {1} — {2}</value>
+  </data>
+  <data name="arg0_arg1_arg2_c067" xml:space="preserve">
+    <value>• {0} — {1} — {2}</value>
+  </data>
+  <data name="arg0_arg1_for_arg2" xml:space="preserve">
+    <value>{0} {1} for {2}</value>
+  </data>
+  <data name="arg0_cleaned_arg1_cache_folder_s" xml:space="preserve">
+    <value>{0}: cleaned {1} cache folder(s), freed {2}. Sign-ins untouched.</value>
+  </data>
+  <data name="arg0_cookies_across_arg1_site_s" xml:space="preserve">
+    <value> · {0} cookies across {1} site(s)</value>
+  </data>
+  <data name="arg0_copied_paste_it_into_arg1" xml:space="preserve">
+    <value>'{0}' copied — paste it into {1} (Ctrl+V).</value>
+  </data>
+  <data name="arg0_couldn_t_be_read_arg1" xml:space="preserve">
+    <value>({0} couldn't be read: {1})</value>
+  </data>
+  <data name="arg0_found" xml:space="preserve">
+    <value>{0} found</value>
+  </data>
+  <data name="arg0_isn_t_at_that_location" xml:space="preserve">
+    <value>"{0}" isn't at that location anymore (moved or deleted).</value>
+  </data>
+  <data name="arg0_isn_t_beside_the_app" xml:space="preserve">
+    <value>({0} isn't beside the app in this install — the same file is in the ArenaDesktop repository.)</value>
+  </data>
+  <data name="arg0_item_s_Pause_Resume_use" xml:space="preserve">
+    <value>{0} item(s) — Pause/Resume use WebView2's own download controls; Retry is available for this session's failures only.</value>
+  </data>
+  <data name="arg0_matching_page_s" xml:space="preserve">
+    <value>{0} matching page(s).</value>
+  </data>
+  <data name="arg0_measuring" xml:space="preserve">
+    <value>{0} — measuring…</value>
+  </data>
+  <data name="arg0_no_disposable_caches_to_clean" xml:space="preserve">
+    <value>{0}: no disposable caches to clean.</value>
+  </data>
+  <data name="arg0_of_arg1" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="arg0_page_navigations_it_won_t" xml:space="preserve">
+    <value>• {0} page navigations it won't open</value>
+  </data>
+  <data name="arg0_permission_requests" xml:space="preserve">
+    <value>• {0} permission requests</value>
+  </data>
+  <data name="arg0_pop_up_new_window_requests" xml:space="preserve">
+    <value>• {0} pop-up / new-window requests</value>
+  </data>
+  <data name="arg0_this_PC_all_profiles_combined" xml:space="preserve">
+    <value>{0} this PC (all profiles combined), ArenaDesktop has blocked:</value>
+  </data>
+  <data name="blocked_navigation" xml:space="preserve">
+    <value>blocked navigation</value>
+  </data>
+  <data name="blocked_new_window" xml:space="preserve">
+    <value>blocked new window</value>
+  </data>
+  <data name="caches_cleaned_arg0_arg1" xml:space="preserve">
+    <value> · caches cleaned {0} (−{1})</value>
+  </data>
+  <data name="cap_arg0" xml:space="preserve">
+    <value> · cap {0}</value>
+  </data>
+  <data name="cookie_count_unavailable" xml:space="preserve">
+    <value> · cookie count unavailable</value>
+  </data>
+  <data name="denied_permission" xml:space="preserve">
+    <value>denied permission</value>
+  </data>
+  <data name="new_version" xml:space="preserve">
+    <value>new version</value>
+  </data>
+  <data name="no_cookies" xml:space="preserve">
+    <value> · no cookies</value>
+  </data>
+  <data name="no_data_folder_yet" xml:space="preserve">
+    <value>no data folder yet</value>
+  </data>
+  <data name="prompts_runs_and_results_all_on" xml:space="preserve">
+    <value>prompts, runs and results — all on this PC</value>
+  </data>
+  <data name="prove_the_app_on_this_PC" xml:space="preserve">
+    <value>prove the app on this PC, one check at a time</value>
+  </data>
+  <data name="ready" xml:space="preserve">
+    <value>ready</value>
+  </data>
+  <data name="running" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="to" xml:space="preserve">
+    <value>to:</value>
+  </data>
+  <data name="with_no_input" xml:space="preserve">
+    <value>with no input</value>
+  </data>
+</root>

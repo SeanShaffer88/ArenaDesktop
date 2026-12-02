@@ -1,8 +1,9 @@
 <Window x:Class="ArenaDesktop.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ArenaDesktop"
         xmlns:local="clr-namespace:ArenaDesktop"
-        Title="ArenaDesktop Settings" AutomationProperties.Name="ArenaDesktop Settings"
+        Title="{loc:Loc ArenaDesktop_Settings}" AutomationProperties.AutomationId="SettingsWindow" AutomationProperties.Name="{loc:Loc ArenaDesktop_Settings}"
         Width="860" Height="820" MinWidth="800" MinHeight="600" MaxHeight="1000"
         ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
@@ -157,17 +158,17 @@
     <DockPanel KeyboardNavigation.TabNavigation="Continue" KeyboardNavigation.ControlTabNavigation="Continue">
         <!-- Settings search filters the left navigation and highlights matched pages. -->
         <StackPanel DockPanel.Dock="Top" Margin="18,14,18,0">
-            <TextBlock Text="Search settings:" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5"/>
-            <TextBox x:Name="SettingsSearchText" TextChanged="OnSearchTextChanged" PreviewKeyDown="OnSearchPreviewKeyDown"
-                     AutomationProperties.Name="Search Settings controls" AutomationProperties.HelpText="Type to filter the section list and controls. Down and Up browse matching controls; Enter moves focus to one."
-                     ToolTip="Search for a setting or control — matching sections stay in the left list; Down/Up browse controls and Enter jumps to one"/>
-            <TextBlock x:Name="SearchSummary" Style="{StaticResource Note}"
-                       AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Settings search results"/>
+            <TextBlock Text="{loc:Loc Search_settings}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5"/>
+            <TextBox x:Name="SettingsSearchText" AutomationProperties.AutomationId="SettingsSearchBox" TextChanged="OnSearchTextChanged" PreviewKeyDown="OnSearchPreviewKeyDown"
+                     AutomationProperties.Name="{loc:Loc Search_Settings_controls}" AutomationProperties.HelpText="{loc:Loc Type_to_filter_the_section_list}"
+                     ToolTip="{loc:Loc Search_for_a_setting_or_control}"/>
+            <TextBlock x:Name="SearchSummary" AutomationProperties.AutomationId="SettingsSearchSummary" Style="{StaticResource Note}"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{loc:Loc Settings_search_results}"/>
             <!-- v0.13.0: a panel that cannot be read says so here. Settings is
                  the window a user opens *because* something is wrong; it must
                  not be the window that refuses to open. -->
             <Border x:Name="LoadFailureBanner" Visibility="Collapsed" Margin="0,10,0,0"
-                    AutomationProperties.Name="Settings load warning" AutomationProperties.LiveSetting="Assertive"
+                    AutomationProperties.Name="{loc:Loc Settings_load_warning}" AutomationProperties.LiveSetting="Assertive"
                     Padding="12,10" Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="6">
                 <!-- A Grid, not a horizontal StackPanel: a horizontal
@@ -183,7 +184,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Width="3" CornerRadius="1.5" Background="{StaticResource AccentBrush}" Margin="0,0,10,0"/>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="Some settings could not be shown." FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:Loc Some_settings_could_not_be_shown}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         <TextBlock x:Name="LoadFailureDetail" Style="{StaticResource Note}"/>
                     </StackPanel>
                 </Grid>
@@ -195,9 +196,9 @@
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource HairlineBrush}"
                 BorderThickness="0,1,0,0" Padding="18,10">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="OK" Width="86" Height="30" IsDefault="True" Click="OnOk"
+                <Button Content="{loc:Loc OK}" Width="86" Height="30" IsDefault="True" Click="OnOk"
                         Background="{StaticResource AccentFillBrush}" Foreground="{StaticResource AccentTextBrush}" BorderThickness="0"/>
-                <Button Content="Cancel" Width="86" Height="30" Margin="8,0,0,0" IsCancel="True"/>
+                <Button Content="{loc:Loc Cancel}" Width="86" Height="30" Margin="8,0,0,0" IsCancel="True"/>
             </StackPanel>
         </Border>
 
@@ -210,7 +211,7 @@
                     BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
                     CornerRadius="8" Padding="8" Margin="0,0,12,0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="SECTIONS" FontSize="10" FontWeight="SemiBold"
+                    <TextBlock DockPanel.Dock="Top" Text="{loc:Loc SECTIONS}" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource MutedBrush}" Margin="8,4,0,8"/>
                     <!-- No horizontal scrollbar and a wrapping item
                          template: at the default size (and at 150% shell
@@ -218,10 +219,11 @@
                          "Privacy & security") used to clip behind a
                          horizontal scrollbar (SEAN's v0.22.0 screenshot). -->
                     <ListBox x:Name="SectionNavigation" SelectionChanged="OnSectionNavigationChanged"
+                             AutomationProperties.AutomationId="SettingsSectionNavigation"
                              BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             AutomationProperties.Name="Settings sections"
+                             AutomationProperties.Name="{loc:Loc Settings_sections}"
                              KeyboardNavigation.TabNavigation="Continue">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
@@ -233,69 +235,69 @@
             </Border>
             <ScrollViewer x:Name="SettingsScroller" Grid.Column="1"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="SectionsPanel" Margin="0,0,10,0">
-                <Border x:Name="SectionBehavior" Style="{StaticResource SectionCard}">
+                <StackPanel x:Name="SectionsPanel" AutomationProperties.AutomationId="SettingsSectionsPanel" Margin="0,0,10,0">
+                <Border x:Name="SectionBehavior" Style="{StaticResource SectionCard}" AutomationProperties.AutomationId="SettingsSectionBehavior">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderBehavior" Text="Behavior" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderBehavior" AutomationProperties.AutomationId="SettingsHeaderBehavior" Text="{loc:Loc Behavior}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
-                        <CheckBox x:Name="StartWithWindowsCheck" Content="Start with Windows"
-                                  ToolTip="Launch ArenaDesktop when you sign in to Windows (the usual per-user Run entry)"/>
-                        <CheckBox x:Name="StartMinimizedCheck" Content="When starting with Windows, open in the tray (not on screen)"
-                                  ToolTip="Only affects the sign-in launch: on = ArenaDesktop waits in the tray; off = the window opens like a normal launch. Double-clicking the app always opens the window"/>
-                        <CheckBox x:Name="CloseToTrayCheck" Content="Close window to tray (instead of quitting)"
-                                  ToolTip="The X button hides the window; Exit lives on the tray menu"/>
-                        <CheckBox x:Name="SimpleModeCheck" Content="Simple Mode"
-                                  ToolTip="A calmer shell: Battle Lab and the prompt pad are hidden (with their shortcuts), the command palette (Ctrl+K) is off, and the tray menu keeps only Open and Exit. Nothing is deleted — turn this off to get everything back"/>
-                        <CheckBox x:Name="SuspendInTrayCheck" Content="Save memory while hidden in the tray"
-                                  ToolTip="After the time below, the web view is suspended until you come back. Suspend never happens during a download, and stays out of the way after the microphone has been used (a voice session may be live)"/>
+                        <CheckBox x:Name="StartWithWindowsCheck" Content="{loc:Loc Start_with_Windows}"
+                                  ToolTip="{loc:Loc Launch_ArenaDesktop_when_you_sign_in}"/>
+                        <CheckBox x:Name="StartMinimizedCheck" Content="{loc:Loc When_starting_with_Windows_open_in}"
+                                  ToolTip="{loc:Loc Only_affects_the_sign_in_launch}"/>
+                        <CheckBox x:Name="CloseToTrayCheck" Content="{loc:Loc Close_window_to_tray_instead_of}"
+                                  ToolTip="{loc:Loc The_X_button_hides_the_window}"/>
+                        <CheckBox x:Name="SimpleModeCheck" Content="{loc:Loc Simple_Mode}"
+                                  ToolTip="{loc:Loc A_calmer_shell_Battle_Lab_and}"/>
+                        <CheckBox x:Name="SuspendInTrayCheck" Content="{loc:Loc Save_memory_while_hidden_in_the}"
+                                  ToolTip="{loc:Loc After_the_time_below_the_web}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Suspend after hidden for:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="SuspendTimeoutCombo" Width="130"
-                                      ToolTip="How long the window may sit hidden in the tray before the web view suspends"/>
+                            <TextBlock Text="{loc:Loc Suspend_after_hidden_for}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="SuspendTimeoutCombo" AutomationProperties.AutomationId="SettingsSuspendTimeoutCombo" Width="130"
+                                      ToolTip="{loc:Loc How_long_the_window_may_sit}"/>
                         </StackPanel>
-                        <CheckBox x:Name="CheckUpdatesCheck" Content="Check for updates when the app starts"
-                                  ToolTip="One silent request to GitHub Releases per launch; failures are ignored"/>
+                        <CheckBox x:Name="CheckUpdatesCheck" Content="{loc:Loc Check_for_updates_when_the_app}"
+                                  ToolTip="{loc:Loc One_silent_request_to_GitHub_Releases}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Check automatically:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Check_automatically}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="UpdateFrequencyCombo" Width="210"
-                                      ToolTip="How often the automatic check runs. The ⋯ menu's Check for updates always works, whatever this says"/>
+                                      ToolTip="{loc:Loc How_often_the_automatic_check_runs}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Release channel:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="UpdateChannelCombo" Width="210"
-                                      ToolTip="Stable releases only, or also pre-releases (test builds). Stable users are never offered a pre-release"/>
+                            <TextBlock Text="{loc:Loc Release_channel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="UpdateChannelCombo" AutomationProperties.AutomationId="SettingsUpdateChannelCombo" Width="210"
+                                      ToolTip="{loc:Loc Stable_releases_only_or_also_pre}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Pre-releases are unfinished test builds: they can contain bugs and half-finished features. Only choose the pre-release channel if you want to help test. Switching back to Stable offers you the next stable release — it never downgrades you on its own."/>
-                        <CheckBox x:Name="ShowWhatsNewCheck" Content="Show “What's New” the first time a new version runs"
-                                  ToolTip="After an update, the new version's release notes open once. The window itself also has a “don't show again” box"/>
+                                   Text="{loc:Loc Pre_releases_are_unfinished_test_builds}"/>
+                        <CheckBox x:Name="ShowWhatsNewCheck" Content="{loc:Loc Show_What_s_New_the_first}"
+                                  ToolTip="{loc:Loc After_an_update_the_new_version}"/>
                         <TextBlock x:Name="UpdateSnoozeNote" Style="{StaticResource Note}"/>
-                        <Button x:Name="StopSnoozeButton" Content="Stop snoozing update reminders" Width="210" HorizontalAlignment="Left"
+                        <Button x:Name="StopSnoozeButton" Content="{loc:Loc Stop_snoozing_update_reminders}" Width="210" HorizontalAlignment="Left"
                                 Margin="0,4,0,0" Click="OnStopUpdateSnooze" Visibility="Collapsed"
-                                ToolTip="Cancel the snooze set from the update window (Remind me tomorrow / next week)"/>
+                                ToolTip="{loc:Loc Cancel_the_snooze_set_from_the}"/>
                         <!-- Modes pack (v0.3.0): the startup mode + favorite
                              modes. The startup choice only picks the mode
                              page a launch opens with when it would land on
                              the Arena home page anyway — each profile's own
                              start page (Account profiles) still wins. -->
                         <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
-                                   Text="Arena modes — pick the mode ArenaDesktop opens with, and pin up to three favorites. Favorites come first in the tray's Arena modes menu and the taskbar Jump List."/>
+                                   Text="{loc:Loc Arena_modes_pick_the_mode_ArenaDesktop}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Startup mode:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Startup_mode}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="StartupModeCombo" Width="190" SelectionChanged="OnStartupModeChanged"
-                                      ToolTip="Which Arena mode a launch opens with when it starts at the Arena home page. A profile's restored last page or custom start page (Account profiles) still wins"/>
+                                      ToolTip="{loc:Loc Which_Arena_mode_a_launch_opens}"/>
                             <ComboBox x:Name="StartupSpecificModeCombo" Width="150" Margin="8,0,0,0"
-                                      ToolTip="The mode to open with when “A specific mode” is chosen"/>
+                                      ToolTip="{loc:Loc The_mode_to_open_with_when}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Favorite modes:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Favorite_modes}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="FavoriteMode1Combo" Width="120"
-                                      ToolTip="First favorite mode — leads the tray menu and the Jump List"/>
+                                      ToolTip="{loc:Loc First_favorite_mode_leads_the_tray}"/>
                             <ComboBox x:Name="FavoriteMode2Combo" Width="120" Margin="8,0,0,0"
-                                      ToolTip="Second favorite mode"/>
+                                      ToolTip="{loc:Loc Second_favorite_mode}"/>
                             <ComboBox x:Name="FavoriteMode3Combo" Width="120" Margin="8,0,0,0"
-                                      ToolTip="Third favorite mode"/>
+                                      ToolTip="{loc:Loc Third_favorite_mode}"/>
                         </StackPanel>
                         <!-- S11 #99: arenadesktop:// links. The installer
                              registers the scheme; this toggle keeps the
@@ -305,49 +307,49 @@
                              when another app owns the scheme, which is
                              never overwritten. -->
                         <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
-                                   Text="Links — links that start with arenadesktop:// can open ArenaDesktop at a fixed set of places (the window, Home, Settings, Downloads, Help, or a profile). A link can never carry a web address or open anything else, and while the app is locked, links wait until you unlock."/>
-                        <CheckBox x:Name="ProtocolLinksCheck" Content="Let arenadesktop:// links open ArenaDesktop" Margin="0,2,0,0"
-                                  ToolTip="Register ArenaDesktop as the handler for arenadesktop:// links for your Windows user account"/>
+                                   Text="{loc:Loc Links_links_that_start_with_arenadesktop}"/>
+                        <CheckBox x:Name="ProtocolLinksCheck" Content="{loc:Loc Let_arenadesktop_links_open_ArenaDesktop}" Margin="0,2,0,0"
+                                  ToolTip="{loc:Loc Register_ArenaDesktop_as_the_handler_for}"/>
                         <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"/>
-                        <Button Content="Run the setup wizard again…" Width="210" HorizontalAlignment="Left"
+                        <Button Content="{loc:Loc Run_the_setup_wizard_again}" Width="210" HorizontalAlignment="Left"
                                 Margin="0,10,0,0" Click="OnRunSetupWizard"
-                                ToolTip="Re-run the one-screen first-run setup (close-to-tray, start with Windows, downloads folder, update checks)"/>
+                                ToolTip="{loc:Loc Re_run_the_one_screen_first}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Changes apply when you choose OK. Start-with-Windows writes the usual per-user Run entry; nothing here phones home beyond the update check you control."/>
+                                   Text="{loc:Loc Changes_apply_when_you_choose_OK}"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionTray" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderTray" Text="Tray &amp; notifications" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderTray" Text="{loc:Loc Tray_notifications}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
-                        <CheckBox x:Name="TraySingleClickCheck" Content="Single-click the tray icon to reopen (instead of double-click)"
-                                  ToolTip="On: one click on the tray icon brings the window back. Off: double-click, as always"/>
-                        <CheckBox x:Name="FlashOnAttentionCheck" Content="Flash the taskbar button when Arena needs attention while I'm away"
-                                  ToolTip="When Arena's title shows an unread count (like (2) Arena) and you're not looking at the window, the taskbar button flashes a few times — it never steals focus. Off by default"/>
-                        <CheckBox x:Name="QuietHoursCheck" Content="Quiet hours: keep ArenaDesktop's balloons and flashes silent"
-                                  ToolTip="During quiet hours ArenaDesktop shows no tray balloons and no taskbar flash (the suppression is written to the log, never silent). Your Windows Do Not Disturb setting is always respected too"/>
+                        <CheckBox x:Name="TraySingleClickCheck" Content="{loc:Loc Single_click_the_tray_icon_to}"
+                                  ToolTip="{loc:Loc On_one_click_on_the_tray}"/>
+                        <CheckBox x:Name="FlashOnAttentionCheck" Content="{loc:Loc Flash_the_taskbar_button_when_Arena}"
+                                  ToolTip="{loc:Loc When_Arena_s_title_shows_an}"/>
+                        <CheckBox x:Name="QuietHoursCheck" Content="{loc:Loc Quiet_hours_keep_ArenaDesktop_s_balloons}"
+                                  ToolTip="{loc:Loc During_quiet_hours_ArenaDesktop_shows_no}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Quiet from:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Quiet_from}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="QuietStartCombo" Width="90"
-                                      ToolTip="Quiet hours begin (on the hour)"/>
-                            <TextBlock Text="to:" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                                      ToolTip="{loc:Loc Quiet_hours_begin_on_the_hour}"/>
+                            <TextBlock Text="{loc:Loc to}" VerticalAlignment="Center" Margin="12,0,8,0"/>
                             <ComboBox x:Name="QuietEndCombo" Width="90"
-                                      ToolTip="Quiet hours end (on the hour) — earlier than the start is fine; the window wraps midnight"/>
+                                      ToolTip="{loc:Loc Quiet_hours_end_on_the_hour}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Arena's own in-page notifications are governed by Windows and Arena, not by these settings. The tray icon also shows your active profile's accent color as a small dot, and an unread-count badge when Arena's title provides one."/>
+                                   Text="{loc:Loc Arena_s_own_in_page_notifications}"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionProfiles" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderProfiles" Text="Account profiles" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderProfiles" Text="{loc:Loc Account_profiles}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <ComboBox x:Name="ProfileCombo" SelectionChanged="OnProfileSelectionChanged"
-                                  ToolTip="Sign-in profiles — each keeps its own Arena session">
+                                  ToolTip="{loc:Loc Sign_in_profiles_each_keeps_its}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
@@ -359,215 +361,222 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <TextBlock Style="{StaticResource Note}" Margin="0,8,0,2"
-                                   Text="Name (rename the selected profile):"/>
+                                   Text="{loc:Loc Name_rename_the_selected_profile}"/>
                         <TextBox x:Name="ProfileNameText" LostFocus="OnProfileNameLostFocus"
-                                 ToolTip="The selected profile's name, shown in menus and the tray"/>
+                                 ToolTip="{loc:Loc The_selected_profile_s_name_shown}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
-                            <TextBlock Text="Accent color:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Accent_color}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ProfileColorCombo" Width="140" SelectionChanged="OnProfileColorChanged"
-                                      ToolTip="A small color dot next to this profile's name in menus, the tray, and here"/>
+                                      ToolTip="{loc:Loc A_small_color_dot_next_to}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0"
-                                   Text="When this profile starts:"/>
+                                   Text="{loc:Loc When_this_profile_starts}"/>
                         <RadioButton x:Name="ProfileStartLastRadio" GroupName="ProfileStartPage"
-                                     Content="Reopen the page it was last on" Checked="OnProfileStartModeChanged"
-                                     ToolTip="The profile picks up where it left off (the long-standing behavior)"/>
+                                     Content="{loc:Loc Reopen_the_page_it_was_last}" Checked="OnProfileStartModeChanged"
+                                     ToolTip="{loc:Loc The_profile_picks_up_where_it}"/>
                         <RadioButton x:Name="ProfileStartHomeRadio" GroupName="ProfileStartPage"
-                                     Content="Start at the Arena home page" Checked="OnProfileStartModeChanged"
-                                     ToolTip="This profile always opens at Arena's home page"/>
+                                     Content="{loc:Loc Start_at_the_Arena_home_page}" Checked="OnProfileStartModeChanged"
+                                     ToolTip="{loc:Loc This_profile_always_opens_at_Arena}"/>
                         <RadioButton x:Name="ProfileStartCustomRadio" GroupName="ProfileStartPage"
-                                     Content="Start at a specific Arena page:" Checked="OnProfileStartModeChanged"
-                                     ToolTip="This profile opens at the arena.ai page below — validated before use; an address ArenaDesktop can't open falls back to the home page"/>
+                                     Content="{loc:Loc Start_at_a_specific_Arena_page}" Checked="OnProfileStartModeChanged"
+                                     ToolTip="{loc:Loc This_profile_opens_at_the_arena}"/>
                         <TextBox x:Name="ProfileCustomUrlText" Margin="18,4,0,0" LostFocus="OnProfileCustomUrlLostFocus"
-                                 ToolTip="A arena.ai page address, e.g. https://arena.ai/chat/… — only Arena pages are accepted"/>
+                                 ToolTip="{loc:Loc A_arena_ai_page_address_e}"/>
                         <TextBlock x:Name="ProfileCustomUrlNote" Style="{StaticResource Note}" Margin="18,2,0,0"/>
-                        <CheckBox x:Name="ProfileZoomCheck" Content="Use a custom zoom for this profile"
+                        <CheckBox x:Name="ProfileZoomCheck" Content="{loc:Loc Use_a_custom_zoom_for_this}"
                                   Checked="OnProfileZoomChanged" Unchecked="OnProfileZoomChanged"
-                                  ToolTip="On: this profile zooms independently. Off: it uses the shared default zoom below. Zooming in the app updates the custom zoom while it's on"/>
+                                  ToolTip="{loc:Loc On_this_profile_zooms_independently_Off}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Profile zoom:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Profile_zoom}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ProfileZoomCombo" Width="90" SelectionChanged="OnProfileZoomComboChanged"
-                                      ToolTip="This profile's own zoom (used while the custom-zoom box above is ticked)"/>
+                                      ToolTip="{loc:Loc This_profile_s_own_zoom_used}"/>
                         </StackPanel>
                         <TextBlock x:Name="ProfileDataText" Style="{StaticResource Note}" Margin="0,8,0,0"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
-                            <TextBlock Text="Data size cap:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Data_size_cap}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ProfileDataCapCombo" Width="150" SelectionChanged="OnProfileDataCapChanged"
-                                      ToolTip="Optional cap on this profile's data folder. When the folder passes the cap, only disposable caches are emptied (oldest first) — cookies and sign-ins are never touched"/>
+                                      ToolTip="{loc:Loc Optional_cap_on_this_profile_s}"/>
                         </StackPanel>
                         <TextBlock x:Name="ProfileCapNote" Style="{StaticResource Note}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,8,0,2"
-                                   Text="Downloads folder for this profile (optional — overrides the shared folder below):"/>
+                                   Text="{loc:Loc Downloads_folder_for_this_profile_optional}"/>
                         <DockPanel LastChildFill="True">
-                            <Button x:Name="ClearProfileFolderButton" DockPanel.Dock="Right" Content="Clear" Width="56" Margin="8,0,0,0"
+                            <Button x:Name="ClearProfileFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Clear}" Width="56" Margin="8,0,0,0"
                                     Click="OnClearProfileDownloadsFolder"
-                                    ToolTip="Remove this profile's downloads-folder override"/>
-                            <Button x:Name="BrowseProfileFolderButton" DockPanel.Dock="Right" Content="Browse…" Width="76" Margin="8,0,0,0"
+                                    ToolTip="{loc:Loc Remove_this_profile_s_downloads_folder}"/>
+                            <Button x:Name="BrowseProfileFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Browse}" Width="76" Margin="8,0,0,0"
                                     Click="OnBrowseProfileDownloadsFolder"/>
                             <TextBox x:Name="ProfileDownloadsFolderText" IsReadOnly="True"
-                                     ToolTip="This profile's downloads land here; empty uses the shared Downloads folder"/>
+                                     ToolTip="{loc:Loc This_profile_s_downloads_land_here}"/>
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button x:Name="SwitchProfileButton" Content="Switch to this profile" Width="150" Click="OnSwitchProfile"
-                                    ToolTip="Restarts ArenaDesktop signed in with the selected profile"/>
-                            <Button x:Name="RemoveProfileButton" Content="Remove" Width="76" Margin="8,0,0,0" Click="OnRemoveProfile"
-                                    ToolTip="Removes the profile; its local sign-in data is deleted when you choose OK"/>
-                            <Button x:Name="CreateShortcutButton" Content="Create desktop shortcut" Width="164" Margin="8,0,0,0" Click="OnCreateProfileShortcut"
-                                    ToolTip="Puts a shortcut on the Desktop that opens ArenaDesktop with this profile"/>
+                            <Button x:Name="SwitchProfileButton" Content="{loc:Loc Switch_to_this_profile}" Width="150" Click="OnSwitchProfile"
+                                    ToolTip="{loc:Loc Restarts_ArenaDesktop_signed_in_with_the}"/>
+                            <Button x:Name="RemoveProfileButton" Content="{loc:Loc Remove}" Width="76" Margin="8,0,0,0" Click="OnRemoveProfile"
+                                    ToolTip="{loc:Loc Removes_the_profile_its_local_sign}"/>
+                            <Button x:Name="CreateShortcutButton" Content="{loc:Loc Create_desktop_shortcut}" Width="164" Margin="8,0,0,0" Click="OnCreateProfileShortcut"
+                                    ToolTip="{loc:Loc Puts_a_shortcut_on_the_Desktop}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button x:Name="ExportProfileSettingsButton" Content="Export profile settings…" Width="176"
-                                    Click="OnExportProfileSettings" AutomationProperties.Name="Export selected profile settings"
-                                    ToolTip="Export this profile's preferences only. Sign-in cookies and site data are not included."/>
-                            <Button x:Name="ImportProfileSettingsButton" Content="Restore profile settings…" Width="184" Margin="8,0,0,0"
-                                    Click="OnImportProfileSettings" AutomationProperties.Name="Restore settings into the selected profile"
-                                    ToolTip="Restore preferences into this profile without changing its sign-in or profile id. Site data is not included."/>
+                            <Button x:Name="ExportProfileSettingsButton" Content="{loc:Loc Export_profile_settings}" Width="176"
+                                    Click="OnExportProfileSettings" AutomationProperties.Name="{loc:Loc Export_selected_profile_settings}"
+                                    ToolTip="{loc:Loc Export_this_profile_s_preferences_only}"/>
+                            <Button x:Name="ImportProfileSettingsButton" Content="{loc:Loc Restore_profile_settings}" Width="184" Margin="8,0,0,0"
+                                    Click="OnImportProfileSettings" AutomationProperties.Name="{loc:Loc Restore_settings_into_the_selected_profile}"
+                                    ToolTip="{loc:Loc Restore_preferences_into_this_profile_without}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}" Margin="0,2,0,0"
-                                   Text="Profile exports include its name, start page, downloads folder, color, zoom and data cap. They do not contain cookies or sign-ins."/>
-                        <Button x:Name="OpenProfileDataFolderButton" Content="Open this profile’s site-data folder…" Width="250"
+                                   Text="{loc:Loc Profile_exports_include_its_name_start}"/>
+                        <Button x:Name="OpenProfileDataFolderButton" Content="{loc:Loc Open_this_profile_s_site_data}" Width="250"
                                 HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnOpenProfileDataFolder"
-                                AutomationProperties.Name="Open selected profile site-data folder"
-                                ToolTip="Open the selected profile's WebView2 folder. Exit ArenaDesktop fully before copying or restoring files there."/>
+                                AutomationProperties.Name="{loc:Loc Open_selected_profile_site_data_folder}"
+                                ToolTip="{loc:Loc Open_the_selected_profile_s_WebView2}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,2,0,0"
-                                   Text="For sign-in cookies and site data, copy this folder only after ArenaDesktop is fully exited. Restore only while it is closed, under the same Windows user on the same PC; Windows usually cannot decrypt these cookies on another PC or account."/>
+                                   Text="{loc:Loc For_sign_in_cookies_and_site}"/>
                         <TextBlock x:Name="ProfileNote" Style="{StaticResource Note}"
-                                   AutomationProperties.Name="Profile operation status" AutomationProperties.LiveSetting="Polite"/>
+                                   AutomationProperties.Name="{loc:Loc Profile_operation_status}" AutomationProperties.LiveSetting="Polite"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,8,0,2"
-                                   Text="New profile — optionally copy settings (start page, downloads folder, zoom, color) from an existing one. Sign-ins are never copied:"/>
+                                   Text="{loc:Loc New_profile_optionally_copy_settings_start}"/>
                         <ComboBox x:Name="CopyFromCombo" SelectionChanged="OnCopyFromChanged"
-                                  ToolTip="Copy the new profile's settings from this profile; its sign-in is never copied"/>
+                                  ToolTip="{loc:Loc Copy_the_new_profile_s_settings}"/>
                         <DockPanel LastChildFill="True" Margin="0,6,0,0">
-                            <Button x:Name="AddProfileButton" DockPanel.Dock="Right" Content="Add" Width="76" Margin="8,0,0,0"
+                            <Button x:Name="AddProfileButton" DockPanel.Dock="Right" Content="{loc:Loc Add}" Width="76" Margin="8,0,0,0"
                                     Click="OnAddProfile"/>
-                            <TextBox x:Name="NewProfileNameText" ToolTip="Name for a new profile, e.g. Work"/>
+                            <TextBox x:Name="NewProfileNameText" ToolTip="{loc:Loc Name_for_a_new_profile_e}"/>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Each profile is a separate Arena sign-in (its own cookies and data on this PC). Switching restarts the app immediately, discarding other unsaved changes in this window. You can't remove the profile you're currently using."/>
+                                   Text="{loc:Loc Each_profile_is_a_separate_Arena}"/>
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="SectionAppearance" Style="{StaticResource SectionCard}">
+                <Border x:Name="SectionAppearance" Style="{StaticResource SectionCard}" AutomationProperties.AutomationId="SettingsSectionAppearance">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderAppearance" Text="Appearance &amp; toolbar" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderAppearance" AutomationProperties.AutomationId="SettingsHeaderAppearance" Text="{loc:Loc Appearance_toolbar}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Shell theme:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="ThemeCombo" Width="170"
-                                      ToolTip="Dark is the family black/red identity; Light is a light shell; Follow Windows matches your Windows app theme. Arena's page itself is never restyled"/>
+                            <TextBlock Text="{loc:Loc Shell_theme}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="ThemeCombo" AutomationProperties.AutomationId="SettingsThemeCombo" Width="170"
+                                      ToolTip="{loc:Loc Dark_is_the_family_black_red}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
-                            <TextBlock Text="Accent color:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="AccentCombo" Width="170"
-                                      ToolTip="Colors ArenaDesktop's own highlights (section titles, buttons). Each accent is checked for readable contrast on both shell themes. This is separate from profile colors"/>
+                            <TextBlock Text="{loc:Loc Accent_color}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="AccentCombo" AutomationProperties.AutomationId="SettingsAccentCombo" Width="170"
+                                      ToolTip="{loc:Loc Colors_ArenaDesktop_s_own_highlights_section}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0"
-                                   Text="Pinned mode: one mode ArenaDesktop keeps a one-click jump to in the status bar and the ⋯ menu. Pin the page you are on from ⋯ → Pin this mode."/>
+                                   Text="{loc:Loc Pinned_mode_one_mode_ArenaDesktop_keeps}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
                             <TextBlock x:Name="PinnedModeText" VerticalAlignment="Center" Margin="0,0,8,0"
-                                       Text="Nothing pinned."/>
-                            <Button x:Name="UnpinModeButton" Content="Unpin" Width="76" Height="26" Click="OnUnpinModeSetting"
-                                    ToolTip="Stop offering the pinned mode" Visibility="Collapsed"/>
+                                       Text="{loc:Loc Nothing_pinned}"/>
+                            <Button x:Name="UnpinModeButton" Content="{loc:Loc Unpin}" Width="76" Height="26" Click="OnUnpinModeSetting"
+                                    ToolTip="{loc:Loc Stop_offering_the_pinned_mode}" Visibility="Collapsed"/>
                         </StackPanel>
                         <!-- Hardening pack: the clipboard is shared state, so
                              clearing it is offered, explained, and off by default. -->
                         <TextBlock Style="{StaticResource Note}" Margin="0,14,0,0"
-                                   Text="A copied prompt stays on the Windows clipboard until something replaces it. Clearing it after a delay limits how long it sits there for other apps and clipboard-history tools."/>
+                                   Text="{loc:Loc A_copied_prompt_stays_on_the}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="Clear copied prompts after:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Clear_copied_prompts_after}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ClipboardClearCombo" Width="120"
-                                      ToolTip="Only text ArenaDesktop copied is cleared — anything you copied afterwards is left alone"/>
+                                      ToolTip="{loc:Loc Only_text_ArenaDesktop_copied_is_cleared}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
-                            <TextBlock Text="Shell text size:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Shell_text_size}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="TextScaleCombo" Width="170"
-                                      ToolTip="Scales ArenaDesktop's own text (toolbar, menus, Settings) — separate from page zoom. The tray menu is drawn by Windows and keeps its system size"/>
+                                      ToolTip="{loc:Loc Scales_ArenaDesktop_s_own_text_toolbar}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
-                            <TextBlock Text="Shell layout:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="LayoutCombo" Width="170"
-                                      ToolTip="Standard is the classic toolbar and status bar. Compact Focus gives the page more room: a slim toolbar, and the status bar becomes a small pill in the corner. Left Rail moves navigation and the Arena modes into a slim rail down the left edge, with a thin title strip on top and the status bar along the bottom. New installs start in Compact Focus; a layout you pick here (or in the ⋯ menu) is always kept"/>
+                            <TextBlock Text="{loc:Loc Shell_layout}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="LayoutCombo" AutomationProperties.AutomationId="SettingsLayoutCombo" Width="170"
+                                      ToolTip="{loc:Loc Standard_is_the_classic_toolbar_and}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0">
+                            <TextBlock Text="{loc:Loc Language}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="LanguageCombo" AutomationProperties.AutomationId="SettingsLanguageCombo" Width="170"
+                                      ToolTip="{loc:Loc Language_Tooltip}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Theme, accent, layout, and text size restyle ArenaDesktop's own windows only — never the Arena page."/>
+                                   Text="{loc:Loc Language_note}"/>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="{loc:Loc Theme_accent_layout_and_text_size}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,10,0,2"
-                                   Text="Toolbar buttons — tick to show, select then move with ↑ / ↓ (the ⋯ menu is always there, last):"/>
+                                   Text="{loc:Loc Toolbar_buttons_tick_to_show_select}"/>
                         <ListBox x:Name="ToolbarList" Height="148"
                                  Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
                                  BorderBrush="{StaticResource HairlineBrush}"
-                                 ToolTip="The main window's toolbar buttons, in order, grouped as they appear (Back…Home on the left, zoom…browser on the right)"/>
+                                 ToolTip="{loc:Loc The_main_window_s_toolbar_buttons}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="↑ Move up" Width="92" Click="OnToolbarMoveUp"/>
-                            <Button Content="↓ Move down" Width="98" Margin="8,0,0,0" Click="OnToolbarMoveDown"/>
-                            <Button Content="Reset layout" Width="104" Margin="8,0,0,0" Click="OnToolbarReset"
-                                    ToolTip="Back to the standard toolbar: every button shown, in the original order"/>
+                            <Button Content="{loc:Loc Move_up}" Width="92" Click="OnToolbarMoveUp"/>
+                            <Button Content="{loc:Loc Move_down}" Width="98" Margin="8,0,0,0" Click="OnToolbarMoveDown"/>
+                            <Button Content="{loc:Loc Reset_layout}" Width="104" Margin="8,0,0,0" Click="OnToolbarReset"
+                                    ToolTip="{loc:Loc Back_to_the_standard_toolbar_every}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Back always stays — the toolbar must always offer navigation."/>
-                        <CheckBox x:Name="DimToolbarCheck" Content="Dim the toolbar while I'm reading"
+                                   Text="{loc:Loc Back_always_stays_the_toolbar_must}"/>
+                        <CheckBox x:Name="DimToolbarCheck" Content="{loc:Loc Dim_the_toolbar_while_I_m}"
                                   Checked="OnDimToolbarChanged" Unchecked="OnDimToolbarChanged"
                                   Margin="0,10,0,0"
-                                  ToolTip="Cools the toolbar down to a faint presence while the Arena page has focus"/>
+                                  ToolTip="{loc:Loc Cools_the_toolbar_down_to_a}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="The toolbar returns to full strength when you point at it or tab back into the shell. The Arena page itself is never affected."/>
+                                   Text="{loc:Loc The_toolbar_returns_to_full_strength}"/>
                         <!-- Hardening pack: the status bar is a visual surface;
                              this lets a screen-reader user hear its outcomes. -->
-                        <CheckBox x:Name="SpeakStatusCheck" Content="Announce status messages to screen readers"
+                        <CheckBox x:Name="SpeakStatusCheck" Content="{loc:Loc Announce_status_messages_to_screen_readers}"
                                   Checked="OnSpeakStatusChanged" Unchecked="OnSpeakStatusChanged"
                                   Margin="0,12,0,0"
-                                  ToolTip="Speaks ordinary outcomes — a copy that failed, a refused link, a saved setting — through the polite live region"/>
+                                  ToolTip="{loc:Loc Speaks_ordinary_outcomes_a_copy_that}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Download and update events are announced either way. This only widens that to everyday status-bar outcomes; progress lines stay silent so they never talk over the page."/>
+                                   Text="{loc:Loc Download_and_update_events_are_announced}"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionZoom" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderZoom" Text="Zoom" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderZoom" Text="{loc:Loc Zoom}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Default zoom:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Default_zoom}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ZoomCombo" Width="90"
-                                      ToolTip="The shared default zoom — applies at OK and is where the toolbar zoom starts next launch"/>
+                                      ToolTip="{loc:Loc The_shared_default_zoom_applies_at}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Applies immediately at OK and is where the toolbar zoom starts next launch."/>
-                        <CheckBox x:Name="ExtendedZoomCheck" Content="Extended zoom range (25%–500%)"
+                                   Text="{loc:Loc Applies_immediately_at_OK_and_is}"/>
+                        <CheckBox x:Name="ExtendedZoomCheck" Content="{loc:Loc Extended_zoom_range_25_500}"
                                   Checked="OnExtendedZoomChanged" Unchecked="OnExtendedZoomChanged"
-                                  ToolTip="Widens the zoom range and its steps for low-vision use: 25% to 500% instead of the standard 50% to 200%"/>
+                                  ToolTip="{loc:Loc Widens_the_zoom_range_and_its}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Zoom steps get finer near 100% either way; the extended range adds the extremes."/>
+                                   Text="{loc:Loc Zoom_steps_get_finer_near_100}"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Keyboard & accessibility (v0.10.0, S6) -->
                 <Border x:Name="SectionAccessibility" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderAccessibility" Text="Keyboard &amp; accessibility" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderAccessibility" Text="{loc:Loc Keyboard_accessibility}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Reduce motion:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Reduce_motion}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ReduceMotionCombo" Width="190"
-                                      ToolTip="Follow Windows reads the Windows animation-effects setting; On keeps the shell's effects off regardless">
-                                <ComboBoxItem Content="Follow Windows"/>
-                                <ComboBoxItem Content="On (reduce motion)"/>
-                                <ComboBoxItem Content="Off (full motion)"/>
+                                      ToolTip="{loc:Loc Follow_Windows_reads_the_Windows_animation}">
+                                <ComboBoxItem Content="{loc:Loc Follow_Windows}"/>
+                                <ComboBoxItem Content="{loc:Loc On_reduce_motion}"/>
+                                <ComboBoxItem Content="{loc:Loc Off_full_motion}"/>
                             </ComboBox>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="ArenaDesktop's shell has almost no animation of its own; this setting quiets the one effect it does have — the taskbar attention flash. Animation inside the Arena page follows Windows' own setting."/>
+                                   Text="{loc:Loc ArenaDesktop_s_shell_has_almost_no}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,10,0,2"
-                                   Text="Changeable shortcuts — click a key button, then press the new combination (it must include Ctrl or Alt). Reset puts one key back to its default:"/>
+                                   Text="{loc:Loc Changeable_shortcuts_click_a_key_button}"/>
                         <StackPanel x:Name="ShortcutRows"/>
-                        <TextBlock x:Name="ShortcutStatus" Style="{StaticResource Note}" AutomationProperties.Name="Shortcut editor status" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="ShortcutStatus" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Shortcut_editor_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="All shortcuts…" Width="130" Click="OnOpenShortcutsList"
-                                    ToolTip="Open the searchable list of every shortcut (Ctrl+/)"/>
-                            <Button Content="Reset all keys" Width="120" Margin="8,0,0,0" Click="OnResetAllShortcuts"
-                                    ToolTip="Put every changed shortcut back to its default"/>
+                            <Button Content="{loc:Loc All_shortcuts}" Width="130" Click="OnOpenShortcutsList"
+                                    ToolTip="{loc:Loc Open_the_searchable_list_of_every}"/>
+                            <Button Content="{loc:Loc Reset_all_keys}" Width="120" Margin="8,0,0,0" Click="OnResetAllShortcuts"
+                                    ToolTip="{loc:Loc Put_every_changed_shortcut_back_to}"/>
                         </StackPanel>
                         <!-- S11 #96: the global show/hide hotkey. It lives
                              OUTSIDE the in-app shortcut list above on
@@ -576,217 +585,217 @@
                              GlobalHotkey checks the two systems against
                              each other so they can never share a key. -->
                         <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
-                                   Text="Global hotkey — registered with Windows, so it works while any app has focus. Click the key button, then press the new combination (it must include Ctrl or Alt):"/>
-                        <CheckBox x:Name="GlobalHotkeyCheck" Content="Show or hide ArenaDesktop with a global hotkey" Margin="0,2,0,0"
-                                  ToolTip="Press the combination anywhere to bring ArenaDesktop forward; press it again to hide it to the tray"/>
+                                   Text="{loc:Loc Global_hotkey_registered_with_Windows_so}"/>
+                        <CheckBox x:Name="GlobalHotkeyCheck" Content="{loc:Loc Show_or_hide_ArenaDesktop_with_a}" Margin="0,2,0,0"
+                                  ToolTip="{loc:Loc Press_the_combination_anywhere_to_bring}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <Button x:Name="GlobalHotkeyButton" MinWidth="170" Click="OnCaptureGlobalHotkey"
-                                    ToolTip="The current global hotkey combination — click, then press a new one"/>
-                            <Button Content="Reset" Width="80" Margin="8,0,0,0" Click="OnResetGlobalHotkey"
-                                    ToolTip="Put the global hotkey back to the default, Ctrl+Alt+A"/>
+                                    ToolTip="{loc:Loc The_current_global_hotkey_combination_click}"/>
+                            <Button Content="{loc:Loc Reset}" Width="80" Margin="8,0,0,0" Click="OnResetGlobalHotkey"
+                                    ToolTip="{loc:Loc Put_the_global_hotkey_back_to}"/>
                         </StackPanel>
-                        <TextBlock x:Name="GlobalHotkeyStatus" Style="{StaticResource Note}" AutomationProperties.Name="Global hotkey status" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="GlobalHotkeyStatus" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Global_hotkey_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="The default is Ctrl+Alt+A. If another app already uses the combination, registration fails and the status line above says so — pick a different one. While the app is locked, the hotkey only ever shows the lock screen."/>
+                                   Text="{loc:Loc The_default_is_Ctrl_Alt_A}"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionDownloads" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderDownloads" Text="Downloads" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderDownloads" Text="{loc:Loc Downloads}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <DockPanel LastChildFill="True">
-                            <Button x:Name="BrowseFolderButton" DockPanel.Dock="Right" Content="Browse…" Width="76" Margin="8,0,0,0"
+                            <Button x:Name="BrowseFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Browse}" Width="76" Margin="8,0,0,0"
                                     Click="OnBrowseDownloadsFolder"/>
                             <TextBox x:Name="DownloadsFolderText" IsReadOnly="True"
-                                     ToolTip="Where downloads are saved"/>
+                                     ToolTip="{loc:Loc Where_downloads_are_saved}"/>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Empty means your Windows Downloads folder. Changing it does not move files already downloaded."/>
+                                   Text="{loc:Loc Empty_means_your_Windows_Downloads_folder}"/>
                         <TextBlock x:Name="DownloadsFolderHealthText" Style="{StaticResource Note}" Margin="0,4,0,0"
                                    Text="" Visibility="Collapsed"
-                                   AutomationProperties.Name="Downloads folder check"
-                                   ToolTip="A quick check of whether downloads can land in that folder right now"/>
-                        <CheckBox x:Name="AskWhereToSaveCheck" Content="Ask where to save each download"
-                                  ToolTip="Shows a Save-As dialog for every file"/>
-                        <CheckBox x:Name="NotifyDownloadCompleteCheck" Content="Tell me when a download finishes while the window is hidden"
-                                  ToolTip="Shows a tray balloon naming the file. Off by default; never makes a sound"/>
+                                   AutomationProperties.Name="{loc:Loc Downloads_folder_check}"
+                                   ToolTip="{loc:Loc A_quick_check_of_whether_downloads}"/>
+                        <CheckBox x:Name="AskWhereToSaveCheck" Content="{loc:Loc Ask_where_to_save_each_download}"
+                                  ToolTip="{loc:Loc Shows_a_Save_As_dialog_for}"/>
+                        <CheckBox x:Name="NotifyDownloadCompleteCheck" Content="{loc:Loc Tell_me_when_a_download_finishes}"
+                                  ToolTip="{loc:Loc Shows_a_tray_balloon_naming_the}"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
-                            <TextBlock Text="If the file already exists:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc If_the_file_already_exists}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="CollisionPolicyCombo" Width="210"
-                                      ToolTip="Save under a new name automatically, or ask where to save that file"/>
+                                      ToolTip="{loc:Loc Save_under_a_new_name_automatically}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
-                            <TextBlock Text="Keep download history:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Loc Keep_download_history}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="HistoryCapCombo" Width="120"
-                                      ToolTip="How many finished downloads the Downloads window remembers"/>
+                                      ToolTip="{loc:Loc How_many_finished_downloads_the_Downloads}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="History keeps names, sizes, dates, and paths only — never the addresses files came from. Failed downloads are listed too."/>
+                                   Text="{loc:Loc History_keeps_names_sizes_dates_and}"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionData" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderData" Text="Data" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderData" Text="{loc:Loc Data}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,0"
-                                   Text="Clearing browsing data (cookies, cache, site data) moved to Privacy &amp; security below, where you can choose exactly what to clear and for which profiles."/>
+                                   Text="{loc:Loc Clearing_browsing_data_cookies_cache_site}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Open data folder" Width="130" Click="OnOpenDataFolder"
-                                    ToolTip="Open the folder with settings, logs, and download history in File Explorer"/>
-                            <Button Content="Backup guide…" Width="130" Margin="8,0,0,0" Click="OnBackupGuide"
-                                    ToolTip="Exactly what to copy to back up your sign-ins, and what an export does and doesn't cover"/>
+                            <Button Content="{loc:Loc Open_data_folder}" Width="130" Click="OnOpenDataFolder"
+                                    ToolTip="{loc:Loc Open_the_folder_with_settings_logs}"/>
+                            <Button Content="{loc:Loc Backup_guide}" Width="130" Margin="8,0,0,0" Click="OnBackupGuide"
+                                    ToolTip="{loc:Loc Exactly_what_to_copy_to_back}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <Button Content="Export settings…" Width="130" Click="OnExportSettings"
-                                    ToolTip="Save these settings to a file you can keep or move to another PC"/>
-                            <Button Content="Import settings…" Width="130" Margin="8,0,0,0" Click="OnImportSettings"
-                                    ToolTip="Replace these settings with ones from an exported file"/>
+                            <Button Content="{loc:Loc Export_settings}" Width="130" Click="OnExportSettings"
+                                    ToolTip="{loc:Loc Save_these_settings_to_a_file}"/>
+                            <Button Content="{loc:Loc Import_settings}" Width="130" Margin="8,0,0,0" Click="OnImportSettings"
+                                    ToolTip="{loc:Loc Replace_these_settings_with_ones_from}"/>
                         </StackPanel>
-                        <TextBlock x:Name="ImportNote" Style="{StaticResource Note}" AutomationProperties.Name="Settings import/export status" AutomationProperties.LiveSetting="Polite"
-                                   Text="Export saves the settings shown here (including profiles and per-profile start pages) as a small JSON file. Sign-ins themselves are not exported — those stay in each profile's own data."/>
-                        <Button Content="Reset all settings to defaults…" Width="230" HorizontalAlignment="Left"
+                        <TextBlock x:Name="ImportNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Settings_import_export_status}" AutomationProperties.LiveSetting="Polite"
+                                   Text="{loc:Loc Export_saves_the_settings_shown_here}"/>
+                        <Button Content="{loc:Loc Reset_all_settings_to_defaults}" Width="230" HorizontalAlignment="Left"
                                 Margin="0,12,0,0" Click="OnResetSettings"
-                                ToolTip="Restores every preference to its default. Your current settings are exported to a backup file first; profiles, sign-ins, and downloads are not touched"/>
-                        <TextBlock x:Name="ResetNote" Style="{StaticResource Note}" AutomationProperties.Name="Settings reset status" AutomationProperties.LiveSetting="Polite"
-                                   Text="Reset restores preferences only — profiles, sign-ins, last pages, and downloaded files stay exactly as they are. A backup of your current settings is saved first, so Import can undo it."/>
-                        <Button Content="Reset ArenaDesktop…" Width="230" HorizontalAlignment="Left"
+                                ToolTip="{loc:Loc Restores_every_preference_to_its_default}"/>
+                        <TextBlock x:Name="ResetNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Settings_reset_status}" AutomationProperties.LiveSetting="Polite"
+                                   Text="{loc:Loc Reset_restores_preferences_only_profiles_sign}"/>
+                        <Button Content="{loc:Loc Reset_ArenaDesktop_3821}" Width="230" HorizontalAlignment="Left"
                                 Margin="0,12,0,0" Click="OnOpenResetWizard"
-                                ToolTip="The guided reset: backup first, then choose — reset settings, clear site data for all profiles, or both — each step explained"/>
+                                ToolTip="{loc:Loc The_guided_reset_backup_first_then}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Won't start, or won't sign in? The guided reset walks through the fix step by step — a backup of your current settings is written before anything changes."/>
-                        <TextBlock Text="Automatic backups:" Style="{StaticResource SubHeader}"/>
+                                   Text="{loc:Loc Won_t_start_or_won_t}"/>
+                        <TextBlock Text="{loc:Loc Automatic_backups}" Style="{StaticResource SubHeader}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,0"
-                                   Text="ArenaDesktop keeps the five most recent backups of your settings and your downloads history — at most one new automatic backup per day, plus whenever you choose Back up now. Restoring settings goes through the same checks as Import."/>
-                        <Button Content="Back up now" Width="130" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                   Text="{loc:Loc ArenaDesktop_keeps_the_five_most_recent}"/>
+                        <Button Content="{loc:Loc Back_up_now}" Width="130" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 Click="OnBackupNow"
-                                ToolTip="Write a fresh backup of settings and downloads history right now"/>
+                                ToolTip="{loc:Loc Write_a_fresh_backup_of_settings}"/>
                         <StackPanel x:Name="BackupRows" Margin="0,6,0,0"/>
-                        <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" AutomationProperties.Name="Backup restore status" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Backup_restore_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
                         <TextBlock x:Name="PortableNote" Style="{StaticResource Note}" Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
 
                 <Border x:Name="SectionPrivacy" Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock x:Name="HeaderPrivacy" Text="Privacy &amp; security" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock x:Name="HeaderPrivacy" Text="{loc:Loc Privacy_security}" Style="{StaticResource SectionHeader}"/>
                         <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
                                 HorizontalAlignment="Left" Margin="6,0,0,10"/>
 
-                        <CheckBox x:Name="PasswordAutosaveCheck" Content="Let Arena save passwords in the web view"
-                                  ToolTip="WebView2's own password save, on by default. Turning this off stops NEW passwords being saved; ones already saved still fill until you clear site data"/>
-                        <CheckBox x:Name="GeneralAutofillCheck" Content="Let the web view remember and refill form entries"
-                                  ToolTip="WebView2's general autofill for ordinary form fields, on by default"/>
+                        <CheckBox x:Name="PasswordAutosaveCheck" Content="{loc:Loc Let_Arena_save_passwords_in_the}"
+                                  ToolTip="{loc:Loc WebView2_s_own_password_save_on}"/>
+                        <CheckBox x:Name="GeneralAutofillCheck" Content="{loc:Loc Let_the_web_view_remember_and}"
+                                  ToolTip="{loc:Loc WebView2_s_general_autofill_for_ordinary}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="These are the web engine's features, shared by every window in the profile. They apply to the profile ArenaDesktop is currently running and take effect as soon as you choose OK."/>
+                                   Text="{loc:Loc These_are_the_web_engine_s}"/>
 
-                        <TextBlock Text="Shared folder (let Arena read files you choose):" Style="{StaticResource SubHeader}"/>
-                        <CheckBox x:Name="SharedFolderCheck" Content="Share a local folder with Arena (read-only)"
-                                  ToolTip="Off by default. While this is on, ArenaDesktop adds a small bridge to Arena pages so the page can list and read text files in the one folder you pick below. Nothing outside that folder can be reached, and files can never be changed through it"/>
+                        <TextBlock Text="{loc:Loc Shared_folder_let_Arena_read_files}" Style="{StaticResource SubHeader}"/>
+                        <CheckBox x:Name="SharedFolderCheck" Content="{loc:Loc Share_a_local_folder_with_Arena}"
+                                  ToolTip="{loc:Loc Off_by_default_While_this_is}"/>
                         <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"
-                                   Text="Warning: while sharing is on, any script running on arena.ai can read the files in this folder — Arena's own scripts included. Only share a folder whose contents you are happy for Arena to see. Every list and read is written to the audit log below."/>
+                                   Text="{loc:Loc Warning_while_sharing_is_on_any}"/>
                         <DockPanel Margin="0,4,0,0">
-                            <Button x:Name="ClearSharedFolderButton" DockPanel.Dock="Right" Content="Clear" Width="56" Margin="8,0,0,0"
+                            <Button x:Name="ClearSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Clear}" Width="56" Margin="8,0,0,0"
                                     Click="OnClearSharedFolder"
-                                    ToolTip="Stop sharing any folder (the folder itself is untouched)"/>
-                            <Button x:Name="BrowseSharedFolderButton" DockPanel.Dock="Right" Content="Browse…" Width="76" Margin="8,0,0,0"
+                                    ToolTip="{loc:Loc Stop_sharing_any_folder_the_folder}"/>
+                            <Button x:Name="BrowseSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Browse}" Width="76" Margin="8,0,0,0"
                                     Click="OnBrowseSharedFolder"
-                                    ToolTip="Pick the one folder Arena may read while sharing is on"/>
+                                    ToolTip="{loc:Loc Pick_the_one_folder_Arena_may}"/>
                             <TextBox x:Name="SharedFolderText" IsReadOnly="True"
-                                     ToolTip="The shared folder. Empty = nothing is shared, even with the switch on"/>
+                                     ToolTip="{loc:Loc The_shared_folder_Empty_nothing_is}"/>
                         </DockPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Turning sharing on applies to Arena pages loaded afterwards — reload the page (F5) if it was already open. Turning it off stops answers at once. To use it, paste the “Use my shared folder” prompt from Battle Lab into a chat; whether Arena's agent acts on it is Arena's side of the fence."/>
+                                   Text="{loc:Loc Turning_sharing_on_applies_to_Arena}"/>
 
-                        <TextBlock Text="What the web view can do — and how to revoke it:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc What_the_web_view_can_do}" Style="{StaticResource SubHeader}"/>
                         <TextBlock x:Name="PermissionsTransparencyText" Style="{StaticResource Note}"
-                                   AutomationProperties.Name="Web view permissions transparency"/>
-                        <TextBlock Text="Audit log (what the app itself did):" Style="{StaticResource SubHeader}"/>
+                                   AutomationProperties.Name="{loc:Loc Web_view_permissions_transparency}"/>
+                        <TextBlock Text="{loc:Loc Audit_log_what_the_app_itself}" Style="{StaticResource SubHeader}"/>
                         <ListBox x:Name="AuditList" Height="110" Margin="0,0,0,4"
-                                 AutomationProperties.Name="Audit log"/>
+                                 AutomationProperties.Name="{loc:Loc Audit_log}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Profile switches, downloads, data clearing, backups and permission denials — timestamps and kinds only, never URLs or content. Stored in audit-log.jsonl beside the settings."/>
+                                   Text="{loc:Loc Profile_switches_downloads_data_clearing_backups}"/>
 
-                        <TextBlock Text="Clear browsing data:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc Clear_browsing_data}" Style="{StaticResource SubHeader}"/>
                         <StackPanel Orientation="Horizontal">
                             <ComboBox x:Name="ClearChoiceCombo" Width="140" SelectionChanged="OnClearChoiceChanged"
-                                      ToolTip="What to clear: cookies only, cache only, or all site data"/>
+                                      ToolTip="{loc:Loc What_to_clear_cookies_only_cache}"/>
                             <ComboBox x:Name="ClearScopeCombo" Width="150" Margin="8,0,0,0" SelectionChanged="OnClearChoiceChanged"
-                                      ToolTip="Clear just the profile you're using, or every profile on this PC"/>
-                            <Button x:Name="ClearNowButton" Content="Clear…" Width="76" Margin="8,0,0,0" Click="OnClearDataGranular"
-                                    ToolTip="Clear the chosen data now (you'll be asked to confirm, with exactly what it does)"/>
+                                      ToolTip="{loc:Loc Clear_just_the_profile_you_re}"/>
+                            <Button x:Name="ClearNowButton" Content="{loc:Loc Clear_b27f}" Width="76" Margin="8,0,0,0" Click="OnClearDataGranular"
+                                    ToolTip="{loc:Loc Clear_the_chosen_data_now_you}"/>
                         </StackPanel>
                         <TextBlock x:Name="ClearPlanNote" Style="{StaticResource Note}"/>
-                        <TextBlock x:Name="ClearResultNote" Style="{StaticResource Note}" AutomationProperties.Name="Clear data result" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="ClearResultNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Clear_data_result}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
 
-                        <TextBlock Text="Permissions (profile ArenaDesktop is currently running):" Style="{StaticResource SubHeader}"/>
-                        <TextBlock x:Name="PermissionsNote" Style="{StaticResource Note}" AutomationProperties.Name="Saved permissions status" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,0"
-                                   Text="Reading the saved permission choices…"/>
+                        <TextBlock Text="{loc:Loc Permissions_profile_ArenaDesktop_is_currently_ru}" Style="{StaticResource SubHeader}"/>
+                        <TextBlock x:Name="PermissionsNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Saved_permissions_status}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,0"
+                                   Text="{loc:Loc Reading_the_saved_permission_choices}"/>
                         <StackPanel x:Name="PermissionRows" Margin="0,4,0,0"/>
-                        <Button Content="Refresh permissions" Width="150" HorizontalAlignment="Left" Margin="0,6,0,0"
+                        <Button Content="{loc:Loc Refresh_permissions}" Width="150" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 Click="OnRefreshPermissions"
-                                ToolTip="Read the running profile's saved permission choices again"/>
+                                ToolTip="{loc:Loc Read_the_running_profile_s_saved}"/>
                         <TextBlock x:Name="PermissionDenialsText" Style="{StaticResource Note}"/>
 
-                        <TextBlock Text="Microphone &amp; notification tests:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc Microphone_notification_tests}" Style="{StaticResource SubHeader}"/>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Test microphone…" Width="140" Click="OnTestMicrophone"
-                                    ToolTip="Ask for the microphone the way a page does, then listen for a few seconds — the result says whether permission was granted AND whether sound actually arrived"/>
-                            <Button Content="Send test notification" Width="160" Margin="8,0,0,0" Click="OnTestNotification"
-                                    ToolTip="Show a test tray notification now. A test you ask for is sent even during quiet hours — the result line says if automatic notifications are being held back"/>
+                            <Button Content="{loc:Loc Test_microphone_f648}" Width="140" Click="OnTestMicrophone"
+                                    ToolTip="{loc:Loc Ask_for_the_microphone_the_way}"/>
+                            <Button Content="{loc:Loc Send_test_notification}" Width="160" Margin="8,0,0,0" Click="OnTestNotification"
+                                    ToolTip="{loc:Loc Show_a_test_tray_notification_now}"/>
                         </StackPanel>
                         <TextBlock x:Name="SelfTestResultText" Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="The microphone test runs in this profile and checks the whole path Arena's voice input uses — Windows' microphone permission included. The notification test fires ArenaDesktop's own tray balloon; Arena's in-page alerts are Arena's side of the fence."/>
+                                   Text="{loc:Loc The_microphone_test_runs_in_this}"/>
 
-                        <TextBlock Text="Site data per profile:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc Site_data_per_profile}" Style="{StaticResource SubHeader}"/>
                         <StackPanel x:Name="SiteDataRows"/>
-                        <Button Content="Refresh site data" Width="150" HorizontalAlignment="Left" Margin="0,6,0,0"
+                        <Button Content="{loc:Loc Refresh_site_data}" Width="150" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 Click="OnRefreshSiteData"
-                                ToolTip="Measure each profile's data folder and count its cookies again"/>
+                                ToolTip="{loc:Loc Measure_each_profile_s_data_folder}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="Cookie counts only — cookie values are never shown anywhere in ArenaDesktop."/>
+                                   Text="{loc:Loc Cookie_counts_only_cookie_values_are}"/>
 
-                        <TextBlock Text="App lock:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc App_lock}" Style="{StaticResource SubHeader}"/>
                         <TextBlock x:Name="AppLockStatusText" Style="{StaticResource Note}" Margin="0,0,0,0"/>
-                        <CheckBox x:Name="AppLockEnabledCheck" Content="Require my app password or PIN"
+                        <CheckBox x:Name="AppLockEnabledCheck" Content="{loc:Loc Require_my_app_password_or_PIN}"
                                   Margin="0,6,0,0"
-                                  ToolTip="Ask for the app password at startup and whenever the app is locked. Setting the check asks you to create the password if you haven't yet"
+                                  ToolTip="{loc:Loc Ask_for_the_app_password_at}"
                                   Checked="OnAppLockEnabledChanged" Unchecked="OnAppLockEnabledChanged"/>
-                        <CheckBox x:Name="AppLockTrayHideCheck" Content="Also lock when the window hides to the tray"
-                                  ToolTip="On by default. Startup locking and Lock now apply either way"/>
+                        <CheckBox x:Name="AppLockTrayHideCheck" Content="{loc:Loc Also_lock_when_the_window_hides}"
+                                  ToolTip="{loc:Loc On_by_default_Startup_locking_and}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <TextBlock Text="Lock after" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{loc:Loc Lock_after}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <ComboBox x:Name="AppLockIdleCombo" Width="120" SelectionChanged="OnAppLockIdleChanged"
-                                      ToolTip="Lock itself after this long with no keyboard or mouse input anywhere on the PC. Off by default"
-                                      AutomationProperties.Name="Lock after idle time"/>
-                            <TextBlock Text="with no input" VerticalAlignment="Center" Margin="6,0,0,0"
+                                      ToolTip="{loc:Loc Lock_itself_after_this_long_with}"
+                                      AutomationProperties.Name="{loc:Loc Lock_after_idle_time}"/>
+                            <TextBlock Text="{loc:Loc with_no_input}" VerticalAlignment="Center" Margin="6,0,0,0"
                                        Foreground="{StaticResource MutedBrush}"/>
                         </StackPanel>
                         <TextBlock x:Name="AppLockIdleNote" Style="{StaticResource Note}" Margin="0,4,0,0"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button x:Name="SetLockPasswordButton" Content="Set or change password…" Width="170" Click="OnSetLockPassword"
-                                    ToolTip="Set a new app password or PIN (4–64 characters; 6 or more is better)"/>
-                            <Button x:Name="RemoveLockPasswordButton" Content="Remove password…" Width="140" Margin="8,0,0,0" Click="OnRemoveLockPassword"
-                                    ToolTip="Remove the app password and turn the lock off"/>
+                            <Button x:Name="SetLockPasswordButton" Content="{loc:Loc Set_or_change_password}" Width="170" Click="OnSetLockPassword"
+                                    ToolTip="{loc:Loc Set_a_new_app_password_or}"/>
+                            <Button x:Name="RemoveLockPasswordButton" Content="{loc:Loc Remove_password}" Width="140" Margin="8,0,0,0" Click="OnRemoveLockPassword"
+                                    ToolTip="{loc:Loc Remove_the_app_password_and_turn}"/>
                         </StackPanel>
                         <TextBlock x:Name="AppLockNote" Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"/>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="The lock stops casual access to the open app on this PC. It does NOT encrypt your Arena sign-ins on disk. Only a salted one-way hash of the password is stored — the password itself never is. If you forget it: quit ArenaDesktop, open the data folder (Data section above) and delete settings.json, then start the app — the lock is gone and settings return to defaults; your default profile stays signed in, because sign-ins live in the separate profile folders, not in settings.json."/>
+                                   Text="{loc:Loc The_lock_stops_casual_access_to}"/>
 
-                        <TextBlock Text="Privacy report:" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Text="{loc:Loc Privacy_report}" Style="{StaticResource SubHeader}"/>
                         <TextBlock x:Name="PrivacyReportText" Style="{StaticResource Note}" Margin="0,0,0,0"/>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="Reset counters" Width="120" Click="OnResetPrivacyStats"
-                                    ToolTip="Start the privacy report's counts over from today"/>
-                            <Button Content="View log…" Width="120" Margin="8,0,0,0" Click="OnViewLog"
-                                    ToolTip="Read the diagnostic log in the app, with its redaction check and a copy-redacted button"/>
+                            <Button Content="{loc:Loc Reset_counters}" Width="120" Click="OnResetPrivacyStats"
+                                    ToolTip="{loc:Loc Start_the_privacy_report_s_counts}"/>
+                            <Button Content="{loc:Loc View_log}" Width="120" Margin="8,0,0,0" Click="OnViewLog"
+                                    ToolTip="{loc:Loc Read_the_diagnostic_log_in_the_84fa}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Note}"
-                                   Text="The report counts only — what kind of thing was blocked, how many times, and which site. No page addresses, no content, and nothing leaves this PC."/>
+                                   Text="{loc:Loc The_report_counts_only_what_kind}"/>
                     </StackPanel>
                 </Border>
 

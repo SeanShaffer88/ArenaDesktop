@@ -37,14 +37,14 @@ public partial class ShortcutsWindow : Window
             {
                 _allRows.Add(new Row(
                     action.Id,
-                    action.Name,
+                    Strings.Core($"shortcut.{action.Id}.name"),
                     gesture.DisplayText(),
-                    "Can be changed in Settings",
+                    Strings.Get("Can_be_changed_in_Settings"),
                     ShortcutCheatSheet.GroupFor(action)));
             }
             else
             {
-                _allRows.Add(new Row(action.Id, action.Name, action.DisplayGestures, "Fixed",
+                _allRows.Add(new Row(action.Id, Strings.Core($"shortcut.{action.Id}.name"), action.DisplayGestures, Strings.Get("Fixed"),
                     ShortcutCheatSheet.GroupFor(action)));
             }
         }
@@ -94,7 +94,7 @@ public partial class ShortcutsWindow : Window
         }
         catch
         {
-            SummaryText.Text = "Couldn't copy — the clipboard is busy.";
+            SummaryText.Text = Strings.Get("Couldn_t_copy_the_clipboard_is");
         }
     }
 

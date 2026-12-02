@@ -37,7 +37,7 @@ public partial class UpdateWindow : Window
         _persistSettings = persistSettings;
         InitializeComponent();
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
-        HeadlineText.Text = $"ArenaDesktop {_release.Tag} is available";
+        HeadlineText.Text = Strings.Format("ArenaDesktop_arg0_is_available", _release.Tag);
         // v0.3.0: show what changed in the offered version before the
         // user decides — the notes rode in on the check's release
         // payload. No notes (empty body, older flow) = the window
@@ -64,7 +64,7 @@ public partial class UpdateWindow : Window
         CancelDownloadButton.Visibility = Visibility.Visible;
         DownloadProgress.Visibility = Visibility.Visible;
         DownloadProgress.IsIndeterminate = true;
-        StatusText.Text = "Downloading update…";
+        StatusText.Text = Strings.Get("Downloading_update");
         _downloadCts = new CancellationTokenSource();
         var progress = new Progress<string>(text =>
         {
@@ -90,14 +90,11 @@ public partial class UpdateWindow : Window
         {
             case UpdateDownloadOutcome.Verified:
                 _verifiedInstallerPath = result.InstallerPath;
-                StatusText.Text = "Downloaded and verified — the installer's fingerprint matches the " +
-                                  "fingerprint published with the release. Choose Install when you're ready: " +
-                                  "ArenaDesktop will close and the installer will update it in place " +
-                                  "(your sign-in and settings carry over).";
+                StatusText.Text = Strings.Get("Downloaded_and_verified_the_installer_s_f39b");
                 InstallButton.Visibility = Visibility.Visible;
                 break;
             default:
-                StatusText.Text = result.Message ?? "The update couldn't be downloaded.";
+                StatusText.Text = result.Message ?? Strings.Get("The_update_couldn_t_be_downloaded");
                 DownloadButton.Visibility = Visibility.Visible;
                 SnoozeDayButton.Visibility = Visibility.Visible;
                 SnoozeWeekButton.Visibility = Visibility.Visible;
@@ -120,7 +117,7 @@ public partial class UpdateWindow : Window
         // installer starts — it is the last thing the user sees from
         // this version, and it says exactly what is about to happen.
         InstallButton.Visibility = Visibility.Collapsed;
-        StatusText.Text = "Updating — ArenaDesktop will close and reopen on the new version.";
+        StatusText.Text = Strings.Get("Updating_ArenaDesktop_will_close_and_reopen");
         try
         {
             // Silent (/S): no wizard. The installer detects the
@@ -139,8 +136,7 @@ public partial class UpdateWindow : Window
         catch (Exception ex)
         {
             _log.Warn($"Launching the update installer failed: {ex.Message}");
-            StatusText.Text = "The installer couldn't be started. The verified installer is kept in the " +
-                              $"updates folder ({AppPaths.UpdatesDir}) — you can run it from there.";
+            StatusText.Text = Strings.Format("The_installer_couldn_t_be_started_3f91", AppPaths.UpdatesDir);
             InstallButton.Visibility = Visibility.Visible;
             return;
         }

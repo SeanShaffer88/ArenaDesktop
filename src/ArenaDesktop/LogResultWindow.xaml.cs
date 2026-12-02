@@ -53,7 +53,7 @@ public partial class LogResultWindow : Window
     {
         if (string.IsNullOrWhiteSpace(PromptName))
         {
-            MessageBox.Show(this, "Pick the prompt that was run first.", "Log a result",
+            MessageBox.Show(this, Strings.Get("Pick_the_prompt_that_was_run"), Strings.Get("Log_a_result_13f6"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

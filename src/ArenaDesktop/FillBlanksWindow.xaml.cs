@@ -19,7 +19,7 @@ public partial class FillBlanksWindow : Window
     public FillBlanksWindow(string promptName, IReadOnlyList<string> blanks)
     {
         InitializeComponent();
-        Title = $"Fill in the blanks — {promptName}";
+        Title = Strings.Format("Fill_in_the_blanks_arg0", promptName);
         foreach (var blank in blanks)
         {
             var label = new TextBlock
@@ -35,7 +35,7 @@ public partial class FillBlanksWindow : Window
                 Foreground = (System.Windows.Media.Brush)FindResource("TextBrush"),
                 BorderBrush = (System.Windows.Media.Brush)FindResource("HairlineBrush"),
             };
-            AutomationProperties.SetName(field, $"Value for [{blank}]");
+            AutomationProperties.SetName(field, Strings.Format("Value_for_arg0", blank));
             FieldsPanel.Children.Add(label);
             FieldsPanel.Children.Add(field);
             _fields.Add((blank, field));
