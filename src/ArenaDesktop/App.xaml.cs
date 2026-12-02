@@ -19,6 +19,13 @@ public partial class App : System.Windows.Application
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
     private MainWindow? _window;
+    private bool _machineQuery;
+    // Phase 5: the run.log auto-open. _guiSession turns true only on
+    // the first-instance GUI path (smoke test, machine query and
+    // second launches have all returned by then); _runLogOpened is
+    // the once-guard.
+    private bool _guiSession;
+    private bool _runLogOpened;
 
     public AppSettings Settings { get; private set; } = new();
     public DiagnosticLog Log { get; private set; } = new(AppPaths.LogPath);
@@ -26,6 +33,16 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Answer script queries before loading settings, taking the instance
+        // lock, logging, or creating any view.
+        var versionText = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?";
+        if (MachineQuery.Run(e.Args, versionText, Console.Out) is { } result)
+        {
+            _machineQuery = true;
+            Shutdown(result);
+            return;
+        }
 
         // The command-line surface (S3 #23, S4 #33; completed by
         // S11 #100): --background, --smoke-test, --profile <id>,
@@ -104,6 +121,21 @@ public partial class App : System.Windows.Application
                 }
             }
             catch { /* the running instance will simply keep its window */ }
+            Shutdown();
+            return;
+        }
+
+        // Seamless update: --exit-for-update with NO running instance
+        // (the installer raced a quit, or a stray script): this
+        // process IS the first instance, and there is nothing to
+        // close — exit quietly rather than start the app the
+        // installer is about to replace. The mutex above was created
+        // by this process and is released in OnExit, so the
+        // installer's wait for the process to disappear completes at
+        // once.
+        if (options.ExitForUpdate)
+        {
+            Log.Info("--exit-for-update: no running instance to close — exiting");
             Shutdown();
             return;
         }
@@ -246,21 +278,61 @@ public partial class App : System.Windows.Application
         // a launch-only session still leaves a fresh backup behind.
         BackupService.MaybeAutoBackup(Log);
 
+        // v0.14.0: the crash ledger. Two jobs the dialog cannot do by itself:
+        // remember that this run ended in an error (so the next launch says
+        // so), and notice a loop — three crashes inside ten minutes is not
+        // something a report fixes, so the dialog offers safe mode instead.
+        _guiSession = true;
+        SessionLog.Record(AppPaths.RunLogPath, "session-start");
+        var crashLedger = AppPaths.CrashHistoryPath;
         DispatcherUnhandledException += (_, args) =>
         {
             // Full exception (type, inner exceptions, stack) — v0.1.0 logged
             // only Message and the inner cause of its startup crash was lost.
             Log.Error($"Unhandled: {args.Exception}");
             args.Handled = true;
-            System.Windows.MessageBox.Show(
-                "ArenaDesktop hit an unexpected error but kept your session safe.\n\n" +
-                $"Details were written to the log:\n{AppPaths.LogPath}",
-                "ArenaDesktop", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // v0.13.0: the dialog shows the exception and where it was thrown,
+            // and puts a bounded report on the clipboard, instead of sending
+            // the user to a log file with no idea what to look for. It falls
+            // back to the old message box if it cannot build itself.
+            var loop = RecordCrash(crashLedger, "Unhandled (UI thread)", args.Exception);
+            CrashPresenter.Show(_window, Log, args.Exception, offerSafeMode: loop);
+        };
+
+        // v0.14.0: a crash off the UI thread has no dialog at all — WPF only
+        // sees the dispatcher's. Both of these record it first, so the next
+        // launch can say the last run died, and where.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception fatal)
+            {
+                Log.Error($"Unhandled (background thread): {fatal}");
+                RecordCrash(crashLedger, "Unhandled (background thread)", fatal);
+                // Phase 5: a terminating crash never reaches OnExit —
+                // open run.log here, while the process is still alive
+                // to do it. A non-terminating one is left to OnExit's
+                // exit-code check, so a clean exit never opens it.
+                if (args.IsTerminating)
+                    TryOpenRunLog();
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            // A task nobody awaited failed after its finalizer ran.
+            Log.Error($"Unobserved task exception: {args.Exception}");
+            RecordCrash(crashLedger, "Unobserved task", args.Exception);
+            args.SetObserved();
         };
 
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         var listener = new Thread(WaitForShowSignal) { IsBackground = true, Name = "ShowSignal" };
         listener.Start();
+
+        // v0.14.0: the ledger survives this run unless it ends cleanly (OnExit
+        // clears the marker), so "the last run ended in an error" is a fact,
+        // not a guess.
+        if (CrashHistory.LastCrashLine(CrashHistoryStore.Load(crashLedger)) is { } lastRun)
+            Log.Warn(lastRun);
 
         Autostart.Sync(Settings.StartWithWindows);
 
@@ -271,10 +343,9 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Log.Error($"Main window creation failed: {ex}");
-            System.Windows.MessageBox.Show(
-                "ArenaDesktop could not create its main window.\n\n" +
-                $"The full error was written to the log:\n{AppPaths.LogPath}",
-                "ArenaDesktop", MessageBoxButton.OK, MessageBoxImage.Error);
+            // v0.13.0: same reasoning as Settings — a startup failure is the
+            // one crash a user cannot work around, so it reports itself.
+            CrashPresenter.Show(null, Log, ex, "ArenaDesktop could not create its main window.");
             Shutdown(1);
             return;
         }
@@ -302,6 +373,8 @@ public partial class App : System.Windows.Application
         var coldIntent = protocolIntent ?? LaunchIntent.FromCommandLine(options);
         if (coldIntent.Kind is LaunchIntentKind.GoHome or LaunchIntentKind.OpenDownloads
                 or LaunchIntentKind.OpenBattleLab
+                or LaunchIntentKind.OpenPromptPad
+                or LaunchIntentKind.OpenCommandPalette
                 or LaunchIntentKind.QuickDictate or LaunchIntentKind.ShowHelp
                 or LaunchIntentKind.GoArenaMode
             || (coldIntent.Kind == LaunchIntentKind.OpenSettings && !options.OpenSettings))
@@ -405,6 +478,12 @@ public partial class App : System.Windows.Application
     /// </summary>
     private LaunchIntent SecondLaunchIntent(CommandLineOptions options)
     {
+        // Seamless update: an exit-for-update launch carries exactly
+        // one ask — it outranks any link or flag that rode along (the
+        // installer passes the flag alone; anything else beside it is
+        // noise).
+        if (options.ExitForUpdate)
+            return new LaunchIntent(LaunchIntentKind.ExitForUpdate);
         if (options.ProtocolUri is not null)
         {
             var saved = SettingsStore.Load(AppPaths.SettingsPath);
@@ -531,6 +610,19 @@ public partial class App : System.Windows.Application
         }
 
         Log.Info("SMOKE-TEST: main window constructed");
+        // The Lab pane is built at runtime, not in MainWindow's XAML, so
+        // constructing the window would not catch a broken BattleLabView.
+        // Build it here, and reflow it through every arrangement.
+        try
+        {
+            Log.Info($"SMOKE-TEST: {window.SmokeTestBattleLabPane()}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"SMOKE-TEST FAILED (Battle Lab pane): {ex}");
+            Shutdown(1);
+            return;
+        }
         try
         {
             window.Show();
@@ -551,6 +643,26 @@ public partial class App : System.Windows.Application
         {
             Log.Error($"SMOKE-TEST FAILED: {ex}");
             Shutdown(1);
+        }
+    }
+
+    /// <summary>
+    /// Record a crash in the ledger and answer whether it looks like a loop
+    /// (v0.14.0). Never throws, and never puts page or prompt content in the
+    /// ledger — the headline and the exception summary only.
+    /// </summary>
+    private static bool RecordCrash(string ledgerPath, string headline, Exception exception)
+    {
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var data = CrashHistoryStore.Record(ledgerPath,
+                new CrashRecord(now, headline, CrashReport.Summary(exception)), now);
+            return CrashHistory.IsLoop(data, now);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -577,10 +689,47 @@ public partial class App : System.Windows.Application
         }
     }
 
-    protected override void OnExit(ExitEventArgs e)
+    /// <summary>
+    /// Phase 5: after an error exit, open the session's run.log in the
+    /// user's default text editor so the trail is in front of them
+    /// without being asked for. Once per process, GUI sessions only,
+    /// and never on a clean exit (exit code 0 reaches here without
+    /// calling this). Best-effort: a missing editor association must
+    /// not turn a shutdown into a hang.
+    /// </summary>
+    private void TryOpenRunLog()
     {
+        if (!_guiSession || _runLogOpened)
+            return;
+        _runLogOpened = true;
         try
         {
+            if (File.Exists(AppPaths.RunLogPath))
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(AppPaths.RunLogPath) { UseShellExecute = true });
+        }
+        catch { /* shutdown must not hang on a file association */ }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_machineQuery)
+        {
+            base.OnExit(e);
+            return;
+        }
+
+        // Phase 5: an error exit (a failure path called Shutdown(1))
+        // opens run.log; a clean exit (code 0) never does.
+        if (e.ApplicationExitCode != 0)
+            TryOpenRunLog();
+
+        try
+        {
+            // v0.14.0: a clean exit clears "the last run ended in an error".
+            // Any path that skips this — a kill, a power cut, a crash — leaves
+            // the marker set, which is exactly the signal the next launch wants.
+            CrashHistoryStore.MarkCleanExit(AppPaths.CrashHistoryPath);
             Log.Info("ArenaDesktop exiting");
             _showEvent?.Dispose();
             _mutex?.ReleaseMutex();
