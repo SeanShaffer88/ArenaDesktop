@@ -1,14 +1,17 @@
 using System.Windows;
-using MenuItem = System.Windows.Controls.MenuItem;
 using ArenaDesktop.Core;
 
 namespace ArenaDesktop;
 
 /// <summary>
-/// MainWindow, layout half (Phase 3 split): shell-layout application
-/// (Standard / Compact Focus / Left Rail), focus mode, and full screen.
-/// State stays on the window; this file only groups the methods that
-/// rearrange its chrome. No behaviour change in the split.
+/// MainWindow, layout half (Phase 3 split, adapted to the real v0.22.2
+/// tree during the maturity merge): shell-layout application only —
+/// toolbar strip rebuild, layout chrome, and the Left Rail column.
+/// The layout CHOICE handlers (SetShellLayout, SetFocusMode,
+/// SetFullScreen and the menu twins) stay in MainWindow.xaml.cs: the
+/// real tree's versions differ (WriteSettingsNow persistence, the
+/// layout-cycle command, rail-aware full screen), and real behaviour
+/// wins over the old split's copies.
 /// </summary>
 public partial class MainWindow
 {
@@ -91,73 +94,5 @@ public partial class MainWindow
         var show = metrics.RailVisible && !_focusMode && !_isFullScreen;
         LeftRail.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         RailColumn.Width = new GridLength(show ? metrics.RailWidth : 0);
-    }
-
-    /// <summary>Shell layout choice (v0.2.0 — the ⋯-menu twin of the Settings Appearance picker), persisted at once like the pin toggle. The Compact Focus item keeps toggle behaviour: unticking it returns to Standard. The other two items select their layout outright.</summary>
-    private void OnToggleCompactFocusLayout(object sender, RoutedEventArgs e) =>
-        SetShellLayout(CompactFocusItem.IsChecked ? ShellLayout.CompactFocus : ShellLayout.Standard);
-
-    private void OnSelectStandardLayout(object sender, RoutedEventArgs e) => SetShellLayout(ShellLayout.Standard);
-
-    private void OnSelectLeftRailLayout(object sender, RoutedEventArgs e) => SetShellLayout(ShellLayout.LeftRail);
-
-    private void SetShellLayout(ShellLayout layout)
-    {
-        _settings.ShellLayout = layout;
-        ApplyShellLayout();
-        SaveSettings();
-        SetStatus(layout switch
-        {
-            ShellLayout.CompactFocus => "Compact Focus layout — slim toolbar, status pill in the corner",
-            ShellLayout.LeftRail => "Left Rail layout — navigation rail on the left, status bar along the bottom",
-            _ => "Standard layout — toolbar and status bar",
-        });
-    }
-
-    // #6 Focus / compact mode (F8). Session-only, never persisted.
-    private void OnToggleFocusMode(object sender, RoutedEventArgs e) =>
-        SetFocusMode(sender is MenuItem ? FocusItem.IsChecked : !_focusMode);
-
-    private void SetFocusMode(bool on)
-    {
-        _focusMode = on;
-        FocusItem.IsChecked = on;
-        Toolbar.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-        // Leaving focus mode restores the chrome the LAYOUT wants:
-        // the status bar in Standard and Left Rail, the pill in
-        // Compact Focus.
-        var layoutMetrics = ShellLayoutMetrics.For(_settings.ShellLayout);
-        StatusBar.Visibility = !on && layoutMetrics.StatusBarVisible
-            ? Visibility.Visible : Visibility.Collapsed;
-        StatusPill.Visibility = !on && layoutMetrics.StatusPillVisible
-            ? Visibility.Visible : Visibility.Collapsed;
-        // The rail is chrome too: focus mode hides it, and exiting
-        // restores it when the layout is Left Rail.
-        ApplyRailChrome(layoutMetrics);
-        if (on) SetStatus(Strings.Get("Focus_mode_press_F8_or_Esc"));
-    }
-
-    private void SetFullScreen(bool on)
-    {
-        if (on == _isFullScreen) return;
-        if (on)
-        {
-            _preFullScreenState = WindowState;
-            _preFullScreenStyle = WindowStyle;
-            WindowStyle = WindowStyle.None;
-            WindowState = WindowState.Normal;
-            WindowState = WindowState.Maximized;
-            Toolbar.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            WindowStyle = _preFullScreenStyle;
-            WindowState = _preFullScreenState;
-            Toolbar.Visibility = _focusMode ? Visibility.Collapsed : Visibility.Visible;
-        }
-        _isFullScreen = on;
-        // Full screen hides the rail with the rest of the chrome;
-        // leaving it restores the rail when the layout wants one.
-        ApplyRailChrome(ShellLayoutMetrics.For(_settings.ShellLayout));
     }
 }
