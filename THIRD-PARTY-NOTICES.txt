@@ -15,6 +15,15 @@ Microsoft.Web.WebView2 (the WebView2 SDK)
   (usually alongside Microsoft Edge), is not bundled with
   ArenaDesktop, and is governed by Microsoft's own terms.
 
+FlaUI (FlaUI.Core + FlaUI.UIA3, test-only)
+  Copyright (c) 2016-present FlaUI contributors.
+  Licensed under the MIT License.
+  FlaUI is used ONLY by the UI automation tests
+  (tests/ArenaDesktop.UiTests): it drives the real shell over Windows
+  UI Automation in CI and on a developer's PC. It is pinned at 5.0.0 in
+  that test project, is never referenced by the shipped app, and is not
+  part of the product download.
+
 .NET (runtime and libraries)
   Copyright (c) .NET Foundation and Contributors. All rights reserved.
   Licensed under the MIT License.
