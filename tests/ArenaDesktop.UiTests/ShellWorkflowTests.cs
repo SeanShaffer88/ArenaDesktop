@@ -114,15 +114,12 @@ public sealed class ShellWorkflowTests
             "ComboBox exposes no selected-item text through UIA — the v0.22.0 failure pattern.");
     }
 
-    // ── "Command palette" ───────────────────────────────────────────────
+    // ── Command palette ─────────────────────────────────────────────
 
     /// <summary>
-    /// The searchable command list this shell actually has: the Keyboard
-    /// shortcuts window (Ctrl+/). ArenaDesktop has no Ctrl+K command
-    /// palette — the ⋯ menu, Ctrl+1…9 mode keys, tray and CLI are its
-    /// command surfaces, and this window is the one type-to-filter list
-    /// over them. The test opens it, types a query, and asserts the list
-    /// filters (fewer rows, and the summary line reports the match).
+    /// The command palette (Ctrl+K, Core's CommandPalette catalogue):
+    /// opens over the main window, and typing a query filters the
+    /// command list — fewer rows than the unfiltered catalogue.
     /// </summary>
     [Fact]
     public void CommandPaletteOpensAndFilters()
@@ -131,31 +128,28 @@ public sealed class ShellWorkflowTests
         var main = session.MainWindow;
         main.SetForeground();
 
-        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.OEM_2);
-        var palette = session.WaitForWindow("Keyboard shortcuts");
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
+        var palette = session.WaitForWindow("Command palette");
 
-        var list = AppSession.WaitForById(palette, "ShortcutsList").AsListBox();
+        var list = AppSession.WaitForById(palette, "PaletteResultsList").AsListBox();
         var total = Retry.WhileException(() =>
         {
             var count = list.Items.Length;
             if (count < 5)
-                throw new InvalidOperationException("Shortcut list has not populated yet.");
+                throw new InvalidOperationException("Palette has not populated yet.");
             return count;
         }, Timeout).Result;
 
-        AppSession.WaitForById(palette, "ShortcutsSearchBox").AsTextBox().Enter("Downloads");
+        AppSession.WaitForById(palette, "PaletteSearchBox").AsTextBox().Enter("Battle");
 
         var filtered = Retry.WhileException(() =>
         {
             var count = list.Items.Length;
             if (count < 1 || count >= total)
-                throw new InvalidOperationException("List has not filtered yet.");
+                throw new InvalidOperationException("Palette has not filtered yet.");
             return count;
         }, Timeout).Result;
         Assert.InRange(filtered, 1, total - 1);
-
-        var summary = AppSession.WaitForById(palette, "ShortcutsSummary");
-        Assert.Contains("match", summary.Name, StringComparison.OrdinalIgnoreCase);
     }
 
     // ── Downloads ───────────────────────────────────────────────────────
@@ -182,18 +176,19 @@ public sealed class ShellWorkflowTests
     // ── Battle Lab ──────────────────────────────────────────────────────
 
     /// <summary>
-    /// Battle Lab opens (via --battle-lab) and its prompt library is
-    /// populated — a first run seeds sample prompts, so the list must
-    /// hold at least one entry.
+    /// Battle Lab opens (via --battle-lab) as a pane inside the main
+    /// window — since v0.8.0 it is not a window of its own — and its
+    /// prompt library is populated: a first run seeds sample prompts,
+    /// so the list must hold at least one entry.
     /// </summary>
     [Fact]
     public void BattleLabOpens()
     {
         using var session = AppSession.Launch("--battle-lab");
-        var lab = session.WaitForWindow("Battle Lab");
+        var main = session.MainWindow;
 
-        var prompts = AppSession.WaitForById(lab, "BattleLabPromptList").AsListBox();
-        AppSession.WaitForById(lab, "BattleLabSearchBox");
+        var prompts = AppSession.WaitForById(main, "BattleLabPromptList").AsListBox();
+        AppSession.WaitForById(main, "BattleLabSearchBox");
         var count = Retry.WhileException(() =>
         {
             var n = prompts.Items.Length;
