@@ -55,7 +55,7 @@ public partial class CrashWindow : Window
         try
         {
             Clipboard.SetText(_package);
-            CopiedNote.Text = "Copied.";
+            CopiedNote.Text = Strings.Get("Copied");
         }
         catch (Exception ex)
         {
