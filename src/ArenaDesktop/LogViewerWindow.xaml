@@ -5,7 +5,8 @@
         Title="{loc:Loc ArenaDesktop_log}"
         Width="760" Height="560" MinWidth="520" MinHeight="380"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}">
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        KeyDown="OnWindowKeyDown">
     <Window.Resources>
         <Style x:Key="Note" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
@@ -21,6 +22,37 @@
                        AutomationProperties.Name="{loc:Loc Redaction_check_result}"/>
             <TextBlock x:Name="FindingsText" Style="{StaticResource Note}"
                        AutomationProperties.Name="{loc:Loc Redaction_findings_by_line}"/>
+            <!-- Enhancement pack 10: level filter. A megabyte of log is
+                 mostly INFO; the ERROR someone opened the viewer to find
+                 is buried in it. Each chip shows its count so the choice
+                 is informed before it is made. -->
+            <WrapPanel x:Name="LevelChips" Margin="0,8,0,0" Orientation="Horizontal">
+                <TextBlock Text="{loc:Loc Show}" VerticalAlignment="Center" Margin="0,0,8,0"
+                           Foreground="{StaticResource MutedBrush}"/>
+            </WrapPanel>
+            <!-- Hardening pack: find. The log is up to a megabyte of text
+                 and the reason to open it is to locate one line. -->
+            <DockPanel Margin="0,8,0,0">
+                <TextBlock Text="{loc:Loc Find}" VerticalAlignment="Center" Margin="0,0,6,0"
+                           Foreground="{StaticResource MutedBrush}"/>
+                <Button x:Name="FindNextButton" DockPanel.Dock="Right" Content="{loc:Loc Next}" Width="60" Height="28"
+                        Margin="6,0,0,0" Click="OnFindNext"
+                        ToolTip="{loc:Loc Jump_to_the_next_match_Enter}"/>
+                <Button x:Name="FindPreviousButton" DockPanel.Dock="Right" Content="{loc:Loc Previous}" Width="70" Height="28"
+                        Margin="6,0,0,0" Click="OnFindPrevious"
+                        ToolTip="{loc:Loc Jump_to_the_previous_match_Shift}"/>
+                <TextBlock x:Name="FindStatus" DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Margin="8,0,0,0" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}"
+                           MinWidth="104" TextAlignment="Right"
+                           AutomationProperties.Name="{loc:Loc Find_results_count}"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <TextBox x:Name="FindBox" Height="28" VerticalContentAlignment="Center"
+                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
+                         BorderBrush="{StaticResource HairlineBrush}"
+                         TextChanged="OnFindChanged" KeyDown="OnFindKeyDown"
+                         AutomationProperties.Name="{loc:Loc Find_in_the_log}"/>
+            </DockPanel>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
