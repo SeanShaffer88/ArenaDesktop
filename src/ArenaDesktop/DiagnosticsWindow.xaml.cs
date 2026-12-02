@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using ArenaDesktop.Core;
 
 namespace ArenaDesktop;
@@ -19,7 +20,12 @@ namespace ArenaDesktop;
 /// The mode-route check (v0.3.0) follows the same delegate pattern:
 /// the main window owns the probing (and the log), this window owns
 /// the button and keeps the returned section at the end of the
-/// report across refreshes, so Copy report carries it too.
+/// report across refreshes, so Copy report carries it too. While
+/// this window stays open the check also re-runs on a timer (two
+/// minutes — see <see cref="RouteRecheckInterval"/>) and stamps its
+/// last run beside the button, so a verdict the user is reading is
+/// never silently hours old; closing the window stops the timer.
+/// The manual button stays the way to get a result right now.
 /// </summary>
 public partial class DiagnosticsWindow : Window
 {
@@ -30,7 +36,17 @@ public partial class DiagnosticsWindow : Window
     private readonly Func<string?>? _lastErrorProvider;
     private readonly Action? _onFieldPass;
     private readonly Func<Task<string>>? _onCheckModeRoutes;
+    private readonly Func<string>? _onRepairData;
     private string? _routeSection;
+
+    // The route re-check cadence while Diagnostics is open. The probe
+    // is nine small HEAD requests run in parallel, so two minutes
+    // keeps the verdicts fresh enough to notice a route dropping
+    // while the window sits open, at negligible traffic — the same
+    // two-minute cadence the tray's blocked-suspend recheck uses.
+    private static readonly TimeSpan RouteRecheckInterval = TimeSpan.FromMinutes(2);
+    private readonly DispatcherTimer? _routeTimer;
+    private bool _routeCheckRunning;
 
     /// <summary>
     /// <paramref name="rollbackLabel"/> + <paramref name="onRollback"/>
@@ -48,8 +64,10 @@ public partial class DiagnosticsWindow : Window
         Action? onExportBundle = null, Action? onOpenLog = null,
         Func<string?>? lastErrorProvider = null,
         Action? onFieldPass = null,
-        Func<Task<string>>? onCheckModeRoutes = null)
+        Func<Task<string>>? onCheckModeRoutes = null,
+        Func<string>? onRepairData = null)
     {
+        _onRepairData = onRepairData;
         _reportProvider = reportProvider;
         _onRollback = onRollback;
         _onExportBundle = onExportBundle;
@@ -59,7 +77,16 @@ public partial class DiagnosticsWindow : Window
         _onCheckModeRoutes = onCheckModeRoutes;
         InitializeComponent();
         if (onCheckModeRoutes is not null)
+        {
             CheckRoutesButton.Visibility = Visibility.Visible;
+            RouteStatusText.Visibility = Visibility.Visible;
+            // Manual-first: the timer never fires at open — its first
+            // run lands one interval in, and the button covers "now".
+            _routeTimer = new DispatcherTimer { Interval = RouteRecheckInterval };
+            _routeTimer.Tick += async (_, _) => await RunRouteCheckAsync(manual: false);
+            _routeTimer.Start();
+            Closed += (_, _) => _routeTimer.Stop();
+        }
         if (rollbackLabel is not null && onRollback is not null)
         {
             RollbackButton.Content = rollbackLabel;
@@ -73,6 +100,8 @@ public partial class DiagnosticsWindow : Window
             OpenLogButton.Visibility = Visibility.Visible;
         if (lastErrorProvider is not null)
             CopyLastErrorButton.Visibility = Visibility.Visible;
+        if (onRepairData is not null)
+            RepairDataButton.Visibility = Visibility.Visible;
         RefreshReport();
     }
 
@@ -85,6 +114,17 @@ public partial class DiagnosticsWindow : Window
     private void OnOpenLog(object sender, RoutedEventArgs e) => _onOpenLog?.Invoke();
 
     /// <summary>Copy just the newest error, redacted (S10 #93).</summary>
+    /// <summary>v0.14.0: check and repair the app's own files; the owner window does the work.</summary>
+    private void OnRepairData(object sender, RoutedEventArgs e)
+    {
+        if (_onRepairData is null)
+            return;
+        RepairNote.Text = _onRepairData();
+        RepairNote.Visibility = Visibility.Visible;
+        // The report is stale the moment a file is reset, so re-collect it.
+        RefreshReport();
+    }
+
     private void OnCopyLastError(object sender, RoutedEventArgs e)
     {
         var last = _lastErrorProvider?.Invoke();
@@ -126,26 +166,39 @@ public partial class DiagnosticsWindow : Window
     /// formatted section at the end of the report. The probing is
     /// reachability only — the delegate's contract is a finished
     /// section of text, so this window never sees a response body.
+    /// Runs from the button (manual) and from the re-check timer; a
+    /// call that lands while a check is already running is skipped,
+    /// not queued, and every finished run stamps the time beside the
+    /// button so a stale verdict can't pass itself off as fresh.
     /// </summary>
-    private async void OnCheckModeRoutes(object sender, RoutedEventArgs e)
+    private async void OnCheckModeRoutes(object sender, RoutedEventArgs e) =>
+        await RunRouteCheckAsync(manual: true);
+
+    private async Task RunRouteCheckAsync(bool manual)
     {
-        if (_onCheckModeRoutes is null)
+        if (_onCheckModeRoutes is null || _routeCheckRunning)
             return;
+        _routeCheckRunning = true;
         CheckRoutesButton.IsEnabled = false;
-        CopyNote.Text = Strings.Get("Checking_the_mode_routes");
+        if (manual)
+            CopyNote.Text = Strings.Get("Checking_the_mode_routes");
         try
         {
             _routeSection = await _onCheckModeRoutes();
             RefreshReport();
             ReportText.ScrollToEnd();
-            CopyNote.Text = Strings.Get("Mode_route_check_finished_the_results");
+            RouteStatusText.Text = $"Last checked {DateTime.Now:HH:mm}";
+            if (manual)
+                CopyNote.Text = Strings.Get("Mode_route_check_finished_the_results");
         }
         catch (Exception ex)
         {
-            CopyNote.Text = Strings.Format("The_mode_route_check_failed_arg0", ex.Message);
+            if (manual)
+                CopyNote.Text = Strings.Format("The_mode_route_check_failed_arg0", ex.Message);
         }
         finally
         {
+            _routeCheckRunning = false;
             CheckRoutesButton.IsEnabled = true;
         }
     }
