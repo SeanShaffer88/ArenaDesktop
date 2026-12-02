@@ -6,13 +6,12 @@ namespace ArenaDesktop.Core;
 public sealed record SettingsSectionInfo(string Id, string Title, string Keywords);
 
 /// <summary>
-/// The Settings search index (S5 #41). Settings is one scrolling window
-/// of sections (not tabs), so search works at section level: a query
-/// matches a section when EVERY term appears in its title or keywords;
-/// matching sections stay visible (and are highlighted), the rest
-/// collapse, and the window scrolls to the first match. The index lives
-/// in Core so the mapping from words to sections is unit-tested against
-/// the real layout instead of drifting in the shell.
+/// The stable section keyword index for Settings search. A query keeps
+/// a section visible when every term appears in its title or keywords;
+/// the WPF shell also searches the live controls in each section (labels,
+/// help text, accessible names and combo choices) and can move keyboard
+/// focus to a selected match. The section map lives in Core so its
+/// vocabulary and layout identifiers stay independently testable.
 /// </summary>
 public static class SettingsSearch
 {
@@ -29,26 +28,26 @@ public static class SettingsSearch
     public static readonly IReadOnlyList<SettingsSectionInfo> Sections = new[]
     {
         new SettingsSectionInfo(BehaviorId, "Behavior",
-            "start with windows startup sign in autostart start in tray minimized close to tray suspend memory timeout check for updates update updates channel release pre-release prerelease beta snooze remind later frequency daily weekly manual rollback previous version what's new setup wizard first run welcome protocol links arenadesktop links url handler command line launching startup mode modes favorite favorites open mode battle last used"),
+            "simple mode simplified calmer fewer features hide battle lab prompt pad command palette start with windows startup sign in autostart start in tray minimized close to tray suspend memory timeout check for updates update updates channel release pre-release prerelease beta snooze remind later frequency daily weekly manual rollback previous version what's new setup wizard first run welcome protocol links arenadesktop links url handler command line launching startup mode modes favorite favorites open mode battle last used pin pinned pinning clipboard clear clearing copy copied prompt prompts paste security privacy shared history wipe timeout minutes"),
         new SettingsSectionInfo(TrayId, "Tray & notifications",
             "tray icon single click double click reopen flash taskbar attention quiet hours do not disturb notifications balloon silent night"),
         new SettingsSectionInfo(ProfilesId, "Account profiles",
-            "profile account sign-in rename accent color dot switch remove add copy settings start page home custom url zoom downloads folder data size last used shortcut desktop storage cap limit cache cleanup"),
+            "profile account sign-in rename accent color dot switch remove add copy settings start page home custom url zoom downloads folder data size last used shortcut desktop storage cap limit cache cleanup export restore backup preferences profile settings site data cookies"),
         new SettingsSectionInfo(AppearanceId, "Appearance & toolbar",
-            "theme dark light follow windows system accent color shell text size font scale toolbar customize reorder hide show buttons layout compact focus left rail standard reset appearance language"),
+            "theme dark light follow windows system accent color shell text size font scale toolbar customize reorder hide show buttons layout compact focus left rail standard reset appearance dim dimming dimmed reading quieter language"),
         new SettingsSectionInfo(ZoomId, "Zoom",
             "zoom default percent bigger smaller text size page extended range low vision 500"),
         new SettingsSectionInfo(AccessibilityId, "Keyboard & accessibility",
-            "keyboard shortcuts keys remap rebind change hotkey global show hide anywhere dictate reduce motion animation effects announcements screen reader narrator focus dialog extended zoom range low vision accessibility"),
+            "keyboard shortcuts keys remap rebind change hotkey global show hide anywhere dictate reduce motion animation effects announcements announce announcement screen reader narrator spoken speak speech status message messages focus dialog extended zoom range low vision accessibility"),
         new SettingsSectionInfo(DownloadsId, "Downloads",
-            "downloads folder save ask where collision already exists rename history keep cap notify finished balloon"),
+            "downloads folder save ask where collision already exists rename history keep cap notify finished balloon health check writable free space sort size filter old smallest newest"),
         new SettingsSectionInfo(DataId, "Data",
             "export import backup backups rotation restore portable mode data location usb setup wizard open data folder reset arenaDesktop troubleshooting won't start safe mode storage size cap cleanup diagnostics help support bundle"),
         // S7 (v0.11.0): listed LAST so the older sections keep winning
         // first-match for the queries they already owned (tests pin a
         // few); the privacy words here are distinct enough to find it.
         new SettingsSectionInfo(PrivacyId, "Privacy & security",
-            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test"),
+            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test shared folder share local files bridge read-only arena reads"),
     };
 
     public static bool IsKnownSection(string? id) =>
@@ -153,6 +152,11 @@ public static class SettingsReset
         target.UpdateCheckFrequency = fresh.UpdateCheckFrequency;
         target.UpdateSnoozedUntilUtc = fresh.UpdateSnoozedUntilUtc;
         target.ShowWhatsNew = fresh.ShowWhatsNew;
+        // Enhancement pack 10: the idle lock returns to off. The app-lock
+        // credential itself is identity, not a preference, and a settings
+        // reset keeps it (a reset must not silently unlock the app), but
+        // the idle delay the user opted into does reset.
+        target.AppLockIdleMinutes = fresh.AppLockIdleMinutes;
         // S5 fields.
         target.Theme = fresh.Theme;
         target.AccentColor = fresh.AccentColor;
@@ -169,6 +173,15 @@ public static class SettingsReset
         // profile has been.
         target.StartupMode = fresh.StartupMode;
         target.FavoriteModeIds = fresh.FavoriteModeIds;
+        // Enhancement pack (v0.4.0): the pinned mode and the toolbar
+        // dimming are preferences and reset with the rest.
+        target.PinnedModeId = fresh.PinnedModeId;
+        target.DimToolbarWhenReading = fresh.DimToolbarWhenReading;
+        // Hardening pack: the clipboard lifetime and status announcements
+        // are preferences too — a reset returns them to "never clear"
+        // and "don't announce", the quiet defaults.
+        target.ClipboardClearMinutes = fresh.ClipboardClearMinutes;
+        target.SpeakStatusMessages = fresh.SpeakStatusMessages;
         // A reset returns the app to its first-run state, wizard
         // included: the setup wizard offers itself again next launch.
         target.FirstRunCompleted = fresh.FirstRunCompleted;
@@ -252,8 +265,12 @@ public static class StartPagePolicy
 /// instead — the zip build becomes carry-on-a-USB-stick software.
 /// Nothing is migrated automatically: a portable launch starts fresh
 /// in its data folder, and removing the marker returns to the installed
-/// data untouched. The WebView2 sign-in profiles deliberately stay in
-/// %LOCALAPPDATA% in this version — see DECISIONS.md.
+/// data untouched. Since the completeness program (slice A), portable
+/// mode also carries the WebView2 sign-in profiles — they live under
+/// the data root via <see cref="WebViewProfileDir"/> — but only for
+/// the same Windows user on the same machine: WebView2 cookies are
+/// DPAPI-bound to that user+machine, so a copied folder never carries
+/// a live sign-in elsewhere. See DECISIONS.md.
 /// </summary>
 public sealed record SettingsLocation(bool IsPortable, string RootDir)
 {
@@ -271,4 +288,18 @@ public sealed record SettingsLocation(bool IsPortable, string RootDir)
             : new SettingsLocation(false, installedRoot);
 
     public static SettingsLocation Installed(string root) => new(false, root);
+
+    /// <summary>
+    /// The WebView2 user-data folder for one profile (completeness
+    /// slice A). Installed mode keeps the long-standing location,
+    /// <paramref name="localAppDataDir"/>\ArenaDesktop\&lt;folder&gt;;
+    /// portable mode puts the same folder directly under the data
+    /// root, so the whole app — sign-in session included — is one
+    /// carryable folder on the machine it was created on. Folder
+    /// naming is <see cref="Profiles.FolderName"/> in both modes.
+    /// </summary>
+    public string WebViewProfileDir(string localAppDataDir, string profileId) =>
+        IsPortable
+            ? Path.Combine(RootDir, Profiles.FolderName(profileId))
+            : Path.Combine(localAppDataDir, "ArenaDesktop", Profiles.FolderName(profileId));
 }
