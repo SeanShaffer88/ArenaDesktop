@@ -349,7 +349,7 @@ public sealed class DownloadTracker
     private static string? SafeUri(CoreWebView2DownloadOperation op)
     {
         try { return op.Uri; }
-        catch { return null; }
+        catch { return null; /* a dying operation's URI is unknowable — callers treat null as unknown */ }
     }
 
     /// <summary>Stop following an operation that reached a final state.</summary>
