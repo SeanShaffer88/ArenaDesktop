@@ -322,8 +322,8 @@ public partial class BattleLabView : UserControl
         if (prompt is null)
             return;
         if (MessageBox.Show(OwnerWindow,
-                $"Delete the prompt '{prompt.Name}'? It also leaves the run queue. Journal entries keep their history.",
-                "Delete prompt", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                Strings.Format("Delete_the_prompt_arg0_It_also", prompt.Name),
+                Strings.Get("Delete_prompt"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
             return;
         _library.DeletePrompt(prompt.Id);
         _selectedPromptId = null;
@@ -364,7 +364,7 @@ public partial class BattleLabView : UserControl
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "JSON library (*.json)|*.json|Markdown (*.md)|*.md|Spreadsheet CSV (*.csv)|*.csv",
-            Title = "Export the Battle Lab prompt library",
+            Title = Strings.Get("Export_the_Battle_Lab_prompt_library"),
             FileName = PromptExportText.FileNameFor("json", DateTimeOffset.Now),
             DefaultExt = ".json",
             AddExtension = true,
@@ -395,7 +395,7 @@ public partial class BattleLabView : UserControl
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Import a Battle Lab prompt library",
+            Title = Strings.Get("Import_a_Battle_Lab_prompt_library"),
         };
         if (ShowFileDialog(dialog) != true)
             return;
@@ -453,12 +453,12 @@ public partial class BattleLabView : UserControl
         {
             SetStatus($"No duplicates — all {_library.Prompts.Count} prompts are unique by text and by name.");
             MessageBox.Show(OwnerWindow,
-                "Nothing to report: every prompt in the library has different text, and no name is used twice.",
-                "Find duplicates", MessageBoxButton.OK, MessageBoxImage.Information);
+                Strings.Get("Nothing_to_report_every_prompt_in_the"),
+                Strings.Get("Find_duplicates"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         SetStatus("Duplicates found — see the report.");
-        MessageBox.Show(OwnerWindow, report, "Find duplicates", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(OwnerWindow, report, Strings.Get("Find_duplicates"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// <summary>
@@ -474,8 +474,8 @@ public partial class BattleLabView : UserControl
         var preview = PastedTextPolicy.Preview(text);
         var answer = MessageBox.Show(OwnerWindow,
             $"{PastedTextPolicy.WarningText(text)}\n\nStart of the prompt:\n{preview}\n\n" +
-            "Choose Yes to copy it anyway, No to export it as a .txt file instead, or Cancel to do neither.",
-            $"Long prompt — {promptName}", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+            Strings.Get("Choose_Yes_to_copy_it_anyway"),
+            Strings.Format("Long_prompt_arg0", promptName), MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.No)
         {
             ExportPromptText(promptName, text);
@@ -496,7 +496,7 @@ public partial class BattleLabView : UserControl
         {
             Filter = "Text file (*.txt)|*.txt",
             FileName = PastedTextPolicy.ExportFileName(promptName, DateTimeOffset.Now),
-            Title = "Export the prompt as a text file",
+            Title = Strings.Get("Export_the_prompt_as_a_text"),
         };
         var invoker = ArenaDesktop.FocusReturn.Capture();
         var chosen = ShowFileDialog(dialog) == true;
@@ -822,8 +822,8 @@ public partial class BattleLabView : UserControl
     {
         if (JournalList.SelectedItem is not JournalRow row)
             return;
-        if (MessageBox.Show(OwnerWindow, $"Delete this journal entry for '{row.PromptName}'?",
-                "Delete entry", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+        if (MessageBox.Show(OwnerWindow, Strings.Format("Delete_this_journal_entry_for_arg0", row.PromptName),
+                Strings.Get("Delete_entry"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
             return;
         _library.DeleteJournalEntry(row.Entry.Id);
         RefreshJournal();
@@ -835,7 +835,7 @@ public partial class BattleLabView : UserControl
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "Markdown files (*.md)|*.md|All files (*.*)|*.*",
-            Title = "Export the Battle Lab journal",
+            Title = Strings.Get("Export_the_Battle_Lab_journal"),
             FileName = $"battle-lab-journal-{DateTime.Now:yyyy-MM-dd}.md",
         };
         if (ShowFileDialog(dialog) != true)
