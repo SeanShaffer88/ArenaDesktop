@@ -72,16 +72,29 @@
                     <ComboBoxItem Content="{loc:Loc Completed}" Tag="Completed"/>
                     <ComboBoxItem Content="{loc:Loc Failed}" Tag="Failed"/>
                 </ComboBox>
+                <ComboBox x:Name="SizeFilterCombo" Width="126" Margin="8,0,0,0" SelectionChanged="OnSearchOrFilterChanged"
+                          ToolTip="{loc:Loc Show_only_files_in_this_size}"
+                          AutomationProperties.Name="{loc:Loc Size_filter}">
+                    <ComboBoxItem Content="{loc:Loc Any_size}" IsSelected="True"/>
+                    <ComboBoxItem Content="{loc:Loc Under_1_MB}" Tag="under-1mb"/>
+                    <ComboBoxItem Content="{loc:Loc Size_1_to_10_MB}" Tag="1-10mb"/>
+                    <ComboBoxItem Content="{loc:Loc Over_10_MB}" Tag="over-10mb"/>
+                    <ComboBoxItem Content="{loc:Loc Over_100_MB}" Tag="over-100mb"/>
+                </ComboBox>
                 <ComboBox x:Name="SortCombo" Width="120" Margin="8,0,0,0" SelectionChanged="OnSearchOrFilterChanged"
                           ToolTip="{loc:Loc Sort_the_history}" AutomationProperties.Name="{loc:Loc Sort_downloads}">
                     <ComboBoxItem Content="{loc:Loc Newest_first}" Tag="NewestFirst" IsSelected="True"/>
+                    <ComboBoxItem Content="{loc:Loc Oldest_first}" Tag="OldestFirst"/>
                     <ComboBoxItem Content="{loc:Loc Largest_first}" Tag="LargestFirst"/>
+                    <ComboBoxItem Content="{loc:Loc Smallest_first}" Tag="SmallestFirst"/>
                     <ComboBoxItem Content="{loc:Loc Name_A_Z}" Tag="NameAscending"/>
                 </ComboBox>
             </StackPanel>
             <ListBox x:Name="DownloadsList" AutomationProperties.AutomationId="DownloadsHistoryList" Background="{StaticResource SurfaceBrush}"
                      Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource HairlineBrush}"
                      MouseDoubleClick="OnOpen" SelectionChanged="OnSelectionChanged"
+                     KeyDown="OnHistoryKeyDown"
+                     SelectionMode="Extended"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      AutomationProperties.Name="{loc:Loc Download_history}">
                 <ListBox.ItemTemplate>
@@ -107,6 +120,9 @@
                 <Button x:Name="CopyPathButton" Content="{loc:Loc Copy_path}" Width="84" Height="30" Margin="8,0,0,0" Click="OnCopyPath"/>
                 <Button x:Name="OpenWithButton" Content="{loc:Loc Open_with}" Width="92" Height="30" Margin="8,0,0,0" Click="OnOpenWith"/>
                 <Button x:Name="DeleteFileButton" Content="{loc:Loc Delete_file}" Width="86" Height="30" Margin="8,0,0,0" Click="OnDeleteFile"/>
+                <Button x:Name="DeleteSelectedButton" Content="{loc:Loc Delete_selected}" Width="120" Height="30" Margin="8,0,0,0"
+                        Click="OnDeleteSelected" Visibility="Collapsed"
+                        ToolTip="{loc:Loc Delete_every_selected_file_from_this}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Button Content="{loc:Loc Clear_history}" Width="100" Height="30" Click="OnClear"/>
