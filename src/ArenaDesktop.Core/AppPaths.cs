@@ -85,6 +85,12 @@ public static class AppPaths
     public static string LogDir => Path.Combine(RootDir, "logs");
     public static string LogPath => Path.Combine(LogDir, "arenadesktop.log");
 
+    /// <summary>The session log (Phase 5): one run's user-action trail —
+    /// window opens, mode jumps, downloads, settings changes, errors —
+    /// in the same logs folder as the diagnostic log. Every line is
+    /// redacted before it is written (see <see cref="SessionLog"/>).</summary>
+    public static string RunLogPath => Path.Combine(LogDir, "run.log");
+
     private static string LocalAppDataDir =>
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
@@ -100,8 +106,12 @@ public static class AppPaths
 
 /// <summary>
 /// A tiny local-only diagnostic log: timestamped lines, no telemetry, and a
-/// single rollover file so it can never grow without bound. Callers pass
-/// already-safe text; URLs must go through <see cref="UrlPolicy.RedactForLog"/>.
+/// single rollover file so it can never grow without bound. Every line is
+/// passed through <see cref="RedactionAudit.Redact"/> before it is written —
+/// the same redactor the log viewer's share-time check uses, so write-time
+/// and share-time can never drift apart. (Callers should still keep page
+/// content and prompt text out of log lines entirely; the redactor is the
+/// backstop, not the design.)
 /// </summary>
 public sealed class DiagnosticLog
 {
@@ -125,7 +135,7 @@ public sealed class DiagnosticLog
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path)!);
                 RollIfNeeded();
-                var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{level}] {Sanitize(message)}\n";
+                var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{level}] {Sanitize(RedactionAudit.Redact(message))}\n";
                 File.AppendAllText(_path, line);
             }
         }
