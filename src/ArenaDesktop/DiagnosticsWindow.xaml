@@ -23,6 +23,8 @@
             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                 <Button x:Name="CheckRoutesButton" Content="{loc:Loc Check_mode_routes}" Width="140" Height="30" Click="OnCheckModeRoutes" Visibility="Collapsed"
                         ToolTip="{loc:Loc Ask_each_Arena_mode_route_s}"/>
+                <TextBlock x:Name="RouteStatusText" Style="{StaticResource Note}" Margin="10,8,0,0" Visibility="Collapsed"
+                           AutomationProperties.Name="{loc:Loc Mode_route_last_checked}"/>
                 <Button x:Name="FieldPassButton" Content="{loc:Loc Field_pass}" Width="104" Height="30" Margin="8,0,0,0" Click="OnFieldPass" Visibility="Collapsed"
                         ToolTip="{loc:Loc Walk_the_nine_guided_checks_that}"/>
                 <Button x:Name="ExportBundleButton" Content="{loc:Loc Export_support_bundle}" Width="170" Height="30" Margin="8,0,0,0" Click="OnExportBundle" Visibility="Collapsed"
@@ -31,6 +33,13 @@
                         ToolTip="{loc:Loc Open_the_log_file_itself_in}"/>
                 <Button x:Name="CopyLastErrorButton" Content="{loc:Loc Copy_last_error}" Width="120" Height="30" Margin="8,0,0,0" Click="OnCopyLastError" Visibility="Collapsed"
                         ToolTip="{loc:Loc Copy_just_the_most_recent_ERROR}"/>
+                <!-- v0.14.0: the data-file inventory has a button because
+                     "unreadable: unexpected character at 12" is only useful
+                     with something to do about it. Repair backs up first. -->
+                <Button x:Name="RepairDataButton" Content="{loc:Loc Repair_data_files}" Width="150" Height="30" Margin="8,0,0,0" Click="OnRepairData" Visibility="Collapsed"
+                        ToolTip="{loc:Loc Check_the_app_s_own_files}"/>
+                <TextBlock x:Name="RepairNote" Style="{StaticResource Note}" Margin="10,8,0,0" Visibility="Collapsed"
+                           AutomationProperties.Name="{loc:Loc Data_repair_result}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                 <TextBlock x:Name="CopyNote" Style="{StaticResource Note}" Margin="0,4,10,0"/>
