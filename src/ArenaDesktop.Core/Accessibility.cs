@@ -182,7 +182,8 @@ public sealed record ShortcutAction(
     string Name,
     ShortcutScope Scope,
     bool Remappable,
-    IReadOnlyList<string> Gestures)
+    IReadOnlyList<string> Gestures,
+    string Category = "")
 {
     /// <summary>The gesture shown to people (first listed gesture, friendly form; multi-gesture fixed actions join with " / ").</summary>
     public string DisplayGestures => string.Join(" / ",
@@ -202,83 +203,60 @@ public static class ShortcutCatalog
         // they gained defaults in this slice so there is something to
         // remap (see DECISIONS.md).
         new ShortcutAction(SettingsId, "Open Settings", ShortcutScope.InApp, Remappable: true,
-            new[] { "Ctrl+OemComma" }),
+            new[] { "Ctrl+OemComma" }, "App"),
         new ShortcutAction(DownloadsId, "Open Downloads", ShortcutScope.InApp, Remappable: true,
-            new[] { "Ctrl+Shift+D" }),
+            new[] { "Ctrl+Shift+D" }, "App"),
         new ShortcutAction(HomeId, "Go to Arena home", ShortcutScope.InApp, Remappable: true,
-            new[] { "Alt+Home" }),
+            new[] { "Alt+Home" }, "Page"),
 
         // Fixed — browser conventions and mode keys the shell has
         // always bound; listed so the Shortcuts window is complete.
         new ShortcutAction("find", "Find in page", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+F" }),
+            new[] { "Ctrl+F" }, "Page"),
         new ShortcutAction("shortcuts", "Keyboard shortcuts list", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+OemQuestion" }),
+            new[] { "Ctrl+OemQuestion" }, "App"),
         new ShortcutAction("print", "Print", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+P" }),
+            new[] { "Ctrl+P" }, "Page"),
         new ShortcutAction("reload", "Reload", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+R", "F5" }),
+            new[] { "Ctrl+R", "F5" }, "Page"),
         new ShortcutAction("restore-closed", "Restore the last closed page", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+Shift+T" }),
+            new[] { "Ctrl+Shift+T" }, "Page"),
         new ShortcutAction("back", "Back", ShortcutScope.InApp, Remappable: false,
-            new[] { "Alt+Left" }),
+            new[] { "Alt+Left" }, "Page"),
         new ShortcutAction("forward", "Forward", ShortcutScope.InApp, Remappable: false,
-            new[] { "Alt+Right" }),
+            new[] { "Alt+Right" }, "Page"),
         new ShortcutAction("zoom-in", "Zoom in", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+OemPlus" }),
+            new[] { "Ctrl+OemPlus" }, "Page"),
         new ShortcutAction("zoom-out", "Zoom out", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+OemMinus" }),
+            new[] { "Ctrl+OemMinus" }, "Page"),
         new ShortcutAction("zoom-reset", "Reset zoom to 100%", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D0" }),
+            new[] { "Ctrl+D0" }, "Page"),
         new ShortcutAction("focus-mode", "Focus mode (hide the toolbar and status bar)", ShortcutScope.InApp, Remappable: false,
-            new[] { "F8" }),
+            new[] { "F8" }, "Window"),
         // Arena modes (ArenaDesktop v0.1.0): fixed Ctrl+digit jumps,
         // dispatched by the shell to ArenaModes.
         new ShortcutAction("mode-battle", "Go to Battle", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D1" }),
+            new[] { "Ctrl+D1" }, "Arena modes"),
         new ShortcutAction("mode-direct", "Go to Direct Chat", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D2" }),
+            new[] { "Ctrl+D2" }, "Arena modes"),
         new ShortcutAction("mode-side-by-side", "Go to Side by Side", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D3" }),
+            new[] { "Ctrl+D3" }, "Arena modes"),
         new ShortcutAction("mode-leaderboard", "Go to the Leaderboard", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D4" }),
+            new[] { "Ctrl+D4" }, "Arena modes"),
         new ShortcutAction("mode-agent", "Go to Agent Mode", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D5" }),
+            new[] { "Ctrl+D5" }, "Arena modes"),
         new ShortcutAction("mode-image", "Go to Image", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D6" }),
+            new[] { "Ctrl+D6" }, "Arena modes"),
         new ShortcutAction("mode-code", "Go to Code", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D7" }),
+            new[] { "Ctrl+D7" }, "Arena modes"),
         new ShortcutAction("mode-video", "Go to Video", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D8" }),
+            new[] { "Ctrl+D8" }, "Arena modes"),
         new ShortcutAction("mode-search", "Go to Web Search", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+D9" }),
-        // Hardening pack: the two "where did focus go?" keys. A keyboard
-        // user who tabs into the page has no gesture that comes back to
-        // the shell, and a sighted user reading the status bar has no way
-        // to reach it; both are one key away now, and both are listed
-        // here so the cheat sheet stays complete.
-        new ShortcutAction("focus-page", "Focus the Arena page (start typing without clicking)", ShortcutScope.InApp, Remappable: false,
-            new[] { "F6" }),
-        new ShortcutAction("status-line", "Read the status line (copy it with Ctrl+C)", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+Shift+S" }),
-        // v0.8.0: Battle Lab is a pane, so it needs a way in and out
-        // that doesn't mean two mouse trips through the ⋯ menu.
-        new ShortcutAction("side-pane", "Open or close the Battle Lab pane", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+Shift+B" }),
-        // v0.9.0: the prompt pad is the one surface you want WHILE
-        // reading something else, so it is a single fixed key rather
-        // than a trip through the menu.
-        new ShortcutAction("prompt-pad", "Open the prompt pad", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+Shift+P" }),
-        // v0.10.0: the command palette. Ctrl+K is free here — the
-        // browser key of that name belongs to an address bar this app
-        // does not have, and the page never sees it.
-        new ShortcutAction("command-palette", "Open the command palette", ShortcutScope.InApp, Remappable: false,
-            new[] { "Ctrl+K" }),
+            new[] { "Ctrl+D9" }, "Arena modes"),
         new ShortcutAction("fullscreen", "Full screen", ShortcutScope.InApp, Remappable: false,
-            new[] { "F11" }),
+            new[] { "F11" }, "Window"),
         new ShortcutAction("escape", "Close find / leave focus mode or full screen", ShortcutScope.InApp, Remappable: false,
-            new[] { "Escape" }),
+            new[] { "Escape" }, "Window"),
     };
 
     public static ShortcutAction? Find(string? id) =>
@@ -286,6 +264,98 @@ public static class ShortcutCatalog
 
     public static IReadOnlyList<ShortcutAction> Remappable =>
         All.Where(a => a.Remappable).ToList();
+
+    // ── Phase 3: the catalogue as a command registry ──
+    // The shell keeps only a delegate map (command id → handler); every
+    // question about the catalogue itself — which commands exist, how
+    // they group, what a search matches, which command a gesture runs —
+    // is answered here so it is headless-testable.
+
+    /// <summary>The categories present in the catalog, in first-appearance order.</summary>
+    public static IReadOnlyList<string> Categories =>
+        All.Select(a => a.Category).Where(c => c.Length > 0).Distinct().ToList();
+
+    /// <summary>Every action in a category (case-insensitive), in catalog order.</summary>
+    public static IReadOnlyList<ShortcutAction> ByCategory(string? category) =>
+        category is null
+            ? Array.Empty<ShortcutAction>()
+            : All.Where(a => string.Equals(a.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>
+    /// Filter the catalog by free text: matches the name, id, category,
+    /// or any gesture (canonical or friendly form), case-insensitively.
+    /// A blank query returns the whole catalog, in catalog order.
+    /// </summary>
+    public static IReadOnlyList<ShortcutAction> Search(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return All;
+        var q = query.Trim();
+        return All.Where(a =>
+            a.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.Category.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.DisplayGestures.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.Gestures.Any(g => g.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
+    /// <summary>
+    /// The command a gesture runs, or null when it runs none. Remappable
+    /// actions are judged on their EFFECTIVE gesture (override or
+    /// default) and win over fixed actions — the order the shell has
+    /// always dispatched in; Core guarantees an override can never equal
+    /// a fixed gesture, so the two sets cannot collide.
+    /// </summary>
+    public static ShortcutAction? ResolveGesture(
+        ShortcutGesture gesture, IReadOnlyDictionary<string, string>? overrides)
+    {
+        foreach (var action in Remappable)
+        {
+            if (ShortcutBindings.EffectiveGesture(action.Id, overrides).Equals(gesture))
+                return action;
+        }
+        foreach (var action in All.Where(a => !a.Remappable))
+        {
+            foreach (var text in action.Gestures)
+            {
+                if (ShortcutGesture.TryParse(text, out var fixedGesture) && fixedGesture.Equals(gesture))
+                    return action;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Structural problems in a catalog: duplicate ids, blank ids or
+    /// names, actions with no gesture, and gestures that do not parse
+    /// ("Escape" is display-only by design and exempt). Empty when the
+    /// catalog is sound. Takes the list so tests can feed broken ones.
+    /// </summary>
+    public static IReadOnlyList<string> ValidateCatalog(IReadOnlyList<ShortcutAction> actions)
+    {
+        var problems = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var action in actions)
+        {
+            if (string.IsNullOrWhiteSpace(action.Id))
+                problems.Add("An action has a blank id.");
+            else if (!seen.Add(action.Id))
+                problems.Add($"Duplicate action id '{action.Id}'.");
+            if (string.IsNullOrWhiteSpace(action.Name))
+                problems.Add($"Action '{action.Id}' has a blank name.");
+            if (action.Gestures is null || action.Gestures.Count == 0)
+                problems.Add($"Action '{action.Id}' lists no gestures.");
+            else
+            {
+                foreach (var text in action.Gestures)
+                {
+                    if (text != "Escape" && !ShortcutGesture.TryParse(text, out _))
+                        problems.Add($"Action '{action.Id}' has an unparseable gesture '{text}'.");
+                }
+            }
+        }
+        return problems;
+    }
 
     /// <summary>Every gesture a fixed action owns, parsed — remapping onto one of these is a conflict.</summary>
     public static IReadOnlyDictionary<ShortcutGesture, string> FixedGestures()
