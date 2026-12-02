@@ -20,7 +20,11 @@ public partial class DownloadsWindow : Window
     private readonly DownloadTracker? _tracker;
     private readonly Func<string, Task>? _retryAsync;
     private readonly int _historyCap;
-    private readonly DispatcherTimer? _refreshTimer;
+    private const int ActiveRefresh = 1;
+    private const int HistoryRefresh = 2;
+    private readonly DispatcherTimer _etaTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
+    private int _pendingRefresh;
+    private volatile bool _closed;
     private List<DownloadRecord> _allRecords = new();
 
     /// <summary>One history row: the record plus its pre-formatted detail line.</summary>
@@ -65,17 +69,59 @@ public partial class DownloadsWindow : Window
         _retryAsync = retryAsync;
         _historyCap = DownloadHistoryStore.SanitizeCap(historyCap);
         InitializeComponent();
-        Refresh();
-        RefreshActive();
+        _etaTimer.Tick += (_, _) => RefreshActive();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && !_closed)
+                RefreshActive();
+            else
+                _etaTimer.Stop();
+        };
         if (_tracker is not null)
         {
-            // Live progress without event plumbing: poll the tracker models
-            // while the window is open; the list is small by construction.
-            _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
-            _refreshTimer.Tick += (_, _) => { RefreshActive(); RefreshHistoryOnly(); };
-            _refreshTimer.Start();
-            Closed += (_, _) => _refreshTimer.Stop();
+            _tracker.Changed += OnTrackerChanged;
+            _tracker.Completed += OnTrackerFinished;
+            _tracker.Failed += OnTrackerFinished;
         }
+        Refresh();
+        RefreshActive();
+    }
+
+    private void OnTrackerChanged() => QueueRefresh(ActiveRefresh);
+
+    private void OnTrackerFinished() => QueueRefresh(ActiveRefresh | HistoryRefresh);
+
+    private void QueueRefresh(int refresh)
+    {
+        if (_closed || Dispatcher.HasShutdownStarted)
+            return;
+        // Keep one dispatcher operation pending, even when progress arrives in bursts.
+        if (Interlocked.Or(ref _pendingRefresh, refresh) == 0)
+            Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Background);
+    }
+
+    private void ApplyPendingRefresh()
+    {
+        var refresh = Interlocked.Exchange(ref _pendingRefresh, 0);
+        if (_closed)
+            return;
+        if ((refresh & ActiveRefresh) != 0)
+            RefreshActive();
+        if ((refresh & HistoryRefresh) != 0)
+            RefreshHistoryOnly();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _etaTimer.Stop();
+        if (_tracker is not null)
+        {
+            _tracker.Changed -= OnTrackerChanged;
+            _tracker.Completed -= OnTrackerFinished;
+            _tracker.Failed -= OnTrackerFinished;
+        }
+        base.OnClosed(e);
     }
 
     private Row? Selected => DownloadsList.SelectedItem as Row;
@@ -91,9 +137,8 @@ public partial class DownloadsWindow : Window
     }
 
     /// <summary>
-    /// Reload history from disk (a download may have finished while this
-    /// window is open) — but only rebind when something actually changed,
-    /// so the 750 ms poll doesn't steal the user's selection mid-click.
+    /// Reload history after the tracker writes a finished download.
+    /// Keep a selected record if it is still in the filtered list.
     /// </summary>
     private void RefreshHistoryOnly()
     {
@@ -104,15 +149,24 @@ public partial class DownloadsWindow : Window
             || pair.First.State != pair.Second.State);
         if (!changed)
             return;
+        var selected = Selected?.Record;
         _allRecords = loaded;
         ApplyHistoryQuery();
+        if (selected is not null)
+        {
+            DownloadsList.SelectedItem = DownloadsList.Items.Cast<Row>().FirstOrDefault(row =>
+                row.Record.FullPath == selected.FullPath
+                && row.Record.CompletedUtc == selected.CompletedUtc
+                && row.Record.State == selected.State);
+        }
     }
 
     private void ApplyHistoryQuery()
     {
         // ComboBox IsSelected in XAML can fire SelectionChanged while
         // InitializeComponent is still creating the other controls.
-        if (DownloadsList is null || StateFilterCombo is null || SortCombo is null || NoteText is null)
+        if (DownloadsList is null || StateFilterCombo is null || SortCombo is null || NoteText is null
+            || SizeFilterCombo is null)
             return;
         var filterTag = (StateFilterCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string;
         var filter = filterTag switch
@@ -121,24 +175,142 @@ public partial class DownloadsWindow : Window
             "Failed" => DownloadStateFilter.Failed,
             _ => DownloadStateFilter.All,
         };
+        // Enhancement pack: two more orders (oldest and smallest first,
+        // for cleaning up) beside the three the window has always had.
         var sortTag = (SortCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string;
         var sort = sortTag switch
         {
-            "LargestFirst" => DownloadHistorySort.LargestFirst,
-            "NameAscending" => DownloadHistorySort.NameAscending,
-            _ => DownloadHistorySort.NewestFirst,
+            "OldestFirst" => DownloadsSortOrder.OldestFirst,
+            "LargestFirst" => DownloadsSortOrder.LargestFirst,
+            "SmallestFirst" => DownloadsSortOrder.SmallestFirst,
+            "NameAscending" => DownloadsSortOrder.NameAscending,
+            _ => DownloadsSortOrder.NewestFirst,
         };
-        var filtered = DownloadHistoryQuery.Apply(_allRecords, SearchText?.Text, filter, sort);
-        DownloadsList.ItemsSource = filtered.Select(r => new Row { Record = r }).ToList();
+        // Enhancement pack: the optional size band, composed with the
+        // search, the state filter and the sort.
+        var sizeTag = (SizeFilterCombo!.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string;
+        var band = DownloadSizeBands.Find(sizeTag);
+        // Hardening pack: rebuilding the ItemsSource on every keystroke
+        // destroyed the selection and the scroll position — typing a
+        // second character threw the list back to the top. Reuse the rows
+        // that are already on screen (same record => same Row, so the
+        // container's selection survives) and only create the ones that
+        // are new. The identity check costs one pass over the filtered
+        // list and saves the whole visual tree from being thrown away.
+        var filtered = DownloadsView.Apply(_allRecords, SearchText?.Text, filter, band, sort);
+        var previous = DownloadsList.ItemsSource as IReadOnlyList<Row>;
+        // A queue, not a dictionary: two records can legitimately share a
+        // path, a timestamp and a state (the same file downloaded twice in
+        // the same second), and keying a dictionary on that tuple would
+        // throw. Rows are matched in order, which is also the order they
+        // appear in, so the surviving row keeps its container.
+        var reusable = new Dictionary<(string, DateTimeOffset, DownloadRecordState), Queue<Row>>();
+        if (previous is not null)
+        {
+            foreach (var row in previous)
+            {
+                var key = (row.Record.FullPath, row.Record.CompletedUtc, row.Record.State);
+                if (!reusable.TryGetValue(key, out var queue))
+                    reusable[key] = queue = new Queue<Row>();
+                queue.Enqueue(row);
+            }
+        }
+        var rows = filtered
+            .Select(record =>
+            {
+                var key = (record.FullPath, record.CompletedUtc, record.State);
+                return reusable.TryGetValue(key, out var queue) && queue.Count > 0
+                    ? queue.Dequeue()
+                    : new Row { Record = record };
+            })
+            .ToList();
+        var selectedBefore = Selected;
+        // Same rows in the same order: leave the items alone entirely, so
+        // the selection and the scroll offset stay exactly where they are.
+        var unchanged = previous is not null
+            && rows.Count == previous.Count
+            && rows.Zip(previous).All(pair => ReferenceEquals(pair.First, pair.Second));
+        if (!unchanged)
+        {
+            DownloadsList.ItemsSource = rows;
+            if (selectedBefore is not null)
+            {
+                // Keep the user's place across a filter change: the same
+                // record stays selected, so the action buttons stay live.
+                DownloadsList.SelectedItem = rows.FirstOrDefault(row => ReferenceEquals(row, selectedBefore)
+                    || (row.Record.FullPath == selectedBefore.Record.FullPath
+                        && row.Record.CompletedUtc == selectedBefore.Record.CompletedUtc
+                        && row.Record.State == selectedBefore.Record.State));
+            }
+        }
+        UpdateButtons();
         if (_allRecords.Count == 0)
             NoteText.Text = Strings.Get("Nothing_here_yet_files_you_download");
         else if (filtered.Count == 0)
             NoteText.Text = Strings.Get("No_downloads_match_the_current_search");
         else
-            NoteText.Text = Strings.Get("Files_Arena_downloaded_for_you_The");
+            NoteText.Text = $"Files Arena downloaded for you, kept on this PC only. Shown: {DownloadsView.SummaryText(filtered)}.";
     }
 
     private void OnSearchOrFilterChanged(object sender, object e) => ApplyHistoryQuery();
+
+    /// <summary>
+    /// Keyboard access to the history list (hardening pack). Every action
+    /// here had a button, and every one of those buttons was reachable
+    /// only by tabbing to it or reaching for the mouse: the list itself
+    /// had no keys at all. Enter opens the file, Delete removes it from
+    /// this PC (through the same confirmation as the button), Ctrl+C puts
+    /// the path on the clipboard, and F5 re-reads the history.
+    ///
+    /// Handled only when the key does something, so typing in the search
+    /// box (which shares the window) is never stolen.
+    /// </summary>
+    private void OnHistoryKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Selected is not { } row)
+            return;
+        switch (e.Key)
+        {
+            case System.Windows.Input.Key.Enter:
+                OnOpen(sender, e);
+                e.Handled = true;
+                break;
+            case System.Windows.Input.Key.Delete:
+                // The key must do whatever the visible button would do, or
+                // a multi-selection would delete only the focused row and
+                // silently leave the rest.
+                if ((DownloadsList.SelectedItems?.Count ?? 0) >= 2)
+                    OnDeleteSelected(sender, e);
+                else
+                    OnDeleteFile(sender, e);
+                e.Handled = true;
+                break;
+            case System.Windows.Input.Key.C when (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0:
+                CopyPathOf(row);
+                e.Handled = true;
+                break;
+            case System.Windows.Input.Key.F5:
+                Refresh();
+                NoteText.Text = Strings.Get("History_reloaded");
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>The path goes on the clipboard, with the same failure wording the Copy button uses.</summary>
+    private void CopyPathOf(Row row)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(row.Record.FullPath);
+            NoteText.Text = Strings.Get("Path_copied_to_the_clipboard");
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Downloads window keyboard copy failed: {ex.Message}");
+            NoteText.Text = Strings.Get("Couldn_t_copy_the_clipboard_is_b26d");
+        }
+    }
 
     private void UpdateButtons()
     {
@@ -148,6 +320,20 @@ public partial class DownloadsWindow : Window
         CopyPathButton.IsEnabled = enabled;
         OpenWithButton.IsEnabled = enabled;
         DeleteFileButton.IsEnabled = enabled;
+        // Enhancement pack 10: with several rows selected the single-file
+        // button is replaced by the bulk one, rather than sitting beside
+        // it. Two delete buttons side by side would be a guess about which
+        // one the user meant, and the row is fixed-width — the pair would
+        // clip at the window's minimum size.
+        var count = DownloadsList?.SelectedItems?.Count ?? 0;
+        var bulk = count >= 2;
+        if (DeleteSelectedButton is not null)
+        {
+            DeleteSelectedButton.Visibility = bulk ? Visibility.Visible : Visibility.Collapsed;
+            DeleteSelectedButton.IsEnabled = bulk;
+            DeleteSelectedButton.Content = bulk ? $"Delete {count} selected…" : "Delete selected…";
+        }
+        DeleteFileButton.Visibility = bulk ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
@@ -259,19 +445,104 @@ public partial class DownloadsWindow : Window
             FocusReturn.Restore(invoker);
             return;
         }
-        try
+        // The deletion policy (which entries a delete outcome clears) is
+        // Core's DownloadFileDeletion; this window owns only the OS
+        // delete and the reporting.
+        var present = File.Exists(row.Record.FullPath)
+            ? new[] { row.Record }
+            : Array.Empty<DownloadRecord>();
+        var outcome = DownloadFileDeletion.DeleteFiles([row.Record], present, record =>
         {
-            if (File.Exists(row.Record.FullPath))
-                File.Delete(row.Record.FullPath);
-            DownloadHistoryStore.Remove(AppPaths.DownloadsHistoryPath, row.Record, _historyCap);
-            _log.Info($"Downloaded file deleted from Downloads window: {row.Record.FileName}");
-            NoteText.Text = Strings.Format("Deleted_arg0_ac45", row.Record.FileName);
-        }
-        catch (Exception ex)
+            try { File.Delete(record.FullPath); return null; }
+            catch (Exception ex) { return ex.Message; }
+        });
+        if (outcome.Failed is [{ } failure])
         {
-            _log.Warn($"Downloads window delete-file failed: {ex.Message}");
-            NoteText.Text = Strings.Format("Couldn_t_delete_arg0_arg1", row.Record.FileName, ex.Message);
+            _log.Warn($"Downloads window delete-file failed: {failure.Error}");
+            NoteText.Text = Strings.Format("Couldn_t_delete_arg0_arg1", row.Record.FileName, failure.Error);
         }
+        else
+        {
+            try
+            {
+                DownloadHistoryStore.Remove(AppPaths.DownloadsHistoryPath, row.Record, _historyCap);
+                _log.Info($"Downloaded file deleted from Downloads window: {row.Record.FileName}");
+                NoteText.Text = Strings.Format("Deleted_arg0_ac45", row.Record.FileName);
+            }
+            catch (Exception ex)
+            {
+                _log.Warn($"Downloads window delete-file failed: {ex.Message}");
+                NoteText.Text = Strings.Format("Couldn_t_delete_arg0_arg1", row.Record.FileName, ex.Message);
+            }
+        }
+        Refresh();
+    }
+
+    /// <summary>
+    /// Delete every selected file and its history entry in one go
+    /// (enhancement pack 10).
+    ///
+    /// The single-file path asks "Delete "x" from this PC?" — fine for one
+    /// file, useless for forty, where the user cannot see what they are
+    /// about to lose. This confirmation names the count and the total size,
+    /// and says how many of the files are already gone, so the number is
+    /// about what will actually happen.
+    ///
+    /// One history write for the whole batch (<see cref="DownloadHistoryStore.RemoveMany"/>)
+    /// rather than one per file, and per-file failures are collected and
+    /// reported instead of aborting the rest — a file held open by another
+    /// program must not block the other thirty-nine.
+    /// </summary>
+    private void OnDeleteSelected(object sender, RoutedEventArgs e)
+    {
+        var rows = DownloadsList.SelectedItems
+            .OfType<Row>()          // the list only ever holds Row (see Refresh)
+            .ToList();
+        if (rows.Count < 2)
+            return;
+
+        var present = rows.Where(r => File.Exists(r.Record.FullPath)).ToList();
+        var missing = rows.Count - present.Count;
+        var bytes = present.Sum(r => r.Record.SizeBytes);
+        var invoker = FocusReturn.Capture();
+        var confirm = System.Windows.MessageBox.Show(this,
+            $"Delete these {rows.Count} files from this PC?\n\n" +
+            (present.Count > 0
+                ? $"{present.Count} {(present.Count == 1 ? "file" : "files")} on disk ({DownloadText.FormatBytes(bytes)}) " +
+                  "will be deleted permanently — not sent to the Recycle Bin. "
+                : "") +
+            (missing > 0 ? $"{missing} already {(missing == 1 ? "is" : "are")} missing. " : "") +
+            "Their entries are removed from this list. This can't be undone from ArenaDesktop.",
+            "Delete selected files", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            FocusReturn.Restore(invoker);
+            return;
+        }
+
+        // The failure bookkeeping — track failures by RECORD IDENTITY,
+        // not by file name, and only drop the entries whose file is
+        // actually gone — is Core's DownloadFileDeletion policy; this
+        // window owns only the OS delete and the reporting.
+        var outcome = DownloadFileDeletion.DeleteFiles(
+            rows.Select(r => r.Record).ToList(),
+            present.Select(r => r.Record).ToList(),
+            record =>
+            {
+                try { File.Delete(record.FullPath); return null; }
+                catch (Exception ex)
+                {
+                    _log.Warn($"Downloads window bulk delete failed for {record.FileName}: {ex.Message}");
+                    return ex.Message;
+                }
+            });
+        var failedNames = outcome.Failed.Select(f => f.Record.FileName).ToList();
+        var removed = DownloadHistoryStore.RemoveMany(AppPaths.DownloadsHistoryPath, outcome.Cleared, _historyCap);
+        _log.Info($"Downloads window: bulk delete removed {removed} entries ({failedNames.Count} failed)");
+
+        NoteText.Text = failedNames.Count == 0
+            ? $"Deleted {removed} {(removed == 1 ? "entry" : "entries")}."
+            : $"Deleted {removed}; {failedNames.Count} couldn't be deleted ({string.Join(", ", failedNames.Take(3))}{(failedNames.Count > 3 ? ", …" : "")}).";
         Refresh();
     }
 
@@ -310,7 +581,11 @@ public partial class DownloadsWindow : Window
         }
         var selectedId = SelectedActive?.Id;
         var now = DateTimeOffset.Now;
-        var rows = _tracker.Snapshot()
+        var downloads = _tracker.Snapshot();
+        // A displayed relative ETA changes with the clock even without tracker events.
+        _etaTimer.IsEnabled = IsVisible && downloads.Any(download =>
+            download.State == DownloadActivityState.InProgress && download.EstimatedEnd > now);
+        var rows = downloads
             .Select(d => new ActiveRow
             {
                 Id = d.Id,
