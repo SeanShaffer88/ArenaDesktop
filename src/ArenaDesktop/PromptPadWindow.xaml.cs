@@ -193,8 +193,8 @@ public partial class PromptPadWindow : Window
         if (PastedTextPolicy.NeedsWarning(text))
         {
             var answer = MessageBox.Show(this,
-                PastedTextPolicy.WarningText(text) + "\n\nCopy it anyway?",
-                "Long prompt — prompt pad", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                PastedTextPolicy.WarningText(text) + Strings.Get("Copy_it_anyway_suffix"),
+                Strings.Get("Long_prompt_prompt_pad"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes)
             {
                 SetHint("Copy cancelled — nothing was put on the clipboard.");
