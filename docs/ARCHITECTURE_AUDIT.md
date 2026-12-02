@@ -1,55 +1,104 @@
-# Architecture audit — the Custom, Modular, Self-Contained Engineering directive
+# Architecture audit
 
-Audit date: 2026-12-01 · Tree audited: main at v0.22.1 (`65a8555`) ·
-Scope ruling: the directive applies **within** the deliberate stack —
-C# / WPF + Microsoft's WebView2 SDK (DECISIONS.md, 2026-10-20; the
-fork entry records the Core/shell split as the founding decision).
-Nothing in this audit re-opens the stack choice.
+## v0.22.2 audit (2026-12-01) — recorded finding
 
-Verdicts: **Complies** · **Gap fixed in this PR** · **Gap recorded**
-(deliberately not fixed here, with the reason) · **Not applicable by
-design** (conflicts with a recorded decision).
+The architecture audit at v0.22.2 found the Core/shell split sound, with
+one largest standing item: **command/keyboard-shortcut execution in the
+main window was a shell switch with no delegate registry.** The catalog
+of commands lived in Core (`ShortcutCatalog`, backing the Shortcuts
+window), but the main window dispatched remappable actions through its
+own `switch (action.Id)`, and the fixed key bindings through a second
+switch on WPF keys — so a command could exist in the catalog without
+the shell running it, or the reverse, with nothing testing the gap.
+`MainWindow.xaml.cs` stood at 3,611 lines.
 
-## The audit table
+## Phase 3 addendum (2026-12-01) — MainWindow refactor
 
-| # | Directive point | Verdict | Evidence |
-|---|---|---|---|
-| 1 | Surgical modularity, isolated failure domains | Complies | The founding split: `src/ArenaDesktop.Core` = all testable logic (plain .NET 10, no Windows APIs), `src/ArenaDesktop` = WPF + WebView2 shell (DECISIONS.md fork entry; docs/PROJECT_RULES.md "Frozen foundation"). Failure isolation is structural: Settings loads each section behind `Guard(...)` so one failing panel degrades to a banner, not a dead window (SettingsWindow.xaml.cs, `Guard("the profile list", …)`); the crash path is a dependency-free `CrashWindow` + crash ledger in Core (`CrashHistory.cs`) precisely so the reporter survives a broken app (DECISIONS.md). |
-| 2 | Zero dependency bloat, total ownership, zero telemetry, offline/portable | Complies | Core has **zero** `PackageReference`s (ArenaDesktop.Core.csproj is framework-only). The shell has exactly **one**: `Microsoft.Web.WebView2` 1.0.4258.31, pinned, with the bump-deliberately rule in AGENTS.md / docs/PROJECT_RULES.md and its licence in THIRD-PARTY-NOTICES.txt. The test project adds only the test SDK + xUnit. No vendored binaries exist in the repo (installer is a script, `installer/ArenaDesktop.nsi`). No telemetry or analytics code exists anywhere in `src/`; the only network the app speaks is Arena itself, update checks against its own releases, and the user's own configured providers. This table is the dependency register: one runtime dependency, justified as the first-party SDK for the platform's web view — the recorded stack decision. |
-| 3 | Headless testability, deterministic diagnostics | Complies, one gap fixed | Business logic lives in Core and the full Core suite runs headlessly (it gates this PR on a non-Windows host). **Gap fixed:** the Downloads window's file-deletion policy — failure tracking by record identity, which entries a batch outcome clears — was untestable logic inside `DownloadsWindow`; it is now Core's `DownloadFileDeletion` (Downloads.cs) with headless tests (`DownloadDeletionTests`) using a fake delete delegate. The window keeps only the OS delete and the reporting. Structured diagnostics: `DiagnosticLog` (host + path only, never full URLs — AGENTS.md rule), the audit log (`AuditLog.cs`), and structured state snapshots via the settings/profile stores. |
-| 4 | Cohesive UX, unified command architecture | Gap recorded | The registry half complies: command IDs, groups and search live in Core (`CommandPalette.All`), and docs/PROJECT_RULES.md records the operation registry — LaunchIntent + CommandLine + ArenaModes — dispatching identically from GUI, CLI and `arenadesktop://` links. The execution half is a shell switch: `MainWindow.ExecutePaletteCommand` maps IDs to the same handler methods the menus, toolbar and shortcuts call, so surfaces converge, but there is no delegate registry, and MainWindow.xaml.cs is ~5,900 lines — a known concentration, not a hidden one. Rebuilding the dispatch layer was **not** done here: it is a large refactor of working code with no behavioural gap to justify it, and this audit's scope is surgical fixes. Recorded as the audit's largest standing item. |
-| 5 | Plugin-like internal extensibility | Complies | Major capabilities sit behind uniform Core interfaces with shell adapters: `IProcessRunner` (Core `ProcessRunning.cs`; the Git and Terminal windows both consume it, the shell's `ProcessRunner` is the adapter), `ISecretProtector` (Core `ApiKeyVault.cs`; DPAPI adapter in the shell, passphrase protector in Core), providers behind `ChatClient`/`Providers.cs`, script commands behind `ScriptCommandCatalog`, rendering behind the `Rendering/` engine split in both projects. New capabilities in recent slices (shared folder, providers, script commands) were added as self-contained modules against these seams, not as edits to shared code. |
-| 6 | Narrow inter-layer interfaces — UI never mutates backend state directly | Gap fixed in part, remainder recorded | **Fixed:** the Downloads delete actions (see #3) — the window no longer owns the bookkeeping, only the OS call it is handed. **Recorded, by design:** the shell's remaining direct file calls are the OS-interaction layer doing its job with Core-built content — save-dialog writes of Core-serialized text (`SettingsStore.Export`, `LibraryExport`, Battle Lab exports), Explorer/`Process.Start` launches, and a writability probe in Settings. Two Settings handlers do move state files directly (settings backup write, SettingsWindow.xaml.cs:2267; downloads-history restore copy, :2410); both are single calls wrapped in guarded, logged handlers, and moving them buys a Core wrapper around one `File` call each — recorded, not done. |
-| 7 | FFI / platform interop quarantine | Gap fixed | Before this PR, every `DllImport`/`ComImport` in the shell lived in a dedicated adapter file (`DpapiSecretProtector`, `GlobalHotkeyManager`, `IdleTime`, `MonitorRects`, `SystemMotion`, `TaskbarProgress`, `ThemeManager`, `TrayIconRenderer`) **except one**: `FlashWindowEx` and its `FLASHWINFO` struct sat in MainWindow.xaml.cs (~5,900-line window). **Fixed:** the interop moved to the `TaskbarProgress` adapter as `TaskbarProgress.FlashTrayButton(hwnd, log)` (TaskbarProgress.cs:125); MainWindow now holds zero interop declarations. Core holds none at all (grep: no `DllImport`/`ComImport` under `src/ArenaDesktop.Core`). |
-| 8 | Per-module typed errors; no panics, no swallowed errors | Complies, minor gap fixed | Typed, actionable error results are the Core pattern (`EncryptedExportError`, `DownloadDeletionFailure`, guarded result types throughout). Deliberate swallows exist as a documented resilience pattern — a subsystem that must never take the app down (audit log, announcer, crash presenter) — and the codebase convention is that every one states its reason in a comment. **Fixed:** seven bare one-line catches that lacked the reason now carry it (`ApiKeyVault.GetKey`, `AuditLog.Read`, `NotificationCentre.Load`, `Reliability` cache scan, shell `DownloadTracker.SafeUri`, `WebPrivacyGateway` ×2). No behaviour changed. Catches whose fallback value is itself surfaced to the user (a status line, an "(unknown version)" string) were left as they are — the fallback is the message. |
-| 9 | Failure isolation: background/slow work never stalls the UI thread | Complies, one minor item recorded | No blocking waits exist in `src/` (no `.Result`, `.Wait()`, `GetAwaiter().GetResult()`); updates are async end to end (`UpdateService.CheckAsync` / `DownloadAndVerifyAsync`); downloads are event-driven and coalesced on the dispatcher (DECISIONS.md, 2026-11-05). The only `Thread.Sleep` in the codebase is Core's bounded 15 ms×attempt backoff inside `Storage`'s atomic-swap retry. **Recorded minor:** `LogViewerWindow.Reload()` reads the log file synchronously on the UI thread; the read is bounded by the log's own 1 MB rotation cap (Core `AppPaths`), so the worst case is a ~1 MB read on window open — noted, not reworked. |
-| 10 | Custom UI/rendering built from the ground up; zero framework UI | Not applicable by design | This is the one directive point that conflicts with a recorded decision rather than with a gap: the shell is deliberately WPF + WebView2 (DECISIONS.md, 2026-10-20 — the first-party SDK for a single-platform WebView shell; AGENTS.md records the deviation from the house Rust default and forbids "fixing" the stack without revisiting the decision with the user). Within the stack, the directive's intent is honoured: the shell owns its templates and palettes (App.xaml theme tokens; the shell-owned ComboBox template, DECISIONS.md 2026-12-01), and custom rendering exists where it pays (the `Rendering/` streaming engine). A ground-up UI rewrite is a product decision, not an audit fix. |
+No behaviour change, no UI redesign, no string changes. Three moves:
 
-## What this PR changed
+### 1. The catalog is now a registry (Core)
 
-- `src/ArenaDesktop.Core/Downloads.cs` — new `DownloadFileDeletion`
-  policy (+ `DownloadDeletionOutcome` / `DownloadDeletionFailure`).
-- `src/ArenaDesktop/DownloadsWindow.xaml.cs` — both Delete actions
-  route through the Core policy; the window owns the OS delete, the
-  confirmation, and the reporting only.
-- `tests/ArenaDesktop.Core.Tests/DownloadDeletionTests.cs` — new:
-  identity-not-name failure matching, same-path-different-time
-  identity, missing files cleared without an attempt, all-success and
-  single-failure outcomes.
-- `src/ArenaDesktop/TaskbarProgress.cs` — `FlashTrayButton`, the
-  FlashWindowEx interop's new home.
-- `src/ArenaDesktop/MainWindow.xaml.cs` — interop removed;
-  `FlashTaskbarButton` delegates to the adapter.
-- Reason comments on seven previously bare catches (see #8).
-- This audit, a DECISIONS.md entry, and the CHANGELOG entry.
+`ShortcutCatalog` (in `src/ArenaDesktop.Core/Accessibility.cs`, the
+existing catalog the Shortcuts window already rendered — extended, not
+duplicated) gained:
 
-## Standing items left by this audit
+- a **Category** on every entry (`App`, `Page`, `Window`,
+  `Arena modes`),
+- **lookup/filter**: `Search(query)` over name, id, category, and
+  gestures, and `ByCategory(category)`,
+- **`ResolveGesture(gesture, overrides)`**: which command a gesture
+  runs, remappable-effective first, then fixed — the dispatch order the
+  shell always used, now headless-testable,
+- **`ValidateCatalog(actions)`**: duplicate-id guard plus blank
+  id/name, missing-gesture, and unparseable-gesture checks.
 
-1. Command execution is a shell switch over a Core registry, and
-   MainWindow.xaml.cs is ~5,900 lines (#4). Any future split should
-   follow the existing adapter pattern, one surface at a time.
-2. Two single-call state-file moves remain in Settings handlers (#6).
-3. The Log Viewer's bounded synchronous log read (#9).
-4. Windows runtime remains **Unverified** for everything in this PR:
-   the gate proves build + Core behaviour; the moved interop and the
-   rewired Delete actions have not run on a real Windows desktop.
+### 2. The shell keeps only a delegate map
+
+New `src/ArenaDesktop/MainWindow.Commands.cs`: a single dictionary
+from catalog id to the window method that performs the command
+(mode commands are registered in a loop over Core's `ArenaModes`).
+`TryRemappedShortcut` now resolves through Core and executes through
+the map — the old `switch (action.Id)` is gone. `OnPreviewKeyDown`
+translates WPF keys to catalog ids (a small key→id table for the Ctrl
+bindings, preserving the long-standing numpad aliases and the
+Ctrl+Shift+T special case) and executes through the same map. Escape
+stays contextual (find bar → focus mode → full screen, in that order)
+as the `escape` delegate.
+
+A Core drift-guard test (`ShellCommandRegistryTests`) reads
+`MainWindow.Commands.cs` and pins that the registered delegate ids and
+the catalog ids are exactly the same set, both ways — the same
+source-reading pattern as the existing Help catalog and XAML
+accessibility tests.
+
+### 3. Partial-class splits
+
+Two cohesive groups moved verbatim out of `MainWindow.xaml.cs`:
+
+- `MainWindow.Layout.cs` — shell-layout application (Standard /
+  Compact Focus / Left Rail), focus mode, full screen.
+- `MainWindow.Navigation.cs` — Back/Forward/Reload/Home, zoom,
+  history dropdowns, and Arena-mode navigation.
+
+### Before / after
+
+| File | Before | After |
+|---|---|---|
+| `src/ArenaDesktop/MainWindow.xaml.cs` | 3,611 | 3,172 |
+| `src/ArenaDesktop/MainWindow.Commands.cs` | — | 200 |
+| `src/ArenaDesktop/MainWindow.Layout.cs` | — | 163 |
+| `src/ArenaDesktop/MainWindow.Navigation.cs` | — | 185 |
+
+Honest framing: total shell code is essentially unchanged (the
+Commands file is slightly larger than the code it replaced because the
+registry is explicit). The win is not the ~440 lines moved out of the
+main file; it is that command dispatch is now a Core-tested registry
+with a drift guard, and two responsibilities read as their own files.
+Pure file-splitting on its own would not have been worth reporting as
+progress.
+
+### What deliberately remains in MainWindow, and why
+
+- **WebView lifecycle and recovery** (init, process-failed, watchdog,
+  suspend/resume): deeply interleaved with window state, timers, and
+  the browser control; extracting it would mean passing a wide state
+  surface across a boundary and risking behaviour changes. It is the
+  natural next extraction if it is ever done — as a controller owning
+  the WebView control, in its own slice.
+- **Downloads status / taskbar progress**: small, and bound to the
+  `DownloadTracker` events and window chrome in many places.
+- **Profile switching**: entangled with the settings-save/restart
+  flow shared with the Settings window.
+- **Window state/geometry persistence**: a handful of methods tied to
+  the constructor and closing path.
+- `SettingsWindow.xaml.cs` (2,021 lines) was out of scope for this
+  phase.
+
+### Gate
+
+Release build of the full solution: clean, zero warnings/errors
+(including the FlaUI UiTests project compiling). Full Core test suite
+via the xUnit console runner: pass. Windows runtime behaviour:
+Unverified (no Windows machine in this environment; the split is
+verbatim moves plus the registry rewrite, and the UiTests in CI cover
+the shell workflows on windows-latest).
