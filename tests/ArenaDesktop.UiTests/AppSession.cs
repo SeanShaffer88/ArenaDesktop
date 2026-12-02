@@ -1,0 +1,150 @@
+using System.Diagnostics;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Tools;
+using FlaUI.UIA3;
+
+namespace ArenaDesktop.UiTests;
+
+/// <summary>
+/// One launched ArenaDesktop instance, isolated from the developer's real
+/// profile, plus the UIA plumbing every test shares.
+///
+/// Isolation, honestly stated:
+/// - Settings, download history, Battle Lab data and logs are redirected
+///   to a fresh temp folder through the app's own test hook,
+///   ARENADESKTOP_HOME (see Core's AppPaths — the env override outranks
+///   even the portable marker, precisely so tests can do this).
+/// - The temp folder is pre-seeded with a settings.json that marks the
+///   first-run wizard completed and What's New off, so no modal first-run
+///   dialog can block automation.
+/// - What is NOT isolated: the WebView2 profile stays under
+///   %LOCALAPPDATA%\ArenaDesktop (AppPaths does not redirect it). The
+///   tests never sign in and never read page content, so the shared
+///   profile is only ever an anonymous, not-signed-in browser profile —
+///   but a test run can create/refresh those anonymous profile files.
+/// - The app is single-instance (a named mutex): tests run sequentially
+///   (see AssemblyInfo) and each test kills only the process it started.
+///   A second launch while one is running is not a new instance at all —
+///   it hands a "show the window" intent to the running one and exits;
+///   the tray test uses exactly that as its show/hide mechanism.
+/// </summary>
+internal sealed class AppSession : IDisposable
+{
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+
+    public required Application App { get; init; }
+    public required UIA3Automation Automation { get; init; }
+    public required string HomeDir { get; init; }
+    public required string ExePath { get; init; }
+
+    public Window MainWindow => App.GetMainWindow(Automation, DefaultTimeout)
+        ?? throw new TimeoutException("The main window did not appear.");
+
+    /// <summary>
+    /// Finds the app executable: ARENADESKTOP_EXE wins; otherwise the
+    /// published output the ui-tests CI job stages at publish/win-x64
+    /// (relative to the repo root), then the shell's own Release build.
+    /// </summary>
+    public static string ResolveExePath()
+    {
+        var fromEnv = Environment.GetEnvironmentVariable("ARENADESKTOP_EXE");
+        if (!string.IsNullOrWhiteSpace(fromEnv) && File.Exists(fromEnv))
+            return Path.GetFullPath(fromEnv);
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var published = Path.Combine(dir.FullName, "publish", "win-x64", "ArenaDesktop.exe");
+            if (File.Exists(published))
+                return published;
+            var built = Path.Combine(dir.FullName, "src", "ArenaDesktop", "bin", "Release",
+                "net10.0-windows", "win-x64", "ArenaDesktop.exe");
+            if (File.Exists(built))
+                return built;
+            var builtAny = Path.Combine(dir.FullName, "src", "ArenaDesktop", "bin", "Release",
+                "net10.0-windows", "ArenaDesktop.exe");
+            if (File.Exists(builtAny))
+                return builtAny;
+            dir = dir.Parent;
+        }
+        throw new FileNotFoundException(
+            "ArenaDesktop.exe not found. Publish first " +
+            "(dotnet publish src/ArenaDesktop -c Release -r win-x64 -o publish/win-x64) " +
+            "or set ARENADESKTOP_EXE to the executable path.");
+    }
+
+    /// <summary>Launches the app with an isolated ARENADESKTOP_HOME and any extra CLI flags.</summary>
+    public static AppSession Launch(params string[] args)
+    {
+        var exe = ResolveExePath();
+        var home = Path.Combine(Path.GetTempPath(), "ArenaDesktop.UiTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(home);
+
+        // Pre-seed settings: first-run wizard completed (no modal on
+        // startup) and What's New suppressed (same reason). Schema 2 is
+        // the current settings schema the app upgrades to on load.
+        File.WriteAllText(Path.Combine(home, "settings.json"),
+            """{"schemaVersion":2,"firstRunCompleted":true,"showWhatsNew":false}""");
+
+        var startInfo = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(exe)!,
+        };
+        foreach (var arg in args)
+            startInfo.ArgumentList.Add(arg);
+        startInfo.Environment["ARENADESKTOP_HOME"] = home;
+
+        var automation = new UIA3Automation();
+        var app = Application.Launch(startInfo);
+        app.WaitWhileMainHandleIsMissing(DefaultTimeout);
+        return new AppSession { App = app, Automation = automation, HomeDir = home, ExePath = exe };
+    }
+
+    /// <summary>
+    /// Starts a second process for the same exe: the app's single-instance
+    /// contract turns this into a "show the window" hand-off to the
+    /// running instance (the same route a tray double-click or the global
+    /// hotkey takes). The second process exits on its own.
+    /// </summary>
+    public void RelaunchToShowWindow()
+    {
+        var startInfo = new ProcessStartInfo(ExePath)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(ExePath)!,
+        };
+        startInfo.Environment["ARENADESKTOP_HOME"] = HomeDir;
+        using var second = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Second launch did not start.");
+        second.WaitForExit((int)DefaultTimeout.TotalMilliseconds);
+    }
+
+    /// <summary>Finds a top-level window of this app by title, waiting for it.</summary>
+    public Window WaitForWindow(string title) =>
+        Retry.WhileNull(
+            () => App.GetAllTopLevelWindows(Automation).FirstOrDefault(w => w.Title == title),
+            DefaultTimeout).Result
+        ?? throw new TimeoutException($"Window '{title}' did not appear.");
+
+    /// <summary>Finds a descendant by AutomationId within a root element, waiting for it.</summary>
+    public static AutomationElement WaitForById(AutomationElement root, string automationId) =>
+        Retry.WhileNull(
+            () => root.FindFirstDescendant(cf => cf.ByAutomationId(automationId)),
+            DefaultTimeout).Result
+        ?? throw new TimeoutException($"Element with AutomationId '{automationId}' did not appear.");
+
+    public void Dispose()
+    {
+        try { App.Close(); } catch { /* already gone — Kill below is the backstop */ }
+        try
+        {
+            if (!App.HasExited)
+                App.Kill();
+        }
+        catch { /* the process this test started is gone; nothing else is ever killed */ }
+        Automation.Dispose();
+        try { Directory.Delete(HomeDir, recursive: true); } catch { /* temp litter is harmless */ }
+    }
+}
