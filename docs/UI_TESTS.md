@@ -45,14 +45,14 @@ are ever touched.
 |---|---|
 | `SettingsOpensAndSectionsLoad` | Ctrl+, opens Settings; the sections panel and its section registry (Behavior … Appearance …) really loaded; no "could not be shown" load-failure banner anywhere in the window. |
 | `SettingsComboBoxSelectionIsVisibleText` | **The ComboBox regression test.** Picks a new item in the Appearance theme ComboBox and reads the selection back through UIA: the selected item and the control's exposed text must be the chosen item, non-empty. |
-| `CommandPaletteOpensAndFilters` | The shell's type-to-filter command list — the Keyboard shortcuts window (Ctrl+/). ArenaDesktop has no Ctrl+K palette; this window is the searchable list over its command surface. Asserts the list populates, then filters when a query is typed. |
+| `CommandPaletteOpensAndFilters` | The command palette (Ctrl+K, Core's CommandPalette catalogue) opens over the main window; asserts the command list populates, then filters to fewer rows when a query is typed. |
 | `DownloadsWindowOpens` | Downloads opens via `--downloads`; the active list and the searchable history list exist. |
-| `BattleLabOpens` | Battle Lab opens via `--battle-lab`; the prompt library is populated (a first run seeds sample prompts). |
+| `BattleLabOpens` | Battle Lab opens via `--battle-lab` as a pane inside the main window (not a window of its own since v0.8.0); the prompt library is populated (a first run seeds sample prompts). |
 | `TrayIconPresent` | The tray show/hide cycle: closing the main window hides it while the process stays alive (close-to-tray is the default), and a second launch — the show-the-window hand-off the tray double-click and global hotkey share — brings it back. |
 
 Stable `AutomationId`s for the controls these tests use were added to
 the shell XAML (MainWindow, SettingsWindow, DownloadsWindow,
-BattleLabWindow, ShortcutsWindow), following the shell's existing
+BattleLabView, CommandPaletteWindow), following the shell's existing
 `AutomationProperties.Name` practice.
 
 ## Honest limits
