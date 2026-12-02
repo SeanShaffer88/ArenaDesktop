@@ -323,7 +323,24 @@ public static class RedactionAudit
     private static readonly Regex Email = new(
         @"\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b", RegexOptions.Compiled);
     private static readonly Regex CredentialAssignment = new(
-        @"(?i)\b(bearer|access[_\s-]?token|api[_\s-]?key|password|passwd|secret|session[_\s-]?id|auth[_\s-]?token)\b\s*[:=]\s*\S+",
+        @"(?i)\b(bearer|access[_\s-]?token|api[_\s-]?key|password|passwd|secret|session[_\s-]?id|auth[_\s-]?token|refresh[_\s-]?token|client[_\s-]?secret|token)\b\s*[:=]\s*\S+",
+        RegexOptions.Compiled);
+    // An Authorization header, with or without a scheme word:
+    // "Authorization: Bearer abc…" / "Authorization: Basic dXNlcg…" /
+    // "Authorization: abc…". The header name (and scheme) survive —
+    // they say what KIND of credential it was, never its value.
+    private static readonly Regex AuthorizationHeader = new(
+        @"(?i)\b(authorization)(\s*:\s*)(bearer|basic)?\s*\S+",
+        RegexOptions.Compiled);
+    // A bare scheme + credential with no header around it
+    // ("…sent Bearer abcdef123456…").
+    private static readonly Regex SchemeCredential = new(
+        @"(?i)\b(bearer|basic)\s+[A-Za-z0-9+/=._\-]{8,}",
+        RegexOptions.Compiled);
+    // A JSON credential field: {"api_key": "…", "password": "…"} —
+    // the field name survives, the value does not.
+    private static readonly Regex JsonCredentialField = new(
+        "(?i)(\"(?:api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|session[_-]?id|token)\"\\s*:\\s*\")[^\"]*\"",
         RegexOptions.Compiled);
     private static readonly Regex LongToken = new(
         @"\b[A-Za-z0-9+/=_-]{40,}\b", RegexOptions.Compiled);
@@ -354,7 +371,13 @@ public static class RedactionAudit
             var lineNumber = i + 1;
             if (UrlWithQuery.IsMatch(line))
                 findings.Add(new RedactionFinding(lineNumber, UrlWithQueryCategory, DescribeCategory(UrlWithQueryCategory)));
-            if (CredentialAssignment.IsMatch(line))
+            // Credential shapes are checked with URLs stripped to
+            // host+path first: a "?token=…" inside a URL is the URL
+            // finding above, not a second credential finding.
+            var lineNoUrls = UrlWithQuery.Replace(line,
+                m => UrlParts.Match(m.Value).Groups[1].Value);
+            if (CredentialAssignment.IsMatch(lineNoUrls) || AuthorizationHeader.IsMatch(lineNoUrls)
+                || SchemeCredential.IsMatch(lineNoUrls) || JsonCredentialField.IsMatch(lineNoUrls))
                 findings.Add(new RedactionFinding(lineNumber, CredentialCategory, DescribeCategory(CredentialCategory)));
             if (Email.IsMatch(line))
                 findings.Add(new RedactionFinding(lineNumber, EmailCategory, DescribeCategory(EmailCategory)));
@@ -374,6 +397,12 @@ public static class RedactionAudit
         if (string.IsNullOrEmpty(text))
             return text;
         var result = UrlWithQuery.Replace(text, m => UrlParts.Match(m.Value).Groups[1].Value);
+        result = JsonCredentialField.Replace(result, m => $"{m.Groups[1].Value}[redacted]\"");
+        result = AuthorizationHeader.Replace(result, m =>
+            m.Groups[3].Success
+                ? $"{m.Groups[1].Value}{m.Groups[2].Value}{m.Groups[3].Value} [redacted]"
+                : $"{m.Groups[1].Value}{m.Groups[2].Value}[redacted]");
+        result = SchemeCredential.Replace(result, m => $"{m.Groups[1].Value} [redacted]");
         result = CredentialAssignment.Replace(result, m =>
             $"{m.Groups[1].Value} = [redacted]");
         result = Email.Replace(result, "[redacted email]");
