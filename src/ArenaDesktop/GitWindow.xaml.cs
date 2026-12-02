@@ -59,7 +59,7 @@ public partial class GitWindow : Window
         {
             if (!await _git.IsRepositoryAsync())
             {
-                StatusText.Text = "That folder is not a git working tree.";
+                StatusText.Text = Strings.Get("That_folder_is_not_a_git");
                 FilesList.ItemsSource = null;
                 return;
             }
@@ -117,14 +117,14 @@ public partial class GitWindow : Window
 
     private async void OnStage(object sender, RoutedEventArgs e)
     {
-        if (_git is null || SelectedPaths.Count == 0) { StatusText.Text = "Select file(s) first (Ctrl/Shift-click for several)."; return; }
+        if (_git is null || SelectedPaths.Count == 0) { StatusText.Text = Strings.Get("Select_file_s_first_Ctrl_Shift"); return; }
         var paths = SelectedPaths;
         await RunAndRefresh(() => _git.StageAsync(paths), "Stage");
     }
 
     private async void OnUnstage(object sender, RoutedEventArgs e)
     {
-        if (_git is null || SelectedPaths.Count == 0) { StatusText.Text = "Select file(s) first."; return; }
+        if (_git is null || SelectedPaths.Count == 0) { StatusText.Text = Strings.Get("Select_file_s_first"); return; }
         var paths = SelectedPaths;
         await RunAndRefresh(() => _git.UnstageAsync(paths), "Unstage");
     }
@@ -132,7 +132,7 @@ public partial class GitWindow : Window
     private async void OnCommit(object sender, RoutedEventArgs e)
     {
         if (_git is null) return;
-        if (string.IsNullOrWhiteSpace(CommitBox.Text)) { StatusText.Text = "Write a commit message first."; return; }
+        if (string.IsNullOrWhiteSpace(CommitBox.Text)) { StatusText.Text = Strings.Get("Write_a_commit_message_first"); return; }
         var message = CommitBox.Text;
         await RunAndRefresh(() => _git.CommitAsync(message), "Commit");
         CommitBox.Text = "";
