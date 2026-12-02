@@ -73,6 +73,12 @@
                                 Click="OnCopySummary"
                                 ToolTip="{loc:Loc Copy_the_whole_pass_verdicts_and}"
                                 AutomationProperties.Name="{loc:Loc Copy_summary}"/>
+                        <!-- v0.14.0: the pass as a file, so a recording can be
+                             attached to a bug report or kept next to a build. -->
+                        <Button x:Name="ExportSummaryButton" Content="{loc:Loc Export_report}" Height="28" Margin="0,6,0,0"
+                                Click="OnExportSummary"
+                                ToolTip="{loc:Loc Save_the_pass_as_Markdown_md}"
+                                AutomationProperties.Name="{loc:Loc Export_the_field_pass_report}"/>
                         <Button Content="{loc:Loc Start_over}" Height="28" Margin="0,6,0,0" Click="OnReset"
                                 ToolTip="{loc:Loc Clear_every_verdict_and_note_and}"
                                 AutomationProperties.Name="{loc:Loc Start_the_field_pass_over}"/>
