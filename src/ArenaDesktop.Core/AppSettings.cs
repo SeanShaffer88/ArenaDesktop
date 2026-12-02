@@ -63,6 +63,9 @@ public sealed class AppSettings
     /// <summary>When true, closing the window hides to the tray instead of exiting. Default since v0.1.3 (SEAN's direction after field verification); existing installs keep their saved value.</summary>
     public bool CloseToTray { get; set; } = true;
 
+    /// <summary>Simple Mode: hide Battle Lab and the prompt pad, disable the command palette, and cut the tray menu down to Open and Exit. Off by default; the policy is <see cref="SimpleModePolicy"/>. A plain on/off preference, so Sanitized() needs no repair for it.</summary>
+    public bool SimpleMode { get; set; }
+
     /// <summary>Start with Windows (HKCU Run). Off by default; user opt-in only.</summary>
     public bool StartWithWindows { get; set; }
 
@@ -184,6 +187,45 @@ public sealed class AppSettings
     /// <summary>Toolbar items the user hid (S5 #45). Sanitized by ToolbarLayout (Back can never be hidden).</summary>
     public List<string> ToolbarHidden { get; set; } = new();
 
+    // Enhancement pack (v0.4.0): pinned mode + toolbar dimming.
+    /// <summary>
+    /// The pinned mode (enhancement pack): one Arena mode the app can
+    /// jump back to from the status bar and the ⋯ menu, and names in the
+    /// Diagnostics session block. Null = nothing pinned, which is the
+    /// default so the status line stays as quiet as it has always been.
+    /// Sanitized by <see cref="PinnedMode.Sanitize"/>; a pinned mode never
+    /// changes what a launch opens on its own.
+    /// </summary>
+    public string? PinnedModeId { get; set; }
+
+    /// <summary>
+    /// Dim the toolbar while the Arena page has keyboard focus
+    /// (enhancement pack). Off by default — the existing look is the
+    /// touchstone; this is an opt-in for a quieter shell. The toolbar
+    /// returns to full strength on hover or when the shell takes focus,
+    /// and the page itself is never affected (see <see cref="ShellQuiet"/>).
+    /// </summary>
+    public bool DimToolbarWhenReading { get; set; }
+
+    /// <summary>
+    /// Minutes before a copied prompt is cleared from the clipboard
+    /// (hardening pack). 0 = never clear, which is the default: the
+    /// clipboard is shared state, and silently emptying it is the kind of
+    /// surprise a default must not spring. Sanitized by
+    /// <see cref="ClipboardLifetime.Sanitize"/>; the app only ever clears
+    /// text it put there itself.
+    /// </summary>
+    public int ClipboardClearMinutes { get; set; }
+
+    /// <summary>
+    /// Announce status-bar outcomes to assistive technology (hardening
+    /// pack). Off by default — the three existing announcements
+    /// (downloads, updates) stay unconditional, and this only widens the
+    /// polite live region to ordinary outcomes like a failed copy. A
+    /// screen-reader user turns it on; everyone else never hears a thing.
+    /// </summary>
+    public bool SpeakStatusMessages { get; set; }
+
     // Modes pack (v0.3.0): startup mode + favorite modes.
     /// <summary>
     /// Which Arena mode a launch opens with when it would otherwise
@@ -212,11 +254,11 @@ public sealed class AppSettings
     public List<string> FavoriteModeIds { get; set; } = new();
 
     // Settings-window memory (v0.9.0, S5 #48).
-    /// <summary>The Settings section last in view (a SettingsSearch section id), so Settings reopens where it was left. Sanitized to a known id or null.</summary>
+    /// <summary>The last selected Settings section (a SettingsSearch section id), so Settings reopens where it was left. Sanitized to a known id or null.</summary>
     public string? SettingsLastSection { get; set; }
 
-    /// <summary>Settings window width in pixels (S5 #48). Sanitized to a sane range; the default matches the window's long-standing width.</summary>
-    public double SettingsWindowWidth { get; set; } = 480;
+    /// <summary>Settings window width in pixels (S5 #48). Sanitized to a sane range; the default accommodates the left navigation and section page.</summary>
+    public double SettingsWindowWidth { get; set; } = 860;
 
     /// <summary>Settings window height in pixels (S5 #48); 0 = the window's default height. Sanitized to 0 or a sane range.</summary>
     public double SettingsWindowHeight { get; set; }
@@ -276,6 +318,15 @@ public sealed class AppSettings
     public bool AppLockOnTrayHide { get; set; } = true;
 
     /// <summary>
+    /// Lock after this many minutes with no input anywhere on the PC
+    /// (enhancement pack 10). 0 = never, which is the default: the other
+    /// two lock paths are already on, and a lock that surprises someone
+    /// mid-read is worse than one they asked for. Only ever acts when the
+    /// app lock has a valid credential — see <see cref="IdleLock"/>.
+    /// </summary>
+    public int AppLockIdleMinutes { get; set; } = IdleLock.NeverMinutes;
+
+    /// <summary>
     /// Set by <see cref="Sanitized"/> when it had to disable a broken
     /// app-lock record (enabled but missing/malformed), so the shell
     /// can log the repair. Not persisted (JsonIgnore) — it's a
@@ -330,6 +381,36 @@ public sealed class AppSettings
     /// </summary>
     public List<string> PendingProfileFolderDeletions { get; set; } = new();
 
+    // BYOK providers (completeness slice B1/B2). Config only — the
+    /// keys themselves live in the ApiKeyVault, never in this file.
+    /// <summary>Configured bring-your-own-key and local-model providers.</summary>
+    public List<ChatProviderConfig> ChatProviders { get; set; } = new();
+
+    /// <summary>The developer project folder (completeness slice C): the Git panel's and terminal's home. Null = not chosen.</summary>
+    public string? ProjectFolder { get; set; }
+
+    // Shared folder (2026-12-01): the scoped bridge exception — see
+    // DECISIONS.md and SECURITY.md. Two plain fields, so the settings
+    // schema stays at version 1 (missing fields load as the defaults:
+    // off, no folder — exactly the pre-bridge behaviour).
+    /// <summary>Share one local folder with the Arena page, read-only, through the scoped bridge. Off by default; only meaningful with <see cref="SharedFolderPath"/> set.</summary>
+    public bool SharedFolderEnabled { get; set; }
+
+    /// <summary>The one folder the bridge exposes. Null = none picked. Sanitized like <see cref="ProjectFolder"/> (trimmed, blank = null); existence is checked per call by the service, not here.</summary>
+    public string? SharedFolderPath { get; set; }
+
+    /// <summary>Open browser tabs per profile (completeness slice D1), restored on the next launch.</summary>
+    public Dictionary<string, TabSet> OpenTabsByProfile { get; set; } = new();
+
+    /// <summary>Notification-centre categories the user has muted (completeness slice D3), by category name.</summary>
+    public List<string> MutedNotificationCategories { get; set; } = new();
+
+    /// <summary>Shell UI language (completeness slice D4): "" / "system" follows Windows; a culture name pins it. Only English tables ship today.</summary>
+    public string UiLanguage { get; set; } = "";
+
+    /// <summary>User-defined script commands (completeness slice D5) — the palette's Scripts family.</summary>
+    public List<ScriptCommand> ScriptCommands { get; set; } = new();
+
     /// <summary>Legacy shared last-page (pre-v0.3.1). Migrated into LastUrlByProfile for the default profile on load, then cleared.</summary>
     public string? LastUrl { get; set; }
 
@@ -366,6 +447,17 @@ public sealed class AppSettings
         else
             DownloadsFolder = DownloadsFolder.Trim();
         DownloadHistoryCap = DownloadHistoryStore.SanitizeCap(DownloadHistoryCap);
+        ChatProviders = ChatProviderCatalog.Sanitize(ChatProviders);
+        if (string.IsNullOrWhiteSpace(ProjectFolder)) ProjectFolder = null;
+        else ProjectFolder = ProjectFolder.Trim();
+        if (string.IsNullOrWhiteSpace(SharedFolderPath)) SharedFolderPath = null;
+        else SharedFolderPath = SharedFolderPath.Trim();
+        OpenTabsByProfile ??= new Dictionary<string, TabSet>();
+        foreach (var key in OpenTabsByProfile.Keys.ToList())
+            OpenTabsByProfile[key] = TabSet.Sanitize(OpenTabsByProfile[key]);
+        MutedNotificationCategories = NotificationStore.SanitizeMuted(MutedNotificationCategories);
+        UiLanguage = ShellStrings.SanitizeUiLanguage(UiLanguage);
+        ScriptCommands = ScriptCommandCatalog.Sanitize(ScriptCommands);
         if (!Enum.IsDefined(CollisionPolicy))
             CollisionPolicy = DownloadCollisionPolicy.AutoRename;
         // S4: the suspend timeout must be one of the offered options,
@@ -400,6 +492,11 @@ public sealed class AppSettings
         // longer exist and ids that name no mode.
         StartupMode = StartupModes.Sanitize(StartupMode);
         FavoriteModeIds = FavoriteModes.Sanitize(FavoriteModeIds);
+        // Enhancement pack (v0.4.0): the pinned mode must name a real
+        // mode (anything else reads as "nothing pinned"), and dimming
+        // the toolbar is a plain on/off preference.
+        PinnedModeId = PinnedMode.Sanitize(PinnedModeId);
+        ClipboardClearMinutes = ClipboardLifetime.Sanitize(ClipboardClearMinutes);
         LastModeIdByProfile ??= new Dictionary<string, string>();
         foreach (var key in LastModeIdByProfile.Keys.ToList())
         {
@@ -453,7 +550,11 @@ public sealed class AppSettings
             AppLockIterations = 0;
             AppLockWasRepaired = true;
         }
-        SettingsWindowWidth = SettingsWindowWidth is >= 420 and <= 2000 ? SettingsWindowWidth : 480;
+        // Enhancement pack 10: an out-of-range idle delay reads as "never"
+        // rather than being clamped up — a hand-edited 600 must not quietly
+        // become a two-hour lock the user never chose.
+        AppLockIdleMinutes = IdleLock.Sanitize(AppLockIdleMinutes);
+        SettingsWindowWidth = SettingsWindowWidth is >= 800 and <= 2000 ? SettingsWindowWidth : 860;
         SettingsWindowHeight = SettingsWindowHeight == 0 || SettingsWindowHeight is >= 400 and <= 2000
             ? SettingsWindowHeight
             : 0;
@@ -563,29 +664,17 @@ public static class SettingsStore
         }
         catch (Exception)
         {
-            try
-            {
-                var backup = $"{path}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}";
-                File.Copy(path, backup, overwrite: false);
-            }
-            catch
-            {
-                // Best effort only — returning defaults is the contract.
-            }
+            // Best effort only — returning defaults is the contract.
+            CorruptFile.Preserve(path, DateTimeOffset.Now);
             return new AppSettings();
         }
     }
 
-    public static void Save(string path, AppSettings settings)
-    {
-        var dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir))
-            Directory.CreateDirectory(dir);
-
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Options));
-        File.Move(tmp, path, overwrite: true);
-    }
+    public static void Save(string path, AppSettings settings) =>
+        // AtomicFile owns the temp-file dance (unique temp name, retried
+        // swap, cleanup on failure) so every store in the app writes the
+        // same way — hardening pack.
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(settings, Options));
 
     // Settings export / import (v0.4.0): the same JSON the app itself
     // writes, so a backup made by any build loads in any other. Import
