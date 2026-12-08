@@ -100,3 +100,30 @@ and the raw repeats, not only the summary. A later version whose
 numbers move more than ~10% against the recorded baseline is a
 regression to explain in the changelog, not a number to quietly
 replace.
+
+### 4. The launch self-measurement (automatic)
+
+The app measures one launch by itself. At the first completed
+navigation of a launch — once per launch, with no timer and no
+polling — it captures a single record: the time from process start
+to that navigation, the working set at that moment (the app plus
+its WebView2 processes), and the number of open tabs. The record
+goes to two places:
+
+- one `[launch]` line in `run.log` (written through the session
+  log's redactor, like every `run.log` line), and
+- the Diagnostics report, under "Launch measurement (this run, at
+  first page load)" — so **⋯ → Help → Diagnostics → Copy report**
+  carries it out with the rest of the report.
+
+How to use it: launch the app, let the first page load, then copy
+the Diagnostics report or read the `[launch]` line in `run.log`.
+Three launches give the three repeats the cold-startup row asks
+for, with no stopwatch. The record's memory figure is the working
+set at first page load, not after 5 minutes idle — the idle row
+still needs method 2 above, and the two figures must not be mixed.
+
+Until a real Windows run writes the first `[launch]` line, the
+baseline above stays **not yet measured**. The first field pass
+fills the table from these records and from methods 2 and 3, with
+the machine, build and date named, exactly as the table requires.

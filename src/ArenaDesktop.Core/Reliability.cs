@@ -797,6 +797,15 @@ public sealed class DiagnosticsData
     public IReadOnlyList<string>? ReadinessLines { get; init; }
 
     /// <summary>
+    /// This launch's self-measurement (first page time, the working
+    /// set at that moment, the open tab count), captured once at first
+    /// navigation. Optional: a report composed before the first
+    /// navigation completes — or by a caller that doesn't capture —
+    /// keeps its previous shape.
+    /// </summary>
+    public LaunchMeasurement? Launch { get; init; }
+
+    /// <summary>
     /// How many times settings were written, deferred and coalesced this
     /// session (hardening pack). Settings are saved on every checkbox
     /// flip, so a report that counts the writes shows at a glance whether
@@ -905,6 +914,15 @@ public static class DiagnosticsReport
             else
                 foreach (var error in errors)
                     lines.Add("  " + error);
+        }
+        // The launch self-measurement sits directly above the startup
+        // history: it is this run's own entry in that story, with the
+        // memory and tab count the history rows don't carry.
+        if (data.Launch is { } launch)
+        {
+            lines.Add("");
+            lines.Add("Launch measurement (this run, at first page load)");
+            lines.Add("  " + launch.Describe());
         }
         lines.Add("");
         lines.Add("Startup (this PC, most recent first)");

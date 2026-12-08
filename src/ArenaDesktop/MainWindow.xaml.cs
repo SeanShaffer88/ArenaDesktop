@@ -142,6 +142,7 @@ public partial class MainWindow : Window
     private string? _lastGoodUrl;
     private MemorySnapshot? _memBeforeSuspend;
     private MemorySnapshot? _memAfterResume;
+    private LaunchMeasurement? _launchMeasurement;
     private RuntimeHealthResult? _runtimeHealth;
 
     /// <summary>True while the app lock is engaged (the shell checks this before showing any content surface).</summary>
@@ -3656,6 +3657,7 @@ public partial class MainWindow : Window
             Runtime = _runtimeHealth ?? RuntimeHealthCheck.EvaluateCurrent(),
             Proxy = ProxyReader.Read(),
             Memory = currentMemory,
+            Launch = _launchMeasurement,
             MemoryBeforeSuspend = _memBeforeSuspend,
             MemoryAfterResume = _memAfterResume,
             StartupRuns = runs,
