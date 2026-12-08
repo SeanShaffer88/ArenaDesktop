@@ -133,14 +133,19 @@ function Get-IcoPngFrame([string]$path, [int]$width = 0) {
 }
 
 # The width/height of a PNG's IHDR (big-endian, offsets 16/20).
+# Every byte is cast to [int] BEFORE shifting: PowerShell shifts a
+# [byte] in its own 8-bit width, so [byte]1 -shl 8 is 0, not 256 —
+# the 256px frame read 0x0 and the check below threw, which killed
+# release run 48012845337. A 16px or 32px frame never trips it: only
+# its last byte is nonzero, and that byte is never shifted.
 function Get-PngSize([byte[]]$bytes) {
     if ($bytes.Length -lt 24 -or $bytes[0] -ne 0x89 -or $bytes[1] -ne 0x50 -or
         $bytes[2] -ne 0x4E -or $bytes[3] -ne 0x47) {
         throw "Not a PNG file."
     }
     return [pscustomobject]@{
-        Width  = ($bytes[16] -shl 24) -bor ($bytes[17] -shl 16) -bor ($bytes[18] -shl 8) -bor $bytes[19]
-        Height = ($bytes[20] -shl 24) -bor ($bytes[21] -shl 16) -bor ($bytes[22] -shl 8) -bor $bytes[23]
+        Width  = ([int]$bytes[16] -shl 24) -bor ([int]$bytes[17] -shl 16) -bor ([int]$bytes[18] -shl 8) -bor [int]$bytes[19]
+        Height = ([int]$bytes[20] -shl 24) -bor ([int]$bytes[21] -shl 16) -bor ([int]$bytes[22] -shl 8) -bor [int]$bytes[23]
     }
 }
 

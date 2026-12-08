@@ -201,6 +201,36 @@ public sealed class PafPortableTests
     }
 
     [Fact]
+    public void Preflight_RehearsalProvesThePackagerBeforeTheTag()
+    {
+        // AppWrap v1.3.0 field notes (DevTools
+        // portableapps/docs/22-appwrap-portable-launcher-lessons.md
+        // section 10): static packaging tests cannot prove the official
+        // installer accepts the tree, and three v0.24.0 release runs
+        // failed on the tag job before each cause was visible. The
+        // rehearsal workflow runs the same build/installer/package
+        // steps as release.yml from a button press — but it must NEVER
+        // publish: no release environment gate, no tag, no release
+        // object, no release-creation command. The built candidates
+        // land as workflow artifacts instead.
+        var root = RepoRoot();
+        var rehearsal = File.ReadAllText(Path.Combine(root, ".github", "workflows", "paf-rehearsal.yml"));
+        Assert.Contains("workflow_dispatch:", rehearsal);
+        Assert.Contains("build-paf.ps1", rehearsal);
+        Assert.Contains("makensis", rehearsal);
+        Assert.Contains("upload-artifact", rehearsal);
+        Assert.DoesNotContain("gh release", rehearsal);
+        Assert.DoesNotContain("environment:", rehearsal);
+        Assert.DoesNotContain("on:\n  push:", rehearsal);
+        // The release contract is the opposite of AppWrap's (same doc,
+        // section 11 — do not "fix" it): release.yml refuses to run
+        // when a release object already exists for the tag, so a tag
+        // must be created with no release object behind it.
+        var release = File.ReadAllText(Path.Combine(root, ".github", "workflows", "release.yml"));
+        Assert.Contains("Release $tag already exists", release);
+    }
+
+    [Fact]
     public void Preflight_PackageTreeHasPalCleanupAndIconMatching()
     {
         var root = RepoRoot();
@@ -296,6 +326,14 @@ public sealed class PafPortableTests
         Assert.Contains("appicon_256.png", script);
         Assert.Contains("verify the unattended contract", script);
         Assert.Contains("Invoke-Program $builder @($tree) 900", script);
+        // The third v0.24.0 release failure (run 48012845337):
+        // Get-PngSize shifted [byte] values, and PowerShell shifts a
+        // byte in its own 8-bit width ([byte]1 -shl 8 is 0), so the
+        // 256px frame read 0x0 and the staging check threw. The bytes
+        // must be cast to [int] before shifting; a 16/32px frame
+        // never trips it (only its last byte is nonzero, and it is
+        // never shifted). Reproduced in PowerShell 7 before the fix.
+        Assert.Contains("[int]$bytes[16] -shl 24", script);
         // arena.ico must actually carry PNG frames at 16, 32 and 256
         // px — the script takes them out of the icon verbatim. ICO
         // directory: count at offset 4; per entry the width byte,
