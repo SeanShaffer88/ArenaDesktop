@@ -23,7 +23,8 @@ public sealed class PafPortableTests
     {
         Assert.True(SettingsLocation.IsPortableAppsLayout(
             PackageExeDir, packageDataDirExists: true, packageLauncherExists: false));
-        Assert.Equal(PackageDataDir, SettingsLocation.PortableAppsDataDir(PackageExeDir));
+        // Root-relative inputs resolve to the current drive on Windows, so compare fully qualified.
+        Assert.Equal(Path.GetFullPath(PackageDataDir), SettingsLocation.PortableAppsDataDir(PackageExeDir));
     }
 
     [Fact]
