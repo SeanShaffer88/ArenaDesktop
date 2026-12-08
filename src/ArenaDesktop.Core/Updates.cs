@@ -321,6 +321,67 @@ public static class UpdateAssets
         fileName is not null
         && fileName.EndsWith($"-{archToken}.exe", StringComparison.OrdinalIgnoreCase)
         && fileName.StartsWith("ArenaDesktop-Setup-v", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The PortableApps.com package asset name for a version ("0.24.0" or "v0.24.0"): <c>ArenaDesktopPortable_&lt;version&gt;.paf.exe</c>. The portable package replaced the portable zip; the release workflow publishes exactly this name and this helper is the one place it is built.</summary>
+    public static string PafAssetName(string version)
+    {
+        var v = version.Trim().TrimStart('v', 'V');
+        return $"ArenaDesktopPortable_{v}.paf.exe";
+    }
+
+    /// <summary>The PortableApps.com package asset in a release, or null when the release doesn't carry one (releases before the package existed shipped a zip instead).</summary>
+    public static ReleaseAsset? PickPafInstaller(GitHubRelease release)
+    {
+        var tagVersion = UpdateInfo.ParseTag(release.Tag);
+        if (tagVersion is null)
+            return null;
+        return release.FindAsset(PafAssetName(tagVersion.ToString(3)));
+    }
+}
+
+/// <summary>
+/// Portable copies check for updates but never install them: the in-app
+/// updater downloads and runs the Setup installer, which would install
+/// over — and scatter files outside — a portable folder. So a portable
+/// copy's check is notify-only: the normal release machinery finds the
+/// newer release (same schedule, snooze, and channel rules as installed
+/// copies), and the user is prompted to open the release's portable
+/// package download in the browser. Running that .paf.exe over the
+/// existing portable folder is the update — the PortableApps.com
+/// Installer keeps the Data folder, so settings and sign-ins survive
+/// it. The rules live here so the tests can pin them without the shell.
+/// </summary>
+public static class PortableUpdatePolicy
+{
+    /// <summary>
+    /// True when this copy may download and run the Setup installer:
+    /// installed copies only. This is the one hard line of portable
+    /// updates — checks and prompts are fine, the installer is not.
+    /// </summary>
+    public static bool SetupInstallerAllowed(bool isPortable) => !isPortable;
+}
+
+/// <summary>
+/// What a portable copy offers when a newer release exists: the
+/// release's portable package asset when it carries one (a direct
+/// download), or the release page when it doesn't (releases from before
+/// the portable package existed) — the prompt is honest either way, and
+/// the version offered is the release's own.
+/// </summary>
+public sealed record PortableUpdateOffer(string Version, string DownloadUrl, bool IsPackageDownload)
+{
+    /// <summary>Build the offer for a selected release, or null when its tag carries no version.</summary>
+    public static PortableUpdateOffer? Create(GitHubRelease release)
+    {
+        var tagVersion = UpdateInfo.ParseTag(release.Tag);
+        if (tagVersion is null)
+            return null;
+        var version = tagVersion.ToString(3);
+        var asset = UpdateAssets.PickPafInstaller(release);
+        return asset is not null
+            ? new PortableUpdateOffer(version, asset.DownloadUrl, IsPackageDownload: true)
+            : new PortableUpdateOffer(version, release.PageUrl, IsPackageDownload: false);
+    }
 }
 
 /// <summary>
