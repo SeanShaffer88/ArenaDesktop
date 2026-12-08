@@ -1,0 +1,252 @@
+using ArenaDesktop.Core;
+using Xunit;
+
+namespace ArenaDesktop.Core.Tests;
+
+/// <summary>
+/// The PortableApps.com package layout + portable notify-only updates.
+/// Paths are built from segments (rooted at the filesystem root) so the
+/// pure path math runs identically on Linux and Windows.
+/// </summary>
+public sealed class PafPortableTests
+{
+    private static string Root(params string[] parts) =>
+        Path.Combine(new[] { Path.DirectorySeparatorChar.ToString() }.Concat(parts).ToArray());
+
+    private static string PackageExeDir => Root("ArenaDesktopPortable", "App", "ArenaDesktop");
+    private static string PackageDataDir => Root("ArenaDesktopPortable", "Data");
+
+    // ─────────────────── PAF layout resolution ───────────────────
+
+    [Fact]
+    public void PafLayout_DataFolderAtPackageRoot_IsDetected()
+    {
+        Assert.True(SettingsLocation.IsPortableAppsLayout(
+            PackageExeDir, packageDataDirExists: true, packageLauncherExists: false));
+        Assert.Equal(PackageDataDir, SettingsLocation.PortableAppsDataDir(PackageExeDir));
+    }
+
+    [Fact]
+    public void PafLayout_LauncherAtPackageRoot_IsDetected()
+    {
+        Assert.True(SettingsLocation.IsPortableAppsLayout(
+            PackageExeDir, packageDataDirExists: false, packageLauncherExists: true));
+    }
+
+    [Fact]
+    public void PafLayout_NoPackageEvidence_IsNotDetected()
+    {
+        Assert.False(SettingsLocation.IsPortableAppsLayout(
+            PackageExeDir, packageDataDirExists: false, packageLauncherExists: false));
+    }
+
+    [Fact]
+    public void PafLayout_ExeOutsideAnAppFolder_IsNotDetected()
+    {
+        var exeDir = Root("SomeFolder", "ArenaDesktop");
+        Assert.Null(SettingsLocation.PortableAppsDataDir(exeDir));
+        Assert.False(SettingsLocation.IsPortableAppsLayout(
+            exeDir, packageDataDirExists: true, packageLauncherExists: true));
+    }
+
+    [Fact]
+    public void PafLayout_AppFolderAtFilesystemRoot_HasNoPackage()
+    {
+        // <root>\App\<app>: the "package root" would be the drive root
+        // itself, which is never a package folder.
+        var exeDir = Root("App", "ArenaDesktop");
+        Assert.Null(SettingsLocation.PortableAppsDataDir(exeDir));
+    }
+
+    [Fact]
+    public void PafLocation_IsPortableWithThePackageDataRoot()
+    {
+        var location = SettingsLocation.Portable(PackageDataDir);
+        Assert.True(location.IsPortable);
+        Assert.Equal(PackageDataDir, location.RootDir);
+        Assert.Equal(Path.Combine(PackageDataDir, "settings.json"), location.SettingsPath);
+    }
+
+    [Fact]
+    public void PafLocation_WebViewProfilesFollowTheDataRoot()
+    {
+        // Slice A's rule, on the PAF root: profiles live under the data
+        // root the package preserves, never under App (which upgrades
+        // replace) and never in %LOCALAPPDATA%.
+        var location = SettingsLocation.Portable(PackageDataDir);
+        Assert.Equal(
+            Path.Combine(PackageDataDir, "WebView2"),
+            location.WebViewProfileDir(Root("Users", "U", "AppData", "Local"), Profiles.DefaultId));
+        Assert.Equal(
+            Path.Combine(PackageDataDir, "WebView2-work"),
+            location.WebViewProfileDir(Root("Users", "U", "AppData", "Local"), "work"));
+    }
+
+    [Fact]
+    public void NonPafLayouts_ResolveExactlyAsBefore()
+    {
+        // Plain folder, no marker: installed.
+        var installed = SettingsLocation.Resolve(
+            Root("Stick", "ArenaDesktop"), Root("Roaming", "ArenaDesktop"), markerExists: false);
+        Assert.False(installed.IsPortable);
+        Assert.Equal(Root("Roaming", "ArenaDesktop"), installed.RootDir);
+
+        // portable.txt folder: data beside the exe, unchanged.
+        var marker = SettingsLocation.Resolve(
+            Root("Stick", "ArenaDesktop"), Root("Roaming", "ArenaDesktop"), markerExists: true);
+        Assert.True(marker.IsPortable);
+        Assert.Equal(Path.Combine(Root("Stick", "ArenaDesktop"), "data"), marker.RootDir);
+    }
+
+    // ─────────────────── portable package asset naming ───────────────────
+
+    [Theory]
+    [InlineData("0.24.0")]
+    [InlineData("v0.24.0")]
+    public void PafAssetName_MatchesTheReleaseContract(string version)
+    {
+        Assert.Equal("ArenaDesktopPortable_0.24.0.paf.exe", UpdateAssets.PafAssetName(version));
+    }
+
+    [Fact]
+    public void PickPafInstaller_FindsThePackageAsset()
+    {
+        var release = new GitHubRelease("v0.24.0", false, "https://example.invalid/release",
+            new[]
+            {
+                new ReleaseAsset("ArenaDesktop-Setup-v0.24.0-x64.exe", "https://example.invalid/setup", 10),
+                new ReleaseAsset("ArenaDesktopPortable_0.24.0.paf.exe", "https://example.invalid/paf", 20),
+                new ReleaseAsset("SHA256SUMS.txt", "https://example.invalid/sums", 1),
+            });
+        var asset = UpdateAssets.PickPafInstaller(release);
+        Assert.NotNull(asset);
+        Assert.Equal("https://example.invalid/paf", asset!.DownloadUrl);
+    }
+
+    [Fact]
+    public void PickPafInstaller_OlderReleaseWithoutThePackage_ReturnsNull()
+    {
+        var release = new GitHubRelease("v0.23.0", false, "https://example.invalid/release",
+            new[]
+            {
+                new ReleaseAsset("ArenaDesktop-Setup-v0.23.0-x64.exe", "https://example.invalid/setup", 10),
+                new ReleaseAsset("ArenaDesktop-v0.23.0-windows-x64.zip", "https://example.invalid/zip", 20),
+            });
+        Assert.Null(UpdateAssets.PickPafInstaller(release));
+    }
+
+    // ─────────────────── notify-only decision ───────────────────
+
+    [Fact]
+    public void PortablePolicy_NeverAllowsTheSetupInstallerForPortableCopies()
+    {
+        Assert.False(PortableUpdatePolicy.SetupInstallerAllowed(isPortable: true));
+        Assert.True(PortableUpdatePolicy.SetupInstallerAllowed(isPortable: false));
+    }
+
+    [Fact]
+    public void PortableOffer_PrefersThePackageDownload()
+    {
+        var release = new GitHubRelease("v0.24.0", false, "https://example.invalid/release",
+            new[] { new ReleaseAsset("ArenaDesktopPortable_0.24.0.paf.exe", "https://example.invalid/paf", 20) });
+        var offer = PortableUpdateOffer.Create(release);
+        Assert.NotNull(offer);
+        Assert.Equal("0.24.0", offer!.Version);
+        Assert.Equal("https://example.invalid/paf", offer.DownloadUrl);
+        Assert.True(offer.IsPackageDownload);
+    }
+
+    [Fact]
+    public void PortableOffer_FallsBackToTheReleasePageForOlderReleases()
+    {
+        var release = new GitHubRelease("v0.23.0", false, "https://example.invalid/release",
+            Array.Empty<ReleaseAsset>());
+        var offer = PortableUpdateOffer.Create(release);
+        Assert.NotNull(offer);
+        Assert.Equal("https://example.invalid/release", offer!.DownloadUrl);
+        Assert.False(offer.IsPackageDownload);
+    }
+
+    [Fact]
+    public void PortableOffer_UnversionedTag_ReturnsNull()
+    {
+        var release = new GitHubRelease("nightly", false, "https://example.invalid/release",
+            Array.Empty<ReleaseAsset>());
+        Assert.Null(PortableUpdateOffer.Create(release));
+    }
+
+    // ─────────────────── PAF-only preflight (2026-12-08 rule) ───────────────────
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(
+            Path.GetDirectoryName(typeof(PafPortableTests).Assembly.Location)!);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "ArenaDesktop.sln"))
+                && Directory.Exists(Path.Combine(dir.FullName, "src", "ArenaDesktop")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new InvalidOperationException("Could not locate the repo root from the test assembly.");
+    }
+
+    [Fact]
+    public void Preflight_ReleaseWorkflowShipsThePafAndNoPortableZip()
+    {
+        var yml = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "release.yml"));
+        Assert.Contains(UpdateAssets.PafAssetName("$version"), yml);
+        Assert.DoesNotContain("windows-x64.zip", yml);
+    }
+
+    [Fact]
+    public void Preflight_PackageTreeHasPalCleanupAndIconMatching()
+    {
+        var root = RepoRoot();
+        var appInfo = File.ReadAllText(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "appinfo.ini"));
+        // Installer + launcher icons match the app icon: the installer
+        // extracts its icon from the payload exe named here, and the
+        // launcher is generated from appicon.ico (arena.ico, copied by
+        // build-paf.ps1 — the file the test checks below is the same
+        // icon at 128x128 for the Platform menu).
+        Assert.Contains(@"ExtractIcon=App\ArenaDesktop\ArenaDesktop.exe", appInfo);
+        var launcher = File.ReadAllText(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "Launcher", "ArenaDesktopPortable.ini"));
+        Assert.Contains("[RegistryCleanupForce]", launcher);
+        Assert.Contains(@"HKCU\Software\Classes\arenadesktop", launcher);
+        Assert.Contains("[RegistryValueBackupDelete]", launcher);
+        Assert.Contains(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ArenaDesktop", launcher);
+        var installerIni = File.ReadAllText(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "installer.ini"));
+        Assert.Contains("RemoveDataDirectory=false", installerIni);
+        Assert.Contains("RemoveAppDirectory=true", installerIni);
+    }
+
+    [Fact]
+    public void Preflight_BannerIsTheCustom164x314Bitmap()
+    {
+        var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "installer.bmp");
+        var bytes = File.ReadAllBytes(path);
+        // BMP header: "BM", then width at offset 18 and height at 22.
+        Assert.True(bytes.Length > 26);
+        Assert.Equal((byte)'B', bytes[0]);
+        Assert.Equal((byte)'M', bytes[1]);
+        Assert.Equal(164, BitConverter.ToInt32(bytes, 18));
+        Assert.Equal(314, BitConverter.ToInt32(bytes, 22));
+    }
+
+    [Fact]
+    public void Preflight_AppIcon128IsTheAppIconAt128x128()
+    {
+        var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "appicon_128.png");
+        var bytes = File.ReadAllBytes(path);
+        // PNG signature, then IHDR width/height (big-endian, offsets 16/20).
+        Assert.True(bytes.Length > 24);
+        Assert.Equal(0x89, bytes[0]);
+        Assert.Equal((byte)'P', bytes[1]);
+        Assert.Equal((byte)'N', bytes[2]);
+        Assert.Equal((byte)'G', bytes[3]);
+        var width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+        var height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+        Assert.Equal(128, width);
+        Assert.Equal(128, height);
+    }
+}

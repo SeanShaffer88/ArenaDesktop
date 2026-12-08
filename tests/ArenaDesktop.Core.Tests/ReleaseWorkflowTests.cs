@@ -57,8 +57,8 @@ public class ReleaseWorkflowTests
         // Installer names come from Core, not from the test or the workflow.
         Assert.Contains(UpdateAssets.InstallerAssetName("$version", "x64"), yml);
 
-        // The portable zip follows the shape the S9 fixtures use.
-        Assert.Contains("ArenaDesktop-v$version-windows-x64.zip", yml);
+        // The portable package name comes from Core, like the installer's.
+        Assert.Contains(UpdateAssets.PafAssetName("$version"), yml);
 
         // v0.7.0 dropped ARM64: the workflow must not build or publish an
         // ARM64 asset any more. An arm64 process still names its own
@@ -73,14 +73,14 @@ public class ReleaseWorkflowTests
     public void ReleaseWorkflow_PublishesExactlyTheThreeAssetsTheUpdaterNeeds()
     {
         // A release with installers but no sums is a release the updater
-        // refuses outright; one with sums but no zip leaves zip users
-        // stranded. Both lists in the workflow (the local verify and the
-        // publish) have to name the same files — three of them since
-        // v0.7.0 dropped ARM64.
+        // refuses outright; one with sums but no portable package leaves
+        // portable users stranded. Both lists in the workflow (the local
+        // verify and the publish) have to name the same files — three of
+        // them since v0.7.0 dropped ARM64.
         var yml = Workflow();
         var expected = new[]
         {
-            "ArenaDesktop-v$version-windows-x64.zip",
+            "ArenaDesktopPortable_$version.paf.exe",
             "ArenaDesktop-Setup-v$version-x64.exe",
             "SHA256SUMS.txt",
         };
