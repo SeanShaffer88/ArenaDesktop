@@ -5,7 +5,7 @@ name: Release
 # the in-app updater needs is produced here, on Windows runners, from the
 # tagged commit:
 #
-#   ArenaDesktop-v<version>-windows-x64.zip      portable, x64
+#   ArenaDesktopPortable_<version>.paf.exe       portable (PortableApps.com), x64
 #   ArenaDesktop-Setup-v<version>-x64.exe        NSIS installer, x64
 #   SHA256SUMS.txt                               the three-asset sums file
 #
@@ -18,8 +18,9 @@ name: Release
 # builds `ArenaDesktop-Setup-v<version>-<arch>.exe` and the updater looks
 # for exactly that string, and SumsFile refuses a release whose sums do
 # not list the file. A test pins the installer naming; this workflow and
-# that test have to agree. The zip name follows the shape the S9 tests
-# use (`ArenaDesktop-v<version>-windows-<arch>.zip`).
+# that test have to agree. The portable package name comes from Core
+# too (`ArenaDesktopPortable_<version>.paf.exe`, UpdateAssets.PafAssetName);
+# the portable zip it replaced is gone.
 #
 # Why this exists: until now the assets were built by hand on the
 # maintainer's PC (see RELEASE_CHECKLIST.md). Anything an agent or a
@@ -157,12 +158,6 @@ jobs:
           $pack = {
             New-Item -ItemType Directory -Force out | Out-Null
 
-            # ZipFile rather than Compress-Archive: a self-contained WPF
-            # publish is a few hundred files and ~70 MB, and ZipFile is
-            # both faster and predictable about preserving the folder
-            # structure a portable build needs beside its exe.
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-
             foreach ($arch in @('x64')) {
               $publish = "publish/$arch"
               Write-Host "::group::publish win-$arch"
@@ -173,17 +168,9 @@ jobs:
               }
               Write-Host "::endgroup::"
 
-              # The portable zip carries the docs a user needs beside the
-              # exe, the same set ci.yml stages for its artifact.
+              # The portable package carries the docs a user needs beside
+              # the exe, the same set ci.yml stages for its artifact.
               Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md $publish/
-              $zip = "out/ArenaDesktop-v$version-windows-$arch.zip"
-              if (Test-Path $zip) { Remove-Item $zip -Force }
-              [System.IO.Compression.ZipFile]::CreateFromDirectory(
-                (Resolve-Path $publish).Path,
-                (Join-Path (Get-Location) $zip),
-                [System.IO.Compression.CompressionLevel]::Optimal,
-                $false)
-              Write-Host "$zip  $((Get-Item $zip).Length) bytes"
 
               # The installer stages exactly that same folder, so the two
               # channels cannot ship different files.
@@ -219,12 +206,21 @@ jobs:
               $setup = "out/$setupName"
               Move-Item -Path $produced -Destination $setup -Force
               Write-Host "$setup  $((Get-Item $setup).Length) bytes"
+
+              # The PortableApps.com package of the same publish folder,
+              # built by the official PortableApps.com Installer (pinned
+              # in packaging/portableapps.json) from the checked-in tree
+              # in packaging/paf. Replaces the portable zip.
+              Write-Host "::group::portable package $arch"
+              & packaging/build-paf.ps1 -PayloadDir $publish -Version $version -OutputDir (Join-Path (Get-Location) 'out')
+              if ($LASTEXITCODE -ne 0) { throw "build-paf.ps1 failed for $arch (exit $LASTEXITCODE)." }
+              Write-Host "::endgroup::"
             }
 
             # Every asset, in a stable order, lower-case hashes: exactly
             # the shape SumsFile parses (`<64 hex>  <name>`, no spaces).
             $names = @(
-              "ArenaDesktop-v$version-windows-x64.zip",
+              "ArenaDesktopPortable_$version.paf.exe",
               "ArenaDesktop-Setup-v$version-x64.exe"
             )
             $lines = foreach ($name in $names) {
@@ -267,7 +263,7 @@ jobs:
               $count++
             }
           }
-          if ($count -ne 2) { throw "SHA256SUMS.txt lists $count assets, expected 2 (zip + installer)." }
+          if ($count -ne 2) { throw "SHA256SUMS.txt lists $count assets, expected 2 (portable package + installer)." }
 
       # The smoke test runs the real exe, exactly as ci.yml does, so a
       # release cannot be built from something that cannot start.
@@ -326,7 +322,7 @@ jobs:
           $tag = "v$version"
 
           $assets = @(
-            "out/ArenaDesktop-v$version-windows-x64.zip",
+            "out/ArenaDesktopPortable_$version.paf.exe",
             "out/ArenaDesktop-Setup-v$version-x64.exe",
             "out/SHA256SUMS.txt"
           )
@@ -360,7 +356,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Re-downloading $tag failed." }
 
           $expected = @(
-            "ArenaDesktop-v$($env:VERSION)-windows-x64.zip",
+            "ArenaDesktopPortable_$($env:VERSION).paf.exe",
             "ArenaDesktop-Setup-v$($env:VERSION)-x64.exe",
             "SHA256SUMS.txt"
           )
