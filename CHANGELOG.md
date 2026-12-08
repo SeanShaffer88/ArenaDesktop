@@ -3,7 +3,13 @@
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
 ## [Unreleased]
+### Added
+
+- **The app now measures its own launch.** The app takes one record at the first page load. The record holds the time to the first page. The record holds the memory in use at that moment. The record holds the count of open tabs. The app writes one line to `run.log`. The Diagnostics report shows the record. The app takes the record once per launch. No timer runs. No polling runs. `PERFORMANCE.md` now tells how to use the record for the baseline. The baseline still has no numbers. The first real Windows run writes the first record.
+
 ### Changed
+
+- **The quality scorecard now matches v0.25.0.** `QUALITY.md` was stuck at v0.23.0. The text now covers v0.24.0 and v0.25.0. The scores do not change. No new test on a real Windows PC has run.
 
 - **The main window file splits again. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 4,344 lines to 4,060 lines. The update check code moves to `MainWindow.Updates.cs`. The find bar code moves to `MainWindow.Find.cs`. Each member moves with no text change. Only the file location changes.
 

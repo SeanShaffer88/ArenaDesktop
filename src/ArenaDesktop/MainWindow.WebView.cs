@@ -445,6 +445,25 @@ public partial class MainWindow
         {
             _log.Warn($"Saving startup timings failed: {ex.Message}");
         }
+        // Self-measurement: the same moment, one combined record —
+        // the memory reading and the tab count beside the startup
+        // time. One line goes to run.log (through the session log's
+        // redactor, like every run.log line), and the record stays
+        // in memory for the Diagnostics report. Once per launch:
+        // this method's guard above is the only caller path.
+        try
+        {
+            MemorySnapshot? memory = null;
+            try { memory = MemoryCollector.Collect(Browser.CoreWebView2.Environment); }
+            catch { /* the record just loses its memory half */ }
+            _launchMeasurement = LaunchMeasurement.FromTimings(
+                _startupClock.Snapshot(), memory, Tabs.Tabs.Count);
+            SessionLog.Record(AppPaths.RunLogPath, "launch", _launchMeasurement.Describe());
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Recording the launch measurement failed: {ex.Message}");
+        }
     }
 
     /// <summary>
