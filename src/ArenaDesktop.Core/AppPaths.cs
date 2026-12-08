@@ -34,9 +34,37 @@ public static class AppPaths
         var installedRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "ArenaDesktop");
+        // PortableApps.com layout: the exe sits in <package>\App\ArenaDesktop,
+        // a folder upgrades replace — so the package's Data folder (the one
+        // the PortableApps.com Installer preserves) is the data root, not a
+        // folder under App. The package must show itself: a Data folder or
+        // a *Portable.exe launcher at the package root.
+        if (SettingsLocation.PortableAppsDataDir(exeDir) is { } pafDataDir
+            && SettingsLocation.IsPortableAppsLayout(
+                exeDir,
+                packageDataDirExists: Directory.Exists(pafDataDir),
+                packageLauncherExists: PackageLauncherExists(exeDir)))
+            return SettingsLocation.Portable(pafDataDir);
         return SettingsLocation.Resolve(
             exeDir, installedRoot,
             File.Exists(Path.Combine(exeDir, SettingsLocation.MarkerFileName)));
+    }
+
+    /// <summary>True when a *Portable.exe launcher file sits at the package root above an App\<app> exe directory.</summary>
+    private static bool PackageLauncherExists(string exeDir)
+    {
+        try
+        {
+            var appDir = Directory.GetParent(exeDir);
+            var packageRoot = appDir?.Parent;
+            return packageRoot is not null
+                && Directory.GetFiles(packageRoot.FullName, "*Portable.exe").Length > 0;
+        }
+        catch
+        {
+            // A path that cannot be walked is not a package.
+            return false;
+        }
     }
 
     public static string RootDir => Location.RootDir;

@@ -2,6 +2,20 @@
 
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
+## [Unreleased]
+
+## [0.24.0] - 2026-12-08
+
+### Changed
+
+- **The portable download is now a real PortableApps.com package.** The portable file is `ArenaDesktopPortable_<version>.paf.exe`, replacing the portable zip. Run it, pick a folder, and ArenaDesktop is set up there as a portable app — it also works with the PortableApps.com Platform. Installing a newer package over an old one keeps your data: the program folder is replaced, the `Data` folder is kept.
+- **Portable copies check for updates but never install them.** A portable copy runs the ordinary update check on the same schedule and snooze rules as an installed copy, but the result is a prompt: it offers the new release's portable package download in your browser, and running that package over the portable folder is the update. The Setup installer is never downloaded or run by a portable copy, and the installer rollback offer is not shown there.
+
+### Added
+
+- **Package layout support in the app.** In a PortableApps.com package the exe sits in `App\ArenaDesktop`, a folder upgrades replace — so the app now detects the package layout and uses the package's `Data` folder as its data root. Settings and the WebView2 sign-in profiles live there and survive upgrades. The plain `portable.txt` folder layout is unchanged.
+- **PAF-only preflight.** The release preflight now checks the portable is a real `.paf.exe` (no portable zip), the PAL cleanup is in the package tree, the installer and launcher icons match the app icon, and the installer carries a custom left-side banner (black/crimson ArenaDesktop banner, 164x314) instead of the generic PortableApps one.
+
 ## [0.23.0] - 2026-12-02
 
 ### Added — session log (run.log) with write-time redaction and crash auto-open

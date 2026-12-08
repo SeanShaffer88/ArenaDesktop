@@ -271,6 +271,11 @@ public static class StartPagePolicy
 /// the same Windows user on the same machine: WebView2 cookies are
 /// DPAPI-bound to that user+machine, so a copied folder never carries
 /// a live sign-in elsewhere. See DECISIONS.md.
+/// The PortableApps.com package is the second portable shape: the exe
+/// sits in <c>&lt;package&gt;\App\ArenaDesktop</c>, a folder upgrades
+/// replace, so the data root is the package's <c>Data</c> folder
+/// instead (see <see cref="PortableAppsDataDir"/>) — the one folder
+/// the PortableApps.com Installer preserves across upgrades.
 /// </summary>
 public sealed record SettingsLocation(bool IsPortable, string RootDir)
 {
@@ -288,6 +293,48 @@ public sealed record SettingsLocation(bool IsPortable, string RootDir)
             : new SettingsLocation(false, installedRoot);
 
     public static SettingsLocation Installed(string root) => new(false, root);
+
+    /// <summary>A portable location with an explicit data root (the PortableApps.com layout below).</summary>
+    public static SettingsLocation Portable(string root) => new(true, root);
+
+    /// <summary>
+    /// The <c>Data</c> folder of the PortableApps.com package containing
+    /// <paramref name="exeDirectory"/>, or null when the exe is not in
+    /// the package layout. The layout is strict: the exe sits in
+    /// <c>&lt;package&gt;\App\ArenaDesktop</c> and the package's data
+    /// folder is <c>&lt;package&gt;\Data</c> — the folder the
+    /// PortableApps.com Installer preserves across upgrades while it
+    /// replaces <c>App</c>. Pure path math; the caller additionally
+    /// checks that the package is real (see <see cref="IsPortableAppsLayout"/>),
+    /// so an ordinary install that merely resembles the layout is never
+    /// mistaken for a portable package.
+    /// </summary>
+    public static string? PortableAppsDataDir(string exeDirectory)
+    {
+        var appDir = Directory.GetParent(exeDirectory);
+        if (appDir is null
+            || !string.Equals(appDir.Name, "App", StringComparison.OrdinalIgnoreCase))
+            return null;
+        var packageRoot = appDir.Parent;
+        // A package folder is a real folder, never a filesystem root:
+        // an exe in <root>\App\<name> has no package above it.
+        if (packageRoot?.Parent is null)
+            return null;
+        return Path.Combine(packageRoot.FullName, "Data");
+    }
+
+    /// <summary>
+    /// True when <paramref name="exeDirectory"/> is in the PortableApps.com
+    /// package layout AND the package root shows a real package: a
+    /// <c>Data</c> folder there, or a <c>*Portable.exe</c> launcher file
+    /// there. The filesystem facts are passed in so the rule is pure
+    /// and headless-testable; <see cref="PortableAppsDataDir"/> supplies
+    /// the layout half.
+    /// </summary>
+    public static bool IsPortableAppsLayout(
+        string exeDirectory, bool packageDataDirExists, bool packageLauncherExists) =>
+        PortableAppsDataDir(exeDirectory) is not null
+        && (packageDataDirExists || packageLauncherExists);
 
     /// <summary>
     /// The WebView2 user-data folder for one profile (completeness

@@ -44,6 +44,9 @@
   <data name="A_native_Windows_client_for_Arena" xml:space="preserve">
     <value>A native Windows client for Arena at arena.ai. An independent open-source project (MIT), not made by Meta.</value>
   </data>
+  <data name="A_newer_portable_package_arg0_is_ready" xml:space="preserve">
+    <value>ArenaDesktop {0} is available. Open the download for the new portable package in your browser? Running it over this portable copy keeps your settings and sign-in. This portable copy never installs updates itself. Choose No to be reminded later.</value>
+  </data>
   <data name="A_password_is_set_but_the" xml:space="preserve">
     <value>A password is set, but the lock is OFF — tick “Require my app password or PIN” to use it.</value>
   </data>
@@ -1432,6 +1435,9 @@ The file is deleted (not sent to the Recycle Bin by this action — Windows dele
   <data name="Generate_and_compare_videos_from_the" xml:space="preserve">
     <value>Generate and compare videos from the top video models</value>
   </data>
+  <data name="Get_the_new_portable_package_in_your_browser" xml:space="preserve">
+    <value>Get the new portable package in your browser</value>
+  </data>
   <data name="Git_panel" xml:space="preserve">
     <value>Git panel…</value>
   </data>
@@ -2164,6 +2170,9 @@ If Arena still won't sign in, the backup guide in Settings → Data explains wha
   </data>
   <data name="Portable_mode_is_ON_settings_download" xml:space="preserve">
     <value>Portable mode is ON: settings, download history, logs and the WebView2 sign-in profiles live in {0} — a data folder beside the app. The sign-in only works for this Windows user on this PC: WebView2 cookies are protected by Windows for this user and machine, so a copy taken elsewhere will ask you to sign in again.</value>
+  </data>
+  <data name="Portable_update_available" xml:space="preserve">
+    <value>Portable update available</value>
   </data>
   <data name="Pre_releases_are_unfinished_test_builds" xml:space="preserve">
     <value>Pre-releases are unfinished test builds: they can contain bugs and half-finished features. Only choose the pre-release channel if you want to help test. Switching back to Stable offers you the next stable release — it never downgrades you on its own.</value>

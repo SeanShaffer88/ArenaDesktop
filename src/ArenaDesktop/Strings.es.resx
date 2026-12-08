@@ -44,6 +44,9 @@
   <data name="A_native_Windows_client_for_Arena" xml:space="preserve">
     <value>Un cliente nativo de Windows para Arena en arena.ai. Un proyecto independiente de código abierto (MIT), no creado por Meta.</value>
   </data>
+  <data name="A_newer_portable_package_arg0_is_ready" xml:space="preserve">
+    <value>ArenaDesktop {0} está disponible. ¿Abrir la descarga del nuevo paquete portable en tu navegador? Ejecutarlo sobre esta copia portable conserva tus ajustes y tu inicio de sesión. Esta copia portable nunca instala actualizaciones por sí misma. Elige No para recibir un recordatorio más tarde.</value>
+  </data>
   <data name="A_password_is_set_but_the" xml:space="preserve">
     <value>Hay una contraseña definida, pero el bloqueo está DESACTIVADO — marca «Requerir mi contraseña o PIN de la aplicación» para usarlo.</value>
   </data>
@@ -1430,6 +1433,9 @@ El archivo se elimina (esta acción no lo envía a la Papelera de reciclaje — 
   <data name="Generate_and_compare_videos_from_the" xml:space="preserve">
     <value>Genera y compara videos de los mejores modelos de video</value>
   </data>
+  <data name="Get_the_new_portable_package_in_your_browser" xml:space="preserve">
+    <value>Obtener el nuevo paquete portable en tu navegador</value>
+  </data>
   <data name="Git_panel" xml:space="preserve">
     <value>Panel de Git…</value>
   </data>
@@ -2162,6 +2168,9 @@ Si Arena sigue sin iniciar sesión, la guía de copias de seguridad en Configura
   </data>
   <data name="Portable_mode_is_ON_settings_download" xml:space="preserve">
     <value>El modo portable está ACTIVADO: los ajustes, el historial de descargas, los registros y los perfiles de inicio de sesión de WebView2 viven en {0}, una carpeta de datos junto a la app. El inicio de sesión solo funciona para este usuario de Windows en este PC: las cookies de WebView2 están protegidas por Windows para este usuario y esta máquina, así que una copia llevada a otro sitio te pedirá iniciar sesión de nuevo.</value>
+  </data>
+  <data name="Portable_update_available" xml:space="preserve">
+    <value>Actualización portable disponible</value>
   </data>
   <data name="Pre_releases_are_unfinished_test_builds" xml:space="preserve">
     <value>Las versiones preliminares son compilaciones de prueba sin terminar: pueden contener errores y funciones a medio hacer. Elige el canal preliminar solo si quieres ayudar a probar. Volver a Estable te ofrece la próxima versión estable — nunca te degrada por sí solo.</value>

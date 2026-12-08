@@ -14,6 +14,7 @@ public static class StringsRes
     public static string A_copied_prompt_stays_on_the => Strings.Get("A_copied_prompt_stays_on_the");
     public static string A_download => Strings.Get("A_download");
     public static string A_native_Windows_client_for_Arena => Strings.Get("A_native_Windows_client_for_Arena");
+    public static string A_newer_portable_package_arg0_is_ready => Strings.Get("A_newer_portable_package_arg0_is_ready");
     public static string A_password_is_set_but_the => Strings.Get("A_password_is_set_but_the");
     public static string A_quick_check_of_whether_downloads => Strings.Get("A_quick_check_of_whether_downloads");
     public static string A_screenshot_isn_t_available_right => Strings.Get("A_screenshot_isn_t_available_right");
@@ -474,6 +475,7 @@ public static class StringsRes
     public static string General => Strings.Get("General");
     public static string Generate_and_compare_images_from_the => Strings.Get("Generate_and_compare_images_from_the");
     public static string Generate_and_compare_videos_from_the => Strings.Get("Generate_and_compare_videos_from_the");
+    public static string Get_the_new_portable_package_in_your_browser => Strings.Get("Get_the_new_portable_package_in_your_browser");
     public static string Git_panel => Strings.Get("Git_panel");
     public static string Git_project_folder => Strings.Get("Git_project_folder");
     public static string Global_hotkey_registered_with_Windows_so => Strings.Get("Global_hotkey_registered_with_Windows_so");
@@ -717,6 +719,7 @@ public static class StringsRes
     public static string Pin_the_page_you_are_on => Strings.Get("Pin_the_page_you_are_on");
     public static string Pin_this_mode => Strings.Get("Pin_this_mode");
     public static string Pinned_mode_one_mode_ArenaDesktop_keeps => Strings.Get("Pinned_mode_one_mode_ArenaDesktop_keeps");
+    public static string Portable_update_available => Strings.Get("Portable_update_available");
     public static string Portable_mode_is_ON_settings_download => Strings.Get("Portable_mode_is_ON_settings_download");
     public static string Pre_releases_are_unfinished_test_builds => Strings.Get("Pre_releases_are_unfinished_test_builds");
     public static string Preferences_only_your_profiles_sign_ins => Strings.Get("Preferences_only_your_profiles_sign_ins");
