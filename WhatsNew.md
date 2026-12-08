@@ -12,7 +12,7 @@ The release notes ArenaDesktop shows on the first launch of a new version. This 
 ### Added
 
 - **Package layout support in the app.** In a PortableApps.com package the exe sits in `App\ArenaDesktop`, a folder upgrades replace — so the app now detects the package layout and uses the package's `Data` folder as its data root. Settings and the WebView2 sign-in profiles live there and survive upgrades. The plain `portable.txt` folder layout is unchanged.
-- **PAF-only preflight.** The release preflight now checks the portable is a real `.paf.exe` (no portable zip), the PAL cleanup is in the package tree, the installer and launcher icons match the app icon, and the installer carries a custom left-side banner (black/crimson ArenaDesktop banner, 164x314) instead of the generic PortableApps one.
+- **PAF-only preflight.** The release preflight now checks the portable is a real `.paf.exe` (no portable zip), the PAL cleanup is in the package tree, the installer and launcher icons match the app icon, and the installer carries a custom left-side banner (black/crimson ArenaDesktop banner, 328x628) instead of the generic PortableApps one.
 
 ## [0.23.0] - 2026-12-02
 

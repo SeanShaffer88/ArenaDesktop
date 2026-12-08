@@ -222,16 +222,45 @@ public sealed class PafPortableTests
     }
 
     [Fact]
-    public void Preflight_BannerIsTheCustom164x314Bitmap()
+    public void Preflight_BannerIsTheCustom328x628BitmapThroughTheInstallerSlot()
     {
-        var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "installer.bmp");
+        // The Installer wizard DELETES any bitmap placed in the tree, so
+        // the custom banner lives at assets/paf-installer-banner.bmp and
+        // build-paf.ps1 wires it into the wizard's own App\installer
+        // slot in the extracted builder package. The tree must carry no
+        // installer.bmp — keeping one would be a lie the wizard strips.
+        var root = RepoRoot();
+        Assert.False(File.Exists(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "installer.bmp")));
+        var path = Path.Combine(root, "assets", "paf-installer-banner.bmp");
         var bytes = File.ReadAllBytes(path);
-        // BMP header: "BM", then width at offset 18 and height at 22.
-        Assert.True(bytes.Length > 26);
+        // BMP header: "BM", 40-byte BITMAPINFOHEADER, width at offset
+        // 18, height at 22, bits-per-pixel at 28, compression at 30.
+        Assert.True(bytes.Length > 54);
         Assert.Equal((byte)'B', bytes[0]);
         Assert.Equal((byte)'M', bytes[1]);
-        Assert.Equal(164, BitConverter.ToInt32(bytes, 18));
-        Assert.Equal(314, BitConverter.ToInt32(bytes, 22));
+        Assert.Equal(40, BitConverter.ToInt32(bytes, 14));
+        Assert.Equal(328, BitConverter.ToInt32(bytes, 18));
+        Assert.Equal(628, BitConverter.ToInt32(bytes, 22));
+        Assert.Equal((short)24, BitConverter.ToInt16(bytes, 28));
+        Assert.Equal(0, BitConverter.ToInt32(bytes, 30));
+    }
+
+    [Fact]
+    public void Preflight_LauncherIsGeneratedInCiNotCommitted()
+    {
+        // The v0.24.0 release blocker: build-paf.ps1 required a
+        // committed packaging/paf/ArenaDesktopPortable.exe that nobody
+        // generated. The launcher is now generated in CI by the pinned
+        // Launcher 2.2.9 generator; no launcher exe may be committed.
+        var root = RepoRoot();
+        Assert.False(File.Exists(Path.Combine(root, "packaging", "paf", "ArenaDesktopPortable.exe")));
+        var script = File.ReadAllText(Path.Combine(root, "packaging", "build-paf.ps1"));
+        Assert.Contains("portableapps_launcher", script);
+        Assert.Contains("PortableApps.comLauncherGenerator.exe", script);
+        Assert.DoesNotContain("packaging/paf/ArenaDesktopPortable.exe is missing", script);
+        var pins = File.ReadAllText(Path.Combine(root, "packaging", "portableapps.json"));
+        Assert.Contains("PortableApps.comLauncher_2.2.9.paf.exe", pins);
+        Assert.Contains("7bc93e47b885d5e953fa2082a2e65169ae98128026ac4d747f774a23bd01345b", pins);
     }
 
     [Fact]
