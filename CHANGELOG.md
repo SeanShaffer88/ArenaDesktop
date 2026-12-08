@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Fixed
+
+- **The v0.24.0 release blocker: the portable package build no longer needs a committed launcher exe.** `packaging/build-paf.ps1` now generates the PortableApps.com launcher in CI from the checked-in launcher INI with the pinned PortableApps.com Launcher 2.2.9 generator (new pin in `packaging/portableapps.json`, held to size + SHA-256 like the installer pin), and verifies the generated launcher is a real launcher, not a copy of the app exe, and carries the app icon. The custom installer banner also moved to the slot the installer wizard actually preserves: `assets/paf-installer-banner.bmp` (328x628, 24-bit) is wired into the extracted builder package's `App\installer\` slot before the build, and the script reads the banner back out of the built `.paf.exe` in preflight — the old tree-side `AppInfo\installer.bmp` (164x314) was deleted, because the wizard strips any bitmap placed in the tree. No app code changed.
+
 ## [0.24.0] - 2026-12-08
 
 ### Changed
@@ -14,7 +18,7 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 ### Added
 
 - **Package layout support in the app.** In a PortableApps.com package the exe sits in `App\ArenaDesktop`, a folder upgrades replace — so the app now detects the package layout and uses the package's `Data` folder as its data root. Settings and the WebView2 sign-in profiles live there and survive upgrades. The plain `portable.txt` folder layout is unchanged.
-- **PAF-only preflight.** The release preflight now checks the portable is a real `.paf.exe` (no portable zip), the PAL cleanup is in the package tree, the installer and launcher icons match the app icon, and the installer carries a custom left-side banner (black/crimson ArenaDesktop banner, 164x314) instead of the generic PortableApps one.
+- **PAF-only preflight.** The release preflight now checks the portable is a real `.paf.exe` (no portable zip), the PAL cleanup is in the package tree, the installer and launcher icons match the app icon, and the installer carries a custom left-side banner (black/crimson ArenaDesktop banner, 328x628) instead of the generic PortableApps one.
 
 ## [0.23.0] - 2026-12-02
 
