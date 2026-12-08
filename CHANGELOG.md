@@ -2,6 +2,11 @@
 
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
+## [Unreleased]
+### Changed
+
+- **The main window file splits again. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 4,344 lines to 4,060 lines. The update check code moves to `MainWindow.Updates.cs`. The find bar code moves to `MainWindow.Find.cs`. Each member moves with no text change. Only the file location changes.
+
 ## [0.25.0] - 2026-12-08
 ### Changed
 
