@@ -4580,6 +4580,15 @@ public partial class MainWindow : Window
 
     private void OnCheckForUpdates(object sender, RoutedEventArgs e)
     {
+        // Portable copies are notify-only: they never reach the update
+        // window (which downloads and runs the Setup installer). A menu
+        // click is just a fresh check; the check's portable branch
+        // prompts with the portable package offer instead.
+        if (AppPaths.IsPortable)
+        {
+            _ = CheckForUpdatesAsync(manual: true);
+            return;
+        }
         // S9 #81: once an update is known, the ⋯ item opens the in-app
         // update window (download + verify + install, or snooze). The
         // release page remains a button inside that window.
@@ -4635,6 +4644,20 @@ public partial class MainWindow : Window
         var outcome = await UpdateService.CheckAsync(version, _settings.UpdateChannel, _log);
         switch (outcome.Kind)
         {
+            case UpdateOutcomeKind.Available when AppPaths.IsPortable:
+                // A portable copy is notify-only — it never reaches the
+                // update window (which downloads and runs the Setup
+                // installer). The prompt offers the release's portable
+                // package download instead. _updateRelease deliberately
+                // stays null, so no path can open the update window.
+                _updateTag = outcome.Tag;
+                _updateUrl = outcome.Url;
+                UpdateItem.Header = Strings.Format("Update_available_arg0", outcome.Tag);
+                UpdateItem.ToolTip = Strings.Get("Get_the_new_portable_package_in_your_browser");
+                SetStatus(Strings.Format("ArenaDesktop_arg0_is_available_see_the", outcome.Tag));
+                Announcer.Polite(Strings.CoreFormat("announce.update", outcome.Tag ?? Strings.Get("new_version")));
+                OfferPortableUpdate(outcome);
+                break;
             case UpdateOutcomeKind.Available:
                 _updateTag = outcome.Tag;
                 _updateUrl = outcome.Url;
@@ -4670,6 +4693,43 @@ public partial class MainWindow : Window
         // Persist the check stamp (and anything the update window
         // changed) — SaveSettings is the window's ordinary path.
         SaveSettings();
+    }
+
+    /// <summary>
+    /// The portable copy's update prompt: a newer release exists, and
+    /// the offer is the release's portable package download in the
+    /// browser (Core's PortableUpdateOffer picks the .paf.exe asset, or
+    /// the release page for releases that predate the package). Running
+    /// that installer over this copy is the update — the package keeps
+    /// the Data folder. Nothing is ever downloaded or run by the app
+    /// itself in portable mode. Yes opens the download; No snoozes the
+    /// reminder until tomorrow through the ordinary snooze setting, so
+    /// the launch prompt never nags. The URL is never logged (version
+    /// and kind only).
+    /// </summary>
+    private void OfferPortableUpdate(UpdateOutcome outcome)
+    {
+        var offer = outcome.Release is null ? null : PortableUpdateOffer.Create(outcome.Release);
+        if (offer is null)
+        {
+            SetStatus(UpdateFailureText.StatusLine(UpdateOutcomeKind.BadData));
+            return;
+        }
+        _log.Info($"Portable update offered: v{offer.Version} ({(offer.IsPackageDownload ? "package download" : "release page")})");
+        var answer = System.Windows.MessageBox.Show(this,
+            Strings.Format("A_newer_portable_package_arg0_is_ready", "v" + offer.Version),
+            Strings.Get("Portable_update_available"),
+            MessageBoxButton.YesNo, MessageBoxImage.Information);
+        if (answer == MessageBoxResult.Yes)
+        {
+            OpenExternal(offer.DownloadUrl);
+        }
+        else
+        {
+            _settings.UpdateSnoozedUntilUtc =
+                UpdateSchedule.SnoozeUntil(DateTimeOffset.UtcNow, UpdateSnooze.Tomorrow);
+            SaveSettings();
+        }
     }
 
     // ─────────────────── v0.5.0 Slice 1 (items 1–12) ───────────────────
@@ -5119,9 +5179,13 @@ public partial class MainWindow : Window
     {
         var invoker = FocusReturn.Capture();
         // S9 #84: the rollback offer rides along when the updater has
-        // a usable previous installer (kept, on-disk, this arch).
-        var rollbackPath = RollbackOffer.UsableInstallerPath(
-            _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists);
+        // a usable previous installer (kept, on-disk, this arch). Never
+        // in a portable copy — a rollback launches that same Setup
+        // installer the portable gate exists to keep out.
+        var rollbackPath = PortableUpdatePolicy.SetupInstallerAllowed(AppPaths.IsPortable)
+            ? RollbackOffer.UsableInstallerPath(
+                _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists)
+            : null;
         var rollbackLabel = rollbackPath is not null && _settings.PreviousInstaller is not null
             ? RollbackOffer.Describe(_settings.PreviousInstaller)
             : null;
