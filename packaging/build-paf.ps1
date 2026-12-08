@@ -109,6 +109,9 @@ function Get-BmpInfo([string]$path) {
 # 256px frame; with 16 or 32 it is the frame the PortableApps.com
 # Installer requires as appicon_16.png / appicon_32.png.
 function Get-IcoPngFrame([string]$path, [int]$width = 0) {
+    # The ICO directory stores 256 as width byte 0; accept 256 as
+    # well as 0 for that frame.
+    if ($width -eq 256) { $width = 0 }
     $bytes = [System.IO.File]::ReadAllBytes($path)
     if ($bytes.Length -lt 6 -or $bytes[0] -ne 0 -or $bytes[1] -ne 0 -or $bytes[2] -ne 1 -or $bytes[3] -ne 0) {
         throw "$path is not an .ico file."
@@ -318,12 +321,16 @@ try {
     # and appicon_32.png (CrimsonInstall src/paf.rs, the unattended
     # contract — the tree shipped without them, and the builder then
     # waited on an interactive prompt until the 600 s timeout, which
-    # is what killed the v0.24.0 release run 48007880390). arena.ico
-    # carries PNG frames at both sizes, so take them out of the icon
+    # is what killed the v0.24.0 release run 48007880390). The 256px
+    # PNG rides along for the Platform menu (DevTools
+    # portableapps/checklists/package-checklist.md lists
+    # 16/32/75/128/256; 75 has no frame in arena.ico and is not
+    # installer-required, so it is not derived). arena.ico carries
+    # PNG frames at all three sizes, so take them out of the icon
     # verbatim — no resampling, no drift — and check each frame's
     # IHDR really is the size its name claims.
     $appInfoDir = Join-Path $tree 'App\AppInfo'
-    foreach ($size in @(16, 32)) {
+    foreach ($size in @(16, 32, 256)) {
         $frame = Get-IcoPngFrame (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico') $size
         $pngSize = Get-PngSize $frame
         if ($pngSize.Width -ne $size -or $pngSize.Height -ne $size) {
@@ -331,7 +338,7 @@ try {
         }
         [System.IO.File]::WriteAllBytes((Join-Path $appInfoDir "appicon_$size.png"), $frame)
     }
-    Write-Host "  icons: appicon_16.png + appicon_32.png from arena.ico"
+    Write-Host "  icons: appicon_16.png + appicon_32.png + appicon_256.png from arena.ico"
     if (-not (Select-String -LiteralPath (Join-Path $tree 'App\AppInfo\appinfo.ini') -Pattern 'ExtractIcon=App\\ArenaDesktop\\ArenaDesktop\.exe' -Quiet)) {
         throw "appinfo.ini has no ExtractIcon pointing at the payload exe — the installer and launcher icons would not match the app icon."
     }
@@ -426,7 +433,8 @@ try {
     $missing = New-Object System.Collections.Generic.List[string]
     foreach ($need in @('ArenaDesktopPortable.exe', 'help.html',
                         'App\AppInfo\appicon.ico', 'App\AppInfo\appicon_16.png',
-                        'App\AppInfo\appicon_32.png', 'App\AppInfo\appinfo.ini')) {
+                        'App\AppInfo\appicon_32.png', 'App\AppInfo\appicon_256.png',
+                        'App\AppInfo\appinfo.ini')) {
         if (-not (Test-Path -LiteralPath (Join-Path $tree $need))) { $missing.Add($need) }
     }
     $stagedAppInfo = [System.IO.File]::ReadAllText((Join-Path $tree 'App\AppInfo\appinfo.ini'))
