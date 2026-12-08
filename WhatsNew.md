@@ -2,6 +2,25 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.25.0] - 2026-12-08
+### Changed
+
+- **The two big window files are now split into smaller files. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 5,788 lines to 4,344 lines. The WebView2 code moves to `MainWindow.WebView.cs`. The tab code moves to `MainWindow.Tabs.cs`. `SettingsWindow.xaml.cs` shrinks from 2,636 lines to 1,301 lines. The profile code moves to `SettingsWindow.Profiles.cs`. The privacy and security code moves to `SettingsWindow.Privacy.cs`. The zoom, shortcut, and hotkey editors move to `SettingsWindow.Shortcuts.cs`. Each member moves with no text change. Only the file location changes. One source test now reads the profiles file. The old test read the settings window file.
+
+### Accessibility
+
+- **Settings controls now have names for screen readers.** Each combo box, text box, and the toolbar editor list now carries a name. The name comes from the label on the screen. The app adds thirteen short labels to the English and Spanish string tables. Repeated buttons now name their target. A shortcut row names its action. A site data row names its profile. A backup row names its backup. The tab strip names now come from the string table. The old names were fixed English text. The Settings tab key order now follows the screen layout. The order is search, section list and fields, then OK and Cancel. The old order put OK and Cancel second. Windows runtime behavior is Unverified. Screen reader behavior is Unverified.
+
+### Fixed
+
+- **The portable package build no longer needs a saved launcher file.** The build script now makes the launcher in CI. The script uses the saved launcher settings file. The script uses the pinned PortableApps.com Launcher 2.2.9 tool. The script checks the launcher. The launcher must be a real launcher. The launcher must not be a copy of the app. The launcher must carry the app icon. The custom banner now sits in the slot the installer keeps. The script reads the banner back from the built package. The old banner file in the package tree is gone. The installer deletes bitmaps in the tree. No app code changes.
+
+- **The icon size check now reads the big icon frame right.** The old check read the 256 pixel frame as 0x0. The icon file is correct. The check shifted byte values. PowerShell shifts a byte in 8 bits only. The check now converts the bytes to integers first. A test pins this fix. No app code changes.
+
+- **The release now has a rehearsal run.** A new workflow builds the full package on demand. The workflow never publishes. It makes the Setup file, the portable package, and the checksum file as artifacts. Run the rehearsal on `main` before each tag. Tag only after a green rehearsal. Three v0.24.0 release runs failed on the tag job. Each failure cost one tag move. The rehearsal finds these faults first.
+
+- **The package tree now has all parts for an unattended build.** The old tree missed three parts. The tree missed the root help file. The tree missed the 16 pixel and 32 pixel icon files. The installer stopped and waited for input. The build hit the time limit. The script now adds all parts before the build. The script checks the full contract first. A missing part fails fast and names the part. The build time limit is now 900 seconds. No app code changes.
+
 ## [0.24.0] - 2026-12-08
 
 ### Changed
