@@ -264,6 +264,62 @@ public sealed class PafPortableTests
     }
 
     [Fact]
+    public void Preflight_InstallerUnattendedContract_TreePiecesAreStaged()
+    {
+        // The second v0.24.0 release failure (run 48007880390): the
+        // PortableApps.com Installer hit the 600 s timeout because the
+        // staged tree was missing pieces it requires for an unattended
+        // build — it stops at an interactive prompt instead of
+        // exiting, and on a headless runner that waits forever. The
+        // contract (CrimsonInstall src/paf.rs, corroborated by
+        // DevTools portableapps/checklists/package-checklist.md,
+        // which also wants Type=PortableApps.comFormat and the
+        // 16/32/75/128/256 icon set) is: help.html at the tree root,
+        // appicon.ico + appicon_16.png + appicon_32.png in
+        // App\AppInfo, and appinfo.ini carrying the [Format] type,
+        // AppID, versions and a Start target that exists. The script
+        // now stages the missing pieces from arena.ico + the release
+        // metadata (16/32 required, 256 for the Platform menu; 75 has
+        // no frame in arena.ico and is not installer-required) and
+        // verifies the whole contract before the builder runs, so a
+        // gap fails fast naming itself instead of timing out; the
+        // builder timeout is 900 s (MuseDesktop parity — its own
+        // build takes ~2 min for a comparable payload, so a timeout
+        // means a prompt, not slow compression).
+        var root = RepoRoot();
+        var appInfo = File.ReadAllText(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "appinfo.ini"));
+        Assert.Contains("Type=PortableApps.comFormat", appInfo);
+        var script = File.ReadAllText(Path.Combine(root, "packaging", "build-paf.ps1"));
+        Assert.Contains("help.html", script);
+        Assert.Contains("appicon_16.png", script);
+        Assert.Contains("appicon_32.png", script);
+        Assert.Contains("appicon_256.png", script);
+        Assert.Contains("verify the unattended contract", script);
+        Assert.Contains("Invoke-Program $builder @($tree) 900", script);
+        // arena.ico must actually carry PNG frames at 16, 32 and 256
+        // px — the script takes them out of the icon verbatim. ICO
+        // directory: count at offset 4; per entry the width byte,
+        // size at +8, data offset at +12; PNG magic at the data offset.
+        var ico = File.ReadAllBytes(Path.Combine(root, "src", "ArenaDesktop", "arena.ico"));
+        var count = BitConverter.ToUInt16(ico, 4);
+        var pngWidths = new HashSet<int>();
+        for (var i = 0; i < count; i++)
+        {
+            var off = 6 + (i * 16);
+            var width = ico[off] == 0 ? 256 : ico[off];
+            var size = BitConverter.ToInt32(ico, off + 8);
+            var dataOff = BitConverter.ToInt32(ico, off + 12);
+            if (size > 8 && dataOff + size <= ico.Length
+                && ico[dataOff] == 0x89 && ico[dataOff + 1] == (byte)'P'
+                && ico[dataOff + 2] == (byte)'N' && ico[dataOff + 3] == (byte)'G')
+                pngWidths.Add(width);
+        }
+        Assert.Contains(16, pngWidths);
+        Assert.Contains(32, pngWidths);
+        Assert.Contains(256, pngWidths);
+    }
+
+    [Fact]
     public void Preflight_AppIcon128IsTheAppIconAt128x128()
     {
         var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "appicon_128.png");
