@@ -1,0 +1,222 @@
+name: PAF rehearsal
+
+# Prove the real packager before the release tag (AppWrap v1.3.0 field
+# notes, DevTools portableapps/docs/22-appwrap-portable-launcher-lessons.md
+# section 10): static packaging tests cannot prove the official
+# PortableApps.com Installer accepts the tree or embeds the banner, and
+# three v0.24.0 release runs failed on the tag job before each cause was
+# visible — every failure cost a tag move. This workflow runs the exact
+# same build/installer/package steps as the tag-driven release workflow
+# (release.yml) from a button press, but it NEVER publishes: no release
+# environment gate, no tag, no release object, no asset upload to a
+# release. The built Setup + .paf.exe + SHA256SUMS.txt land as workflow
+# artifacts for inspection instead. Run it on main before tagging any
+# release that touches packaging (build-paf.ps1, the paf tree, the
+# installer, the version), and only re-tag once it is green.
+#
+# Why a separate workflow, not a workflow_dispatch mode of release.yml:
+# release.yml's verify job reads the version from the tag name
+# (GITHUB_REF_NAME) and its release job carries the `release`
+# environment approval gate at job level — a dispatch mode would have
+# to rewire both. A separate file keeps the release path untouched; the
+# cost is duplication of the packaging steps, which the header of the
+# packaging step below calls out, and a Core test pins this file's shape
+# (dispatch-only, runs build-paf.ps1, publishes nothing).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = ([xml](Get-Content 'src/ArenaDesktop/ArenaDesktop.csproj')).SelectSingleNode('//Version').InnerText
+          if (-not $version -or $version -notmatch '^\d+\.\d+\.\d+$') { throw "Could not read a three-part version from src/ArenaDesktop/ArenaDesktop.csproj (got '$version')." }
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Rehearsing version $version from src/ArenaDesktop/ArenaDesktop.csproj."
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore ArenaDesktop.sln
+
+      - name: Build (Release)
+        run: dotnet build ArenaDesktop.sln -c Release --no-restore
+
+      # The gate AGENTS.md names: the FULL Core suite, never a subset.
+      - name: Test (core logic)
+        run: dotnet test tests/ArenaDesktop.Core.Tests -c Release --no-build
+
+      - name: Install NSIS
+        id: nsis
+        uses: negrutiu/nsis-install@9c575d44c2938a43e38a305caeb403de90303c60 # v3
+        with:
+          arch: x86
+
+      - name: Check makensis
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "${{ steps.nsis.outputs.instdir }}"
+          Write-Host "NSIS directory from the install action: $dir"
+          if (-not $dir -or -not (Test-Path (Join-Path $dir 'makensis.exe'))) {
+            throw "The NSIS install action reported '$dir' but makensis.exe is not there."
+          }
+          # Prove it runs, here, where an error can still name the directory.
+          & (Join-Path $dir 'makensis.exe') /VERSION
+          if ($LASTEXITCODE -ne 0) { throw "makensis.exe in $dir is not runnable (exit $LASTEXITCODE)." }
+          # Belt and braces: GITHUB_PATH for anything that just calls
+          # `makensis`, and NSIS_DIR for the packaging step, which prefers it.
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+          Add-Content -Path $env:GITHUB_ENV -Value "NSIS_DIR=$dir"
+          Write-Host "Appended $dir to GITHUB_PATH and set NSIS_DIR"
+      # DUPLICATED from release.yml's packaging step on purpose (see the
+      # file header): the rehearsal must run the same commands the tag job
+      # runs. If release.yml's packaging step changes, change this one in
+      # the same commit.
+      - name: Publish, package and hash the x64 build
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Wrapped so a failure reports WHY. A bare "exit code 1" from a
+          # packaging step is close to useless to whoever has to fix it.
+          $ErrorActionPreference = 'Stop'
+          $version = $env:VERSION
+
+          $pack = {
+            New-Item -ItemType Directory -Force out | Out-Null
+
+            foreach ($arch in @('x64')) {
+              $publish = "publish/$arch"
+              Write-Host "::group::publish win-$arch"
+              dotnet publish src/ArenaDesktop/ArenaDesktop.csproj -c Release -r "win-$arch" --self-contained true -o $publish
+              if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for win-$arch (exit $LASTEXITCODE)." }
+              if (-not (Test-Path (Join-Path $publish 'ArenaDesktop.exe'))) {
+                throw "dotnet publish for win-$arch produced no ArenaDesktop.exe in $publish."
+              }
+              Write-Host "::endgroup::"
+
+              # The portable package carries the docs a user needs beside
+              # the exe, the same set ci.yml stages for its artifact.
+              Copy-Item README.md, LICENSE, KNOWN_LIMITATIONS.md, RELEASE_CHECKLIST.md $publish/
+
+              # The installer stages exactly that same folder, so the two
+              # channels cannot ship different files.
+              #
+              # The script carries a relative OutFile, and NSIS resolves
+              # that against the .nsi file's own directory — not the
+              # working directory — so the exe lands in installer/.
+              $setupName = "ArenaDesktop-Setup-v$version-$arch.exe"
+              Write-Host "::group::makensis $arch"
+              # Three ways, in order: the directory the install step found,
+              # PATH, then a filesystem search. The first run of this
+              # workflow failed here because PATH alone was relied on.
+              $makensis = $null
+              if ($env:NSIS_DIR -and (Test-Path (Join-Path $env:NSIS_DIR 'makensis.exe'))) {
+                $makensis = Join-Path $env:NSIS_DIR 'makensis.exe'
+              }
+              if (-not $makensis) {
+                $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+              }
+              if (-not $makensis) {
+                $hit = Get-ChildItem -Path 'C:\Program Files*' -Filter makensis.exe -Recurse -ErrorAction SilentlyContinue |
+                  Select-Object -First 1
+                if ($hit) { $makensis = $hit.FullName }
+              }
+              if (-not $makensis) { throw "makensis.exe could not be found (NSIS_DIR='$env:NSIS_DIR')." }
+              Write-Host "makensis: $makensis"
+              & $makensis "/DVERSION=$version" "/DARCH=$arch" "/DSTAGE=$((Resolve-Path $publish).Path)" "installer/ArenaDesktop.nsi"
+              if ($LASTEXITCODE -ne 0) { throw "makensis failed for $arch (exit $LASTEXITCODE)." }
+              Write-Host "::endgroup::"
+              $produced = @("installer/$setupName", "./$setupName", "out/$setupName") |
+                Where-Object { Test-Path $_ } | Select-Object -First 1
+              if (-not $produced) { throw "makensis reported success but $setupName was not produced." }
+              $setup = "out/$setupName"
+              Move-Item -Path $produced -Destination $setup -Force
+              Write-Host "$setup  $((Get-Item $setup).Length) bytes"
+
+              # The PortableApps.com package of the same publish folder,
+              # built by the official PortableApps.com Installer (pinned
+              # in packaging/portableapps.json) from the checked-in tree
+              # in packaging/paf. Replaces the portable zip.
+              Write-Host "::group::portable package $arch"
+              & packaging/build-paf.ps1 -PayloadDir $publish -Version $version -OutputDir (Join-Path (Get-Location) 'out')
+              if ($LASTEXITCODE -ne 0) { throw "build-paf.ps1 failed for $arch (exit $LASTEXITCODE)." }
+              Write-Host "::endgroup::"
+            }
+
+            # Every asset, in a stable order, lower-case hashes: exactly
+            # the shape SumsFile parses (`<64 hex>  <name>`, no spaces).
+            $names = @(
+              "ArenaDesktopPortable_$version.paf.exe",
+              "ArenaDesktop-Setup-v$version-x64.exe"
+            )
+            $lines = foreach ($name in $names) {
+              $path = Join-Path out $name
+              if (-not (Test-Path $path)) { throw "Missing asset $name." }
+              "$((Get-FileHash $path -Algorithm SHA256).Hash.ToLower())  $name"
+            }
+            # Explicit LF and no BOM: SumsFile splits on '\n' and takes the
+            # first 64 bytes of each line as the hash, so a BOM or CRLF
+            # would make every line unreadable to the updater.
+            $text = ($lines -join "`n") + "`n"
+            [IO.File]::WriteAllText((Join-Path (Get-Location) 'out/SHA256SUMS.txt'), $text, [Text.Encoding]::ASCII)
+          }
+
+          try {
+            & $pack
+          } catch {
+            # One line, in the annotation, where it can actually be read.
+            $m = $_.Exception.Message -replace "`r", " " -replace "`n", " "
+            Write-Host "::error title=Packaging failed::$m"
+            throw
+          }
+      - name: Verify the sums file against the assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sumsPath = 'out/SHA256SUMS.txt'
+          if (-not (Test-Path $sumsPath)) { throw "SHA256SUMS.txt was not produced." }
+          $count = 0
+          foreach ($line in Get-Content $sumsPath) {
+            if ($line -match '^([0-9a-f]{64})\s{2}(.+)$') {
+              $expected = $Matches[1]; $name = $Matches[2]
+              $actual = (Get-FileHash (Join-Path out $name) -Algorithm SHA256).Hash.ToLower()
+              if ($actual -ne $expected) { throw "Hash mismatch for $name." }
+              Write-Host "verified $name"
+              $count++
+            }
+          }
+          if ($count -ne 2) { throw "SHA256SUMS.txt lists $count assets, expected 2 (portable package + installer)." }
+      - name: Smoke test (window construction + WebView2 init)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "publish/x64/ArenaDesktop.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)." }
+      # The candidates, as workflow artifacts for inspection — NOT a
+      # release. Nothing here creates a tag or a release object, and this
+      # workflow has no `release` environment gate on purpose: the whole
+      # point is proving the packager before the tag exists.
+      - name: Upload the release candidates as artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: arena-desktop-release-candidates-${{ steps.version.outputs.version }}
+          path: |
+            out/ArenaDesktopPortable_${{ steps.version.outputs.version }}.paf.exe
+            out/ArenaDesktop-Setup-v${{ steps.version.outputs.version }}-x64.exe
+            out/SHA256SUMS.txt
+          retention-days: 7
