@@ -102,10 +102,13 @@ function Get-BmpInfo([string]$path) {
     }
 }
 
-# The largest PNG frame of an .ico file (the 256px frame, width byte 0),
-# returned as raw bytes — the same bytes a compiled exe carries in its
-# icon resources, so a byte search proves an exe was built from this icon.
-function Get-IcoPngFrame([string]$path) {
+# The PNG frame of an .ico file at the requested width (width byte 0
+# is the 256px frame), returned as raw bytes — the same bytes a
+# compiled exe carries in its icon resources, so a byte search proves
+# an exe was built from this icon. With no width given it is the
+# 256px frame; with 16 or 32 it is the frame the PortableApps.com
+# Installer requires as appicon_16.png / appicon_32.png.
+function Get-IcoPngFrame([string]$path, [int]$width = 0) {
     $bytes = [System.IO.File]::ReadAllBytes($path)
     if ($bytes.Length -lt 6 -or $bytes[0] -ne 0 -or $bytes[1] -ne 0 -or $bytes[2] -ne 1 -or $bytes[3] -ne 0) {
         throw "$path is not an .ico file."
@@ -113,16 +116,29 @@ function Get-IcoPngFrame([string]$path) {
     $count = [System.BitConverter]::ToUInt16($bytes, 4)
     for ($i = 0; $i -lt $count; $i++) {
         $off = 6 + ($i * 16)
-        $width = $bytes[$off]
+        $frameWidth = $bytes[$off]
         $size = [System.BitConverter]::ToInt32($bytes, $off + 8)
         $dataOff = [System.BitConverter]::ToInt32($bytes, $off + 12)
-        if ($width -eq 0 -and $size -gt 8 -and $dataOff + $size -le $bytes.Length -and
+        if ($frameWidth -eq $width -and $size -gt 8 -and $dataOff + $size -le $bytes.Length -and
             $bytes[$dataOff] -eq 0x89 -and $bytes[$dataOff + 1] -eq 0x50 -and
             $bytes[$dataOff + 2] -eq 0x4E -and $bytes[$dataOff + 3] -eq 0x47) {
             return ,$bytes[$dataOff..($dataOff + $size - 1)]
         }
     }
-    throw "$path has no 256px PNG frame."
+    $displayWidth = if ($width -eq 0) { 256 } else { $width }
+    throw "$path has no ${displayWidth}px PNG frame."
+}
+
+# The width/height of a PNG's IHDR (big-endian, offsets 16/20).
+function Get-PngSize([byte[]]$bytes) {
+    if ($bytes.Length -lt 24 -or $bytes[0] -ne 0x89 -or $bytes[1] -ne 0x50 -or
+        $bytes[2] -ne 0x4E -or $bytes[3] -ne 0x47) {
+        throw "Not a PNG file."
+    }
+    return [pscustomobject]@{
+        Width  = ($bytes[16] -shl 24) -bor ($bytes[17] -shl 16) -bor ($bytes[18] -shl 8) -bor $bytes[19]
+        Height = ($bytes[20] -shl 24) -bor ($bytes[21] -shl 16) -bor ($bytes[22] -shl 8) -bor $bytes[23]
+    }
 }
 
 # True when $needle's bytes occur verbatim inside $haystack's bytes.
@@ -297,6 +313,25 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $tree 'App\AppInfo\appicon_128.png'))) {
         throw "The package tree is missing App\AppInfo\appicon_128.png — it is part of the PAF-only portable rule and must be in packaging/paf."
     }
+    # The installer's required 16px/32px icon PNGs: the official
+    # installer refuses to build without App\AppInfo\appicon_16.png
+    # and appicon_32.png (CrimsonInstall src/paf.rs, the unattended
+    # contract — the tree shipped without them, and the builder then
+    # waited on an interactive prompt until the 600 s timeout, which
+    # is what killed the v0.24.0 release run 48007880390). arena.ico
+    # carries PNG frames at both sizes, so take them out of the icon
+    # verbatim — no resampling, no drift — and check each frame's
+    # IHDR really is the size its name claims.
+    $appInfoDir = Join-Path $tree 'App\AppInfo'
+    foreach ($size in @(16, 32)) {
+        $frame = Get-IcoPngFrame (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico') $size
+        $pngSize = Get-PngSize $frame
+        if ($pngSize.Width -ne $size -or $pngSize.Height -ne $size) {
+            throw "arena.ico's ${size}px PNG frame is $($pngSize.Width)x$($pngSize.Height), not ${size}x${size}."
+        }
+        [System.IO.File]::WriteAllBytes((Join-Path $appInfoDir "appicon_$size.png"), $frame)
+    }
+    Write-Host "  icons: appicon_16.png + appicon_32.png from arena.ico"
     if (-not (Select-String -LiteralPath (Join-Path $tree 'App\AppInfo\appinfo.ini') -Pattern 'ExtractIcon=App\\ArenaDesktop\\ArenaDesktop\.exe' -Quiet)) {
         throw "appinfo.ini has no ExtractIcon pointing at the payload exe — the installer and launcher icons would not match the app icon."
     }
@@ -361,9 +396,55 @@ try {
     $text = $text -replace '(?m)^DisplayVersion=.*$', "DisplayVersion=$Version"
     [IO.File]::WriteAllText($appInfo, $text, [Text.Encoding]::ASCII)
 
+    # help.html at the tree root: the official installer expects it
+    # (CrimsonInstall src/paf.rs, the unattended contract) — the same
+    # minimal page paf-tree writes, with this release's version.
+    $helpHtml = @"
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ArenaDesktop Portable Help</title>
+</head>
+<body>
+<h1>ArenaDesktop Portable</h1>
+<p>A native Windows desktop client for Arena (arena.ai)</p>
+<p>Version $Version. Publisher: Sean Shaffer.</p>
+</body>
+</html>
+"@
+    [System.IO.File]::WriteAllText((Join-Path $tree 'help.html'), $helpHtml)
+    Write-Host "  help: help.html at the tree root"
+
+    # ---- verify the unattended contract before the builder runs ----
+    # Every piece the official installer checks for must be in the
+    # staged tree, or it stops at an interactive prompt instead of
+    # exiting — on a headless runner the process then waits forever
+    # (v0.24.0 run 48007880390: the builder hit the 600 s timeout
+    # because help.html and appicon_16/32.png were missing from the
+    # tree). Fail fast here, naming the gap, instead of timing out.
+    $missing = New-Object System.Collections.Generic.List[string]
+    foreach ($need in @('ArenaDesktopPortable.exe', 'help.html',
+                        'App\AppInfo\appicon.ico', 'App\AppInfo\appicon_16.png',
+                        'App\AppInfo\appicon_32.png', 'App\AppInfo\appinfo.ini')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $tree $need))) { $missing.Add($need) }
+    }
+    $stagedAppInfo = [System.IO.File]::ReadAllText((Join-Path $tree 'App\AppInfo\appinfo.ini'))
+    foreach ($need in @('Type=PortableApps.comFormat', 'AppID=ArenaDesktopPortable',
+                        "PackageVersion=$padded", "DisplayVersion=$Version",
+                        'Start=ArenaDesktopPortable.exe')) {
+        if (-not $stagedAppInfo.Contains($need)) { $missing.Add("appinfo.ini is missing '$need'") }
+    }
+    if ($missing.Count -gt 0) {
+        throw "The staged tree is missing the pieces the PortableApps.com Installer needs for an unattended build: $($missing -join '; '). Fix the tree — a missing piece makes the installer wait on a prompt forever, and no timeout fixes that."
+    }
+
     # ---- 3. build -------------------------------------------------------
     Write-Host '--- PortableApps.com Installer'
-    $r = Invoke-Program $builder @($tree) 600
+    # 900 s, MuseDesktop parity: the builder's own work takes ~2 min
+    # for a comparable payload (MuseDesktop v2.6.0 release), so a
+    # timeout here means a prompt, not slow compression.
+    $r = Invoke-Program $builder @($tree) 900
     if ($r.Code -ne 0) { throw "The PortableApps.com Installer failed (exit $($r.Code)): $($r.Out) $($r.Err)" }
     $onDisk = @(Get-ChildItem -LiteralPath $work -Filter 'ArenaDesktopPortable_*.paf.exe' -File -Force)
     if ($onDisk.Count -ne 1) {
