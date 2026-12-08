@@ -198,6 +198,7 @@ public static class StringsRes
     public static string Clear_history => Strings.Get("Clear_history");
     public static string Clear_just_the_profile_you_re => Strings.Get("Clear_just_the_profile_you_re");
     public static string Clear_queue => Strings.Get("Clear_queue");
+    public static string Clear_scope => Strings.Get("Clear_scope");
     public static string Clear_site_data_for_ALL_profiles => Strings.Get("Clear_site_data_for_ALL_profiles");
     public static string Clear_site_data_for_all_profiles => Strings.Get("Clear_site_data_for_all_profiles");
     public static string Clear_the_chosen_data_now_you => Strings.Get("Clear_the_chosen_data_now_you");
@@ -268,6 +269,7 @@ public static class StringsRes
     public static string Copy_prompt_open_arg0 => Strings.Get("Copy_prompt_open_arg0");
     public static string Copy_redacted_log => Strings.Get("Copy_redacted_log");
     public static string Copy_report => Strings.Get("Copy_report");
+    public static string Copy_settings_from => Strings.Get("Copy_settings_from");
     public static string Copy_summary => Strings.Get("Copy_summary");
     public static string Copy_target_page => Strings.Get("Copy_target_page");
     public static string Copy_the_log_with_anything_the => Strings.Get("Copy_the_log_with_anything_the");
@@ -364,6 +366,7 @@ public static class StringsRes
     public static string Downloads_DetailLine => Strings.Get("Downloads_DetailLine");
     public static string Downloads_FailedPrefix => Strings.Get("Downloads_FailedPrefix");
     public static string Downloads_FailedReasonPrefix => Strings.Get("Downloads_FailedReasonPrefix");
+    public static string Downloads_folder => Strings.Get("Downloads_folder");
     public static string Downloads_folder_check => Strings.Get("Downloads_folder_check");
     public static string Downloads_folder_for_this_profile_optional => Strings.Get("Downloads_folder_for_this_profile_optional");
     public static string Downloads_history_restored_from_the_arg0 => Strings.Get("Downloads_history_restored_from_the_arg0");
@@ -456,6 +459,7 @@ public static class StringsRes
     public static string Find_options => Strings.Get("Find_options");
     public static string Find_options_whole_word_and_match => Strings.Get("Find_options_whole_word_and_match");
     public static string Find_results_count => Strings.Get("Find_results_count");
+    public static string First_favorite_mode => Strings.Get("First_favorite_mode");
     public static string First_favorite_mode_leads_the_tray => Strings.Get("First_favorite_mode_leads_the_tray");
     public static string Fixed => Strings.Get("Fixed");
     public static string Flash_the_taskbar_button_when_Arena => Strings.Get("Flash_the_taskbar_button_when_Arena");
@@ -613,6 +617,7 @@ public static class StringsRes
     public static string Navigate => Strings.Get("Navigate");
     public static string Navigation_and_the_Arena_modes_in => Strings.Get("Navigation_and_the_Arena_modes_in");
     public static string Never => Strings.Get("Never");
+    public static string New_profile_name => Strings.Get("New_profile_name");
     public static string New_profile_optionally_copy_settings_start => Strings.Get("New_profile_optionally_copy_settings_start");
     public static string New_prompt => Strings.Get("New_prompt");
     public static string New_prompt_9000 => Strings.Get("New_prompt_9000");
@@ -737,7 +742,9 @@ public static class StringsRes
     public static string Profile_Default => Strings.Get("Profile_Default");
     public static string Profile_arg0 => Strings.Get("Profile_arg0");
     public static string Profile_arg0_adcd => Strings.Get("Profile_arg0_adcd");
+    public static string Profile_downloads_folder => Strings.Get("Profile_downloads_folder");
     public static string Profile_exports_include_its_name_start => Strings.Get("Profile_exports_include_its_name_start");
+    public static string Profile_name => Strings.Get("Profile_name");
     public static string Profile_operation_status => Strings.Get("Profile_operation_status");
     public static string Profile_switches_downloads_data_clearing_backups => Strings.Get("Profile_switches_downloads_data_clearing_backups");
     public static string Profile_zoom => Strings.Get("Profile_zoom");
@@ -772,6 +779,7 @@ public static class StringsRes
     public static string Quiet_hours_begin_on_the_hour => Strings.Get("Quiet_hours_begin_on_the_hour");
     public static string Quiet_hours_end_on_the_hour => Strings.Get("Quiet_hours_end_on_the_hour");
     public static string Quiet_hours_keep_ArenaDesktop_s_balloons => Strings.Get("Quiet_hours_keep_ArenaDesktop_s_balloons");
+    public static string Quiet_until => Strings.Get("Quiet_until");
     public static string Re_download_a_file_that_failed => Strings.Get("Re_download_a_file_that_failed");
     public static string Re_run_the_one_screen_first => Strings.Get("Re_run_the_one_screen_first");
     public static string Read_the_diagnostic_log_in_the => Strings.Get("Read_the_diagnostic_log_in_the");
@@ -927,6 +935,7 @@ public static class StringsRes
     public static string See_whether_a_newer_ArenaDesktop_is => Strings.Get("See_whether_a_newer_ArenaDesktop_is");
     public static string Select_file_s_first => Strings.Get("Select_file_s_first");
     public static string Select_file_s_first_Ctrl_Shift => Strings.Get("Select_file_s_first_Ctrl_Shift");
+    public static string Selected_profile => Strings.Get("Selected_profile");
     public static string Send_one_prompt_to_your_own => Strings.Get("Send_one_prompt_to_your_own");
     public static string Send_test_notification => Strings.Get("Send_test_notification");
     public static string Session_headline => Strings.Get("Session_headline");
@@ -949,6 +958,7 @@ public static class StringsRes
     public static string Settings_sections => Strings.Get("Settings_sections");
     public static string Settings_startup_downloads_updates_memory_and => Strings.Get("Settings_startup_downloads_updates_memory_and");
     public static string Share_a_local_folder_with_Arena => Strings.Get("Share_a_local_folder_with_Arena");
+    public static string Shared_folder => Strings.Get("Shared_folder");
     public static string Shared_folder_let_Arena_read_files => Strings.Get("Shared_folder_let_Arena_read_files");
     public static string Shell_layout => Strings.Get("Shell_layout");
     public static string Shell_text_size => Strings.Get("Shell_text_size");
@@ -993,6 +1003,7 @@ public static class StringsRes
     public static string Sort_downloads => Strings.Get("Sort_downloads");
     public static string Sort_the_history => Strings.Get("Sort_the_history");
     public static string Speaks_ordinary_outcomes_a_copy_that => Strings.Get("Speaks_ordinary_outcomes_a_copy_that");
+    public static string Specific_mode => Strings.Get("Specific_mode");
     public static string Stable_pre_releases => Strings.Get("Stable_pre_releases");
     public static string Stable_releases_only => Strings.Get("Stable_releases_only");
     public static string Stable_releases_only_or_also_pre => Strings.Get("Stable_releases_only_or_also_pre");
@@ -1130,6 +1141,7 @@ public static class StringsRes
     public static string Tie => Strings.Get("Tie");
     public static string Today_arg0 => Strings.Get("Today_arg0");
     public static string Too_many_wrong_tries_Try_again => Strings.Get("Too_many_wrong_tries_Try_again");
+    public static string Toolbar_buttons => Strings.Get("Toolbar_buttons");
     public static string Toolbar_buttons_tick_to_show_select => Strings.Get("Toolbar_buttons_tick_to_show_select");
     public static string Tools => Strings.Get("Tools");
     public static string Tray_ProfileTitle => Strings.Get("Tray_ProfileTitle");
@@ -1195,6 +1207,7 @@ public static class StringsRes
     public static string What_s_new_in_this_version => Strings.Get("What_s_new_in_this_version");
     public static string What_the_support_bundle_contains => Strings.Get("What_the_support_bundle_contains");
     public static string What_the_web_view_can_do => Strings.Get("What_the_web_view_can_do");
+    public static string What_to_clear => Strings.Get("What_to_clear");
     public static string What_to_clear_cookies_only_cache => Strings.Get("What_to_clear_cookies_only_cache");
     public static string What_to_do => Strings.Get("What_to_do");
     public static string When_Arena_s_title_shows_an => Strings.Get("When_Arena_s_title_shows_an");

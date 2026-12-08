@@ -20,6 +20,7 @@ public static class ShellStrings
     private static readonly Dictionary<string, string> English = new()
     {
         ["tab.new"] = "New tab",
+        ["tab.label"] = "Tab",
         ["tab.new.tip"] = "New tab (Ctrl+T)",
         ["tab.close"] = "Close tab",
         ["tab.close.tip"] = "Close tab (Ctrl+W)",

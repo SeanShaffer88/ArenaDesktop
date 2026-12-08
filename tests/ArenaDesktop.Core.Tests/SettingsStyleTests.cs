@@ -141,8 +141,11 @@ public class SettingsStyleTests
         Assert.Contains("OnExportProfileSettings", xaml);
         Assert.Contains("OnImportProfileSettings", xaml);
         Assert.Contains("site data are not included", xaml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("ProfileSettingsTransfer.TryImport", code);
-        Assert.Contains("ProfileSettingsTransfer.Apply", code);
+        // The profile transfer lives in the profiles partial since the
+        // shell split; the boundary strings are pinned there.
+        var profiles = Source("src/ArenaDesktop/SettingsWindow.Profiles.cs");
+        Assert.Contains("ProfileSettingsTransfer.TryImport", profiles);
+        Assert.Contains("ProfileSettingsTransfer.Apply", profiles);
         Assert.Contains("SettingsRestorePreview.Compare", code);
         Assert.True(code.IndexOf("SettingsRestorePreview.Compare", StringComparison.Ordinal)
                     < code.IndexOf("CopySettingsInto(imported, _working)", StringComparison.Ordinal),

@@ -598,6 +598,9 @@
   <data name="Clear_queue" xml:space="preserve">
     <value>Clear queue</value>
   </data>
+  <data name="Clear_scope" xml:space="preserve">
+    <value>Clear scope</value>
+  </data>
   <data name="Clear_site_data_for_ALL_profiles" xml:space="preserve">
     <value>• Clear site data for ALL profiles — every profile is signed out of Arena</value>
   </data>
@@ -811,6 +814,9 @@ Copy it anyway?</value>
   </data>
   <data name="Copy_report" xml:space="preserve">
     <value>Copy report</value>
+  </data>
+  <data name="Copy_settings_from" xml:space="preserve">
+    <value>Copy settings from</value>
   </data>
   <data name="Copy_summary" xml:space="preserve">
     <value>Copy summary</value>
@@ -1102,6 +1108,9 @@ The file is deleted (not sent to the Recycle Bin by this action — Windows dele
   <data name="Downloads_FailedReasonPrefix" xml:space="preserve">
     <value>Failed ({0}) · </value>
   </data>
+  <data name="Downloads_folder" xml:space="preserve">
+    <value>Downloads folder</value>
+  </data>
   <data name="Downloads_folder_check" xml:space="preserve">
     <value>Downloads folder check</value>
   </data>
@@ -1377,6 +1386,9 @@ The file is deleted (not sent to the Recycle Bin by this action — Windows dele
   </data>
   <data name="Find_results_count" xml:space="preserve">
     <value>Find results count</value>
+  </data>
+  <data name="First_favorite_mode" xml:space="preserve">
+    <value>First favorite mode</value>
   </data>
   <data name="First_favorite_mode_leads_the_tray" xml:space="preserve">
     <value>First favorite mode — leads the tray menu and the Jump List</value>
@@ -1850,6 +1862,9 @@ If Arena still won't sign in, the backup guide in Settings → Data explains wha
   <data name="Never" xml:space="preserve">
     <value>Never</value>
   </data>
+  <data name="New_profile_name" xml:space="preserve">
+    <value>New profile name</value>
+  </data>
   <data name="New_profile_optionally_copy_settings_start" xml:space="preserve">
     <value>New profile — optionally copy settings (start page, downloads folder, zoom, color) from an existing one. Sign-ins are never copied:</value>
   </data>
@@ -2222,8 +2237,14 @@ If Arena still won't sign in, the backup guide in Settings → Data explains wha
   <data name="Profile_arg0_adcd" xml:space="preserve">
     <value>Profile {0}</value>
   </data>
+  <data name="Profile_downloads_folder" xml:space="preserve">
+    <value>Profile downloads folder</value>
+  </data>
   <data name="Profile_exports_include_its_name_start" xml:space="preserve">
     <value>Profile exports include its name, start page, downloads folder, color, zoom and data cap. They do not contain cookies or sign-ins.</value>
+  </data>
+  <data name="Profile_name" xml:space="preserve">
+    <value>Profile name</value>
   </data>
   <data name="Profile_operation_status" xml:space="preserve">
     <value>Profile operation status</value>
@@ -2326,6 +2347,9 @@ If Arena still won't sign in, the backup guide in Settings → Data explains wha
   </data>
   <data name="Quiet_hours_keep_ArenaDesktop_s_balloons" xml:space="preserve">
     <value>Quiet hours: keep ArenaDesktop's balloons and flashes silent</value>
+  </data>
+  <data name="Quiet_until" xml:space="preserve">
+    <value>Quiet until</value>
   </data>
   <data name="Re_download_a_file_that_failed" xml:space="preserve">
     <value>Re-download a file that failed during this session</value>
@@ -2796,6 +2820,9 @@ ArenaDesktop will open without asking for anything. You can set a new password h
   <data name="Select_file_s_first_Ctrl_Shift" xml:space="preserve">
     <value>Select file(s) first (Ctrl/Shift-click for several).</value>
   </data>
+  <data name="Selected_profile" xml:space="preserve">
+    <value>Selected profile</value>
+  </data>
   <data name="Send_one_prompt_to_your_own" xml:space="preserve">
     <value>Send one prompt to your own BYOK and local models side by side</value>
   </data>
@@ -2861,6 +2888,9 @@ ArenaDesktop will open without asking for anything. You can set a new password h
   </data>
   <data name="Share_a_local_folder_with_Arena" xml:space="preserve">
     <value>Share a local folder with Arena (read-only)</value>
+  </data>
+  <data name="Shared_folder" xml:space="preserve">
+    <value>Shared folder</value>
   </data>
   <data name="Shared_folder_let_Arena_read_files" xml:space="preserve">
     <value>Shared folder (let Arena read files you choose):</value>
@@ -2993,6 +3023,9 @@ ArenaDesktop will open without asking for anything. You can set a new password h
   </data>
   <data name="Speaks_ordinary_outcomes_a_copy_that" xml:space="preserve">
     <value>Speaks ordinary outcomes — a copy that failed, a refused link, a saved setting — through the polite live region</value>
+  </data>
+  <data name="Specific_mode" xml:space="preserve">
+    <value>Specific mode</value>
   </data>
   <data name="Stable_pre_releases" xml:space="preserve">
     <value>Stable + pre-releases</value>
@@ -3409,6 +3442,9 @@ ArenaDesktop restarts now with that profile's sign-in.</value>
   <data name="Too_many_wrong_tries_Try_again" xml:space="preserve">
     <value>Too many wrong tries. Try again in {0} s…</value>
   </data>
+  <data name="Toolbar_buttons" xml:space="preserve">
+    <value>Toolbar buttons</value>
+  </data>
   <data name="Toolbar_buttons_tick_to_show_select" xml:space="preserve">
     <value>Toolbar buttons — tick to show, select then move with ↑ / ↓ (the ⋯ menu is always there, last):</value>
   </data>
@@ -3604,6 +3640,9 @@ ArenaDesktop restarts now with that profile's sign-in.</value>
   </data>
   <data name="What_the_web_view_can_do" xml:space="preserve">
     <value>What the web view can do — and how to revoke it:</value>
+  </data>
+  <data name="What_to_clear" xml:space="preserve">
+    <value>What to clear</value>
   </data>
   <data name="What_to_clear_cookies_only_cache" xml:space="preserve">
     <value>What to clear: cookies only, cache only, or all site data</value>
