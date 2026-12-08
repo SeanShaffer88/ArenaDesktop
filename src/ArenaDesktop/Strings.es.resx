@@ -596,6 +596,9 @@
   <data name="Clear_queue" xml:space="preserve">
     <value>Vaciar la cola</value>
   </data>
+  <data name="Clear_scope" xml:space="preserve">
+    <value>Alcance del borrado</value>
+  </data>
   <data name="Clear_site_data_for_ALL_profiles" xml:space="preserve">
     <value>• Borrar los datos del sitio de TODOS los perfiles — cada perfil cierra la sesión de Arena</value>
   </data>
@@ -809,6 +812,9 @@ Esto solo elimina la lista — los archivos descargados en sí permanecen donde 
   </data>
   <data name="Copy_report" xml:space="preserve">
     <value>Copiar el informe</value>
+  </data>
+  <data name="Copy_settings_from" xml:space="preserve">
+    <value>Copiar ajustes de</value>
   </data>
   <data name="Copy_summary" xml:space="preserve">
     <value>Copiar el resumen</value>
@@ -1100,6 +1106,9 @@ El archivo se elimina (esta acción no lo envía a la Papelera de reciclaje — 
   <data name="Downloads_FailedReasonPrefix" xml:space="preserve">
     <value>Falló ({0}) · </value>
   </data>
+  <data name="Downloads_folder" xml:space="preserve">
+    <value>Carpeta de descargas</value>
+  </data>
   <data name="Downloads_folder_check" xml:space="preserve">
     <value>Comprobación de la carpeta de descargas</value>
   </data>
@@ -1375,6 +1384,9 @@ El archivo se elimina (esta acción no lo envía a la Papelera de reciclaje — 
   </data>
   <data name="Find_results_count" xml:space="preserve">
     <value>Número de resultados de la búsqueda</value>
+  </data>
+  <data name="First_favorite_mode" xml:space="preserve">
+    <value>Primer modo favorito</value>
   </data>
   <data name="First_favorite_mode_leads_the_tray" xml:space="preserve">
     <value>Primer modo favorito — encabeza el menú de la bandeja y la Jump List</value>
@@ -1848,6 +1860,9 @@ Si Arena sigue sin iniciar sesión, la guía de copias de seguridad en Configura
   <data name="Never" xml:space="preserve">
     <value>Nunca</value>
   </data>
+  <data name="New_profile_name" xml:space="preserve">
+    <value>Nombre del perfil nuevo</value>
+  </data>
   <data name="New_profile_optionally_copy_settings_start" xml:space="preserve">
     <value>Perfil nuevo — opcionalmente copia la configuración (página de inicio, carpeta de descargas, zoom, color) de uno existente. Los inicios de sesión nunca se copian:</value>
   </data>
@@ -2220,8 +2235,14 @@ Si Arena sigue sin iniciar sesión, la guía de copias de seguridad en Configura
   <data name="Profile_arg0_adcd" xml:space="preserve">
     <value>Perfil {0}</value>
   </data>
+  <data name="Profile_downloads_folder" xml:space="preserve">
+    <value>Carpeta de descargas del perfil</value>
+  </data>
   <data name="Profile_exports_include_its_name_start" xml:space="preserve">
     <value>Las exportaciones de perfil incluyen su nombre, página de inicio, carpeta de descargas, color, zoom y límite de datos. No contienen cookies ni datos del sitio.</value>
+  </data>
+  <data name="Profile_name" xml:space="preserve">
+    <value>Nombre del perfil</value>
   </data>
   <data name="Profile_operation_status" xml:space="preserve">
     <value>Estado de la operación de perfil</value>
@@ -2324,6 +2345,9 @@ Si Arena sigue sin iniciar sesión, la guía de copias de seguridad en Configura
   </data>
   <data name="Quiet_hours_keep_ArenaDesktop_s_balloons" xml:space="preserve">
     <value>Horas de silencio: mantener en silencio los globos y destellos de ArenaDesktop</value>
+  </data>
+  <data name="Quiet_until" xml:space="preserve">
+    <value>Silencio hasta</value>
   </data>
   <data name="Re_download_a_file_that_failed" xml:space="preserve">
     <value>Volver a descargar un archivo que falló durante esta sesión</value>
@@ -2794,6 +2818,9 @@ ArenaDesktop se abrirá sin pedir nada. Puedes definir una contraseña nueva aqu
   <data name="Select_file_s_first_Ctrl_Shift" xml:space="preserve">
     <value>Selecciona primero uno o varios archivos (Ctrl/Mayús-clic para varios).</value>
   </data>
+  <data name="Selected_profile" xml:space="preserve">
+    <value>Perfil seleccionado</value>
+  </data>
   <data name="Send_one_prompt_to_your_own" xml:space="preserve">
     <value>Enviar un prompt a tus propios modelos BYOK y locales en paralelo</value>
   </data>
@@ -2859,6 +2886,9 @@ ArenaDesktop se abrirá sin pedir nada. Puedes definir una contraseña nueva aqu
   </data>
   <data name="Share_a_local_folder_with_Arena" xml:space="preserve">
     <value>Compartir una carpeta local con Arena (solo lectura)</value>
+  </data>
+  <data name="Shared_folder" xml:space="preserve">
+    <value>Carpeta compartida</value>
   </data>
   <data name="Shared_folder_let_Arena_read_files" xml:space="preserve">
     <value>Carpeta compartida (deja que Arena lea los archivos que elijas):</value>
@@ -2991,6 +3021,9 @@ ArenaDesktop se abrirá sin pedir nada. Puedes definir una contraseña nueva aqu
   </data>
   <data name="Speaks_ordinary_outcomes_a_copy_that" xml:space="preserve">
     <value>Comunica resultados ordinarios (una copia que falló, un enlace rechazado, un ajuste guardado) a través de la región activa cortés</value>
+  </data>
+  <data name="Specific_mode" xml:space="preserve">
+    <value>Modo específico</value>
   </data>
   <data name="Stable_pre_releases" xml:space="preserve">
     <value>Estable + versiones preliminares</value>
@@ -3407,6 +3440,9 @@ ArenaDesktop se reinicia ahora con el inicio de sesión de ese perfil.</value>
   <data name="Too_many_wrong_tries_Try_again" xml:space="preserve">
     <value>Demasiados intentos fallidos. Inténtalo de nuevo en {0} s…</value>
   </data>
+  <data name="Toolbar_buttons" xml:space="preserve">
+    <value>Botones de la barra de herramientas</value>
+  </data>
   <data name="Toolbar_buttons_tick_to_show_select" xml:space="preserve">
     <value>Botones de la barra de herramientas — marca para mostrar, selecciona y luego mueve con ↑ / ↓ (el menú ⋯ siempre está ahí, el último):</value>
   </data>
@@ -3601,6 +3637,9 @@ ArenaDesktop se reinicia ahora con el inicio de sesión de ese perfil.</value>
   </data>
   <data name="What_the_web_view_can_do" xml:space="preserve">
     <value>Lo que la vista web puede hacer, y cómo revocarlo:</value>
+  </data>
+  <data name="What_to_clear" xml:space="preserve">
+    <value>Qué borrar</value>
   </data>
   <data name="What_to_clear_cookies_only_cache" xml:space="preserve">
     <value>Qué borrar: solo cookies, solo caché, o todos los datos del sitio</value>
