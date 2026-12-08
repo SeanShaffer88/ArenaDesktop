@@ -1,10 +1,11 @@
 # PARITY.md — ArenaDesktop vs its MuseDesktop parity target
 
 Scored only from evidence. First scored at v0.1.0 (2026-10-27);
-refreshed 2026-12-01 at v0.21.3 (live main `b4afb35`): the full Core
+refreshed 2026-12-07 at v0.23.0 (live main `c190ecd`): the full Core
 suite is a required gate on every PR and release tag and was green in
-CI on that head, and all nine Arena mode routes were re-verified
-against the live site on 2026-12-01 (unchanged). "Inherited" = carried from the MuseDesktop fork base and
+CI on the v0.23.0 release head, and all nine Arena mode routes were
+re-verified against the live site on 2026-12-01 (unchanged).
+"Inherited" = carried from the MuseDesktop fork base and
 renamed; "New" = written for ArenaDesktop.
 
 | Capability | Status | Evidence |
@@ -39,5 +40,30 @@ renamed; "New" = written for ArenaDesktop.
 | Encrypted profile backup, audit log, permissions transparency (v0.20.0) | **New** | Core ProfileBackup/AuditLog/PermissionsInfo + tests; sign-ins are never in the backup file |
 | Navigation policy (v0.21.3: in-app navigation stays on Arena and its sign-in hosts; other HTTPS links open in the default browser) | **New** | Core UrlPolicy (`ClassifyNavigation`) + UrlPolicyTests |
 | Release & repo hardening (v0.21.2–v0.21.3: required PR + green CI for `main`, draft-only tag releases gated by the `release` environment, CodeQL, Dependabot, SHA-pinned actions, x64-only CI) | **New** | .github/workflows + ReleaseWorkflowTests |
-| Shared folder bridge (unreleased: opt-in, off by default — one user-picked folder exposed read-only to arena.ai pages via `window.ArenaDesktopFiles` list/read; origin-locked in script and natively, path-contained and capped in Core, audit-logged; the scoped exception to the no-bridge rule — DECISIONS.md 2026-12-01) | **New** | Core SharedFolderService/SharedFolderBridge + SharedFolderTests; shell SharedFolderBridgeHost; whether Arena's agent calls the API is **Unverified** |
+| Shared folder bridge (v0.22.0: opt-in, off by default — one user-picked folder exposed read-only to arena.ai pages via `window.ArenaDesktopFiles` list/read; origin-locked in script and natively, path-contained and capped in Core, audit-logged; the scoped exception to the no-bridge rule — DECISIONS.md 2026-12-01) | **New** | Core SharedFolderService/SharedFolderBridge + SharedFolderTests; shell SharedFolderBridgeHost; whether Arena's agent calls the API is **Unverified** |
+| Settings readability (v0.22.1: shell ComboBox template painted from theme tokens, banner wraps whole, dark muted/faint text brightened, section labels wrap) | **New** | Driven by the first real-desktop field screenshots of v0.22.0 (2026-12-01); fixes **Unverified** on a real desktop until a screenshot of the corrected window exists |
+| Architecture audit (v0.22.2: Downloads file-deletion policy in Core, stray `FlashWindowEx` interop moved to the taskbar adapter, deliberate error fallbacks commented) | **New** | Core DownloadFileDeletion + DownloadDeletionTests; full table in docs/ARCHITECTURE_AUDIT.md |
+| Session log (v0.23.0: `run.log` beside `arenadesktop.log`, one Core redactor at write-time and share-time, crash auto-open on error exits only) | **New** | Core SessionLog/RedactionAudit + SessionLogTests |
+| Core command registry (v0.23.0, internal: ShortcutCatalog is a full command registry; MainWindow dispatches through one delegate map in MainWindow.Commands.cs, with Layout/Navigation partials) | **New** | Core ShortcutCatalog + drift-guard test pinning shell ids to catalog ids |
+| Full-shell localization (v0.23.0: every shell string through resources, English neutral + complete Spanish key set, language choice in Settings → Appearance) | **New** | Core culture resolution + resource key-set guards; Help/What's New content and CLI usage text stay English (docs/LOCALIZATION.md) |
+| UI automation tests (v0.23.0: FlaUI/UIA3 drives the published app — Settings load + ComboBox contract, shortcut search, Downloads, Battle Lab library, tray hide/show) | **New** | tests/ArenaDesktop.UiTests, Category=UI, dedicated `ui-tests` CI job only — never in the Core gate; docs/UI_TESTS.md |
+| Clipboard-clear polling (one shared shell `ClipboardClearPoller` over Core `ClipboardClearWatch`, used by Battle Lab and by the main window for prompt-pad copies; 5-second tick, only while a clear is armed) | **New** | Core ClipboardClearWatch + HardeningPackTests; mechanism deduplicated from the two private timer copies it replaces — see Timers below |
 | Windows runtime behaviour | **Unverified** | RELEASE_CHECKLIST.md on-machine pass owed |
+
+## Timers — why each remaining DispatcherTimer exists
+
+The standing preference is events over polling. Each timer below
+remains because the platform offers no event for the moment it waits
+for; each is bounded (it runs only while its feature is active) and
+none of them polls the network or the Arena page.
+
+| Timer | Why a timer, not an event |
+| --- | --- |
+| Clipboard clear (`ClipboardClearPoller`, 5 s, both copy surfaces) | Windows raises a clipboard-*change* notification, never a deadline one; the poll runs only while the opt-in clear is armed and stops when it fires, expires, or is disarmed. |
+| Page watchdog (15 s) | A hung WebView2 renderer raises no event — the absence of a response to a ping is the signal, so a periodic ping is the check itself. |
+| Idle lock (30 s) | Windows reports last-input time on request (`GetLastInputInfo`); there is no "user went idle" callback to subscribe to. |
+| Save coalescing (`SaveCoalescer.MinInterval`) | A debounce: the timer is the delay between the last edit and one write, reset by every edit — event-driven in effect, with the timer as the quiet-period clock. |
+| Downloads ETA refresh (750 ms, window open only) | WebView2 reports download progress in discrete callbacks with no completion-time estimate; the ETA is recomputed from samples while the window is open. |
+| Diagnostics route recheck (2 min, window open only) | Route health is a probe result, not a push notification; rechecking on a slow interval while Diagnostics is open is the probe schedule. |
+| Tray suspend + blocked recheck (one-shot delays) | One-shot delays, not polls: WebView2 suspend is requested after a delay, and a declined suspend is retried once after a fixed wait. |
+| Long-press / click disambiguation, lock cooldown, mic-test timeout, reading/arrival timers | One-shot UI timing (press duration, double-click separation, cooldown and timeout deadlines, session reading time) — each measures elapsed time for a single interaction and stops. |

@@ -370,6 +370,71 @@ public class HardeningPackTests
         Assert.All(ClipboardLifetime.OfferedMinutes, m => Assert.True(ClipboardLifetime.IsValid(m)));
     }
 
+    // ── ClipboardClearWatch: the shared arm/tick decision the shell poller runs ──
+
+    [Fact]
+    public void ClipboardClearWatch_SettingOffArmsNothing()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new ClipboardClearWatch();
+        Assert.False(watch.Arm("prompt text", 0, now));
+        Assert.False(watch.IsArmed);
+        Assert.Equal(ClipboardClearAction.StopTimer, watch.Evaluate(now, "prompt text", clipboardReadFailed: false));
+    }
+
+    [Fact]
+    public void ClipboardClearWatch_WaitsBeforeDeadline_AndClearsAtIt()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new ClipboardClearWatch();
+        Assert.True(watch.Arm("prompt text", 2, now));
+        Assert.Equal(ClipboardClearAction.Wait, watch.Evaluate(now.AddMinutes(1), "prompt text", clipboardReadFailed: false));
+        Assert.Equal(ClipboardClearAction.ClearClipboard, watch.Evaluate(now.AddMinutes(2), "prompt text", clipboardReadFailed: false));
+        watch.CompleteClear();
+        Assert.False(watch.IsArmed);
+        Assert.Equal(ClipboardClearAction.StopTimer, watch.Evaluate(now.AddMinutes(3), "prompt text", clipboardReadFailed: false));
+    }
+
+    [Fact]
+    public void ClipboardClearWatch_UsersOwnCopyExpiresTheWatch()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new ClipboardClearWatch();
+        Assert.True(watch.Arm("prompt text", 2, now));
+        // Past the deadline but the clipboard holds the user's own copy:
+        // wait this tick, expire, and stop on the next — the user's text
+        // is never cleared.
+        Assert.Equal(ClipboardClearAction.Wait, watch.Evaluate(now.AddMinutes(3), "their text", clipboardReadFailed: false));
+        Assert.False(watch.IsArmed);
+        Assert.Equal(ClipboardClearAction.StopTimer, watch.Evaluate(now.AddMinutes(3), "their text", clipboardReadFailed: false));
+    }
+
+    [Fact]
+    public void ClipboardClearWatch_ReadFailureAndLockBothWait()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new ClipboardClearWatch();
+        Assert.True(watch.Arm("prompt text", 2, now));
+        var due = now.AddMinutes(5);
+        Assert.Equal(ClipboardClearAction.Wait, watch.Evaluate(due, null, clipboardReadFailed: true));
+        Assert.True(watch.IsArmed);
+        Assert.Equal(ClipboardClearAction.Wait, watch.Evaluate(due, "prompt text", clipboardReadFailed: false, isLocked: true));
+        Assert.True(watch.IsArmed);
+        // Unlocked and readable, the same state clears.
+        Assert.Equal(ClipboardClearAction.ClearClipboard, watch.Evaluate(due, "prompt text", clipboardReadFailed: false));
+    }
+
+    [Fact]
+    public void ClipboardClearWatch_RearmReplacesThePreviousCopy()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var watch = new ClipboardClearWatch();
+        Assert.True(watch.Arm("first", 5, now));
+        Assert.True(watch.Arm("second", 5, now));
+        Assert.Equal("second", watch.CopiedText);
+        Assert.Equal(ClipboardClearAction.Wait, watch.Evaluate(now.AddMinutes(6), "first", clipboardReadFailed: false));
+    }
+
     [Fact]
     public void ClipboardLifetime_NeverMeansNoDeadline()
     {

@@ -2,7 +2,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using ArenaDesktop.Core;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
@@ -58,9 +57,22 @@ public partial class BattleLabView : UserControl
     // thing this window hands to shared, long-lived state, so the app
     // remembers exactly what it put there and when it should go.
     private readonly AppSettings _settings;
-    private string? _clipboardCopiedText;
-    private DateTimeOffset? _clipboardClearAtUtc;
-    private DispatcherTimer? _clipboardTimer;
+
+    // The clear mechanism is the shell's one shared ClipboardClearPoller
+    // (the main window arms the same class for prompt-pad copies); this
+    // view supplies only its own wording. Built lazily so the callbacks
+    // can reach the log and the status line.
+    private ClipboardClearPoller? _clipboardPoller;
+
+    private ClipboardClearPoller ClipboardPoller =>
+        _clipboardPoller ??= new ClipboardClearPoller(
+            isLocked: () => false,
+            onCleared: () =>
+            {
+                SetStatus("Copied prompt cleared from the clipboard.");
+                _log.Info("Battle Lab: copied prompt cleared from the clipboard on schedule");
+            },
+            onClearFailed: ex => _log.Warn($"Battle Lab: clipboard clear failed: {ex.Message}"));
 
     /// <summary>One journal mode-filter choice: a label and the mode id it filters by (null = all modes).</summary>
     private sealed class ModeFilterOption
@@ -576,73 +588,16 @@ public partial class BattleLabView : UserControl
     /// <summary>
     /// Remember what was just copied and when it should be cleared
     /// (hardening pack). No timer runs when the setting is off — the
-    /// default — so nothing changes for anyone who didn't ask.
+    /// default — so nothing changes for anyone who didn't ask. The
+    /// arm/tick/clear logic itself is the shared
+    /// <see cref="ClipboardClearPoller"/> over Core's
+    /// <see cref="ClipboardClearWatch"/>.
     /// </summary>
-    private void ArmClipboardClear(string copiedText)
-    {
-        _clipboardCopiedText = null;
-        _clipboardClearAtUtc = null;
-        _clipboardTimer?.Stop();
-        var minutes = ClipboardLifetime.Sanitize(_settings.ClipboardClearMinutes);
-        if (!ClipboardLifetime.ShouldArm(minutes))
-            return;
-        _clipboardCopiedText = copiedText;
-        _clipboardClearAtUtc = ClipboardLifetime.ClearAt(DateTimeOffset.UtcNow, minutes);
-        _clipboardTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _clipboardTimer.Tick -= OnClipboardTimerTick;
-        _clipboardTimer.Tick += OnClipboardTimerTick;
-        _clipboardTimer.Start();
-    }
+    private void ArmClipboardClear(string copiedText) =>
+        ClipboardPoller.Arm(copiedText, _settings.ClipboardClearMinutes);
 
-    /// <summary>
-    /// Clear the clipboard once the delay is up — but only when it still
-    /// holds exactly the text this window copied. Anything else there is
-    /// the user's own copy and is left untouched, which is the promise
-    /// the Settings note makes.
-    /// </summary>
-    private void OnClipboardTimerTick(object? sender, EventArgs e)
-    {
-        if (_clipboardClearAtUtc is not { } clearAt)
-        {
-            _clipboardTimer?.Stop();
-            return;
-        }
-        string? current = null;
-        try
-        {
-            current = Clipboard.ContainsText() ? Clipboard.GetText() : null;
-        }
-        catch
-        {
-            // The clipboard can be held by another app for a moment;
-            // try again on the next tick rather than guessing.
-            return;
-        }
-        if (!ClipboardLifetime.ShouldClear(DateTimeOffset.UtcNow, clearAt, _clipboardCopiedText, current))
-        {
-            // The deadline passed but the clipboard now holds something
-            // else — the user's own copy wins, and this is over.
-            if (DateTimeOffset.UtcNow >= clearAt)
-                _clipboardClearAtUtc = null;
-            return;
-        }
-        try
-        {
-            Clipboard.Clear();
-            SetStatus("Copied prompt cleared from the clipboard.");
-            _log.Info("Battle Lab: copied prompt cleared from the clipboard on schedule");
-        }
-        catch (Exception ex)
-        {
-            _log.Warn($"Battle Lab: clipboard clear failed: {ex.Message}");
-        }
-        _clipboardCopiedText = null;
-        _clipboardClearAtUtc = null;
-        _clipboardTimer?.Stop();
-    }
-
-    /// <summary>Stop the clipboard timer when the window closes (the clipboard itself is the user's business after that).</summary>
-    private void StopClipboardTimer() => _clipboardTimer?.Stop();
+    /// <summary>Stop the clipboard poller when the view unloads (the clipboard itself is the user's business after that).</summary>
+    private void StopClipboardTimer() => _clipboardPoller?.Stop();
 
     // ─────────────────────────── run queue ───────────────────────────
 
