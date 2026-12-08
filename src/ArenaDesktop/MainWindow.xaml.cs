@@ -150,15 +150,6 @@ public partial class MainWindow : Window
     /// <summary>True when the pad was hidden by the lock rather than closed, so unlocking can bring it back.</summary>
     private bool _promptPadHiddenForLock;
 
-    // Clipboard lifetime for a pad copy (v0.9.0): Battle Lab arms its own
-    // timer, but the pad closes the moment it copies, so the clear is
-    // armed HERE, on the window that outlives it — otherwise the opt-in
-    // "clear copied prompts" setting would quietly stop applying to pad
-    // copies. One timer, one copied text, same Core rules.
-    private string? _padClipboardCopiedText;
-    private DateTimeOffset? _padClipboardClearAtUtc;
-    private DispatcherTimer? _padClipboardTimer;
-
     // v1.0.0 (S11) — the global show/hide hotkey (#96: its manager
     // owns the RegisterHotKey registration on this window's handle),
     // the launch intent queued behind the lock (#99/#100: one slot,
@@ -1912,72 +1903,6 @@ public partial class MainWindow : Window
         SetStatus(PromptPad.CopyStatus(text, mode));
         _session.RecordPromptCopied();
         ArmPadClipboardClear(text);
-    }
-
-    /// <summary>
-    /// Arm the opt-in clipboard clear for a pad copy (v0.9.0). The rules
-    /// are Core's, not a timer's: nothing runs when the setting is off,
-    /// and only text this app put there is ever cleared.
-    /// </summary>
-    private void ArmPadClipboardClear(string copiedText)
-    {
-        _padClipboardCopiedText = null;
-        _padClipboardClearAtUtc = null;
-        _padClipboardTimer?.Stop();
-        var minutes = ClipboardLifetime.Sanitize(_settings.ClipboardClearMinutes);
-        if (!ClipboardLifetime.ShouldArm(minutes))
-            return;
-        _padClipboardCopiedText = copiedText;
-        _padClipboardClearAtUtc = ClipboardLifetime.ClearAt(DateTimeOffset.UtcNow, minutes);
-        _padClipboardTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _padClipboardTimer.Tick -= OnPadClipboardTimerTick;
-        _padClipboardTimer.Tick += OnPadClipboardTimerTick;
-        _padClipboardTimer.Start();
-    }
-
-    /// <summary>Clear a pad-copied prompt once the delay is up, and only while the clipboard still holds exactly that text.</summary>
-    private void OnPadClipboardTimerTick(object? sender, EventArgs e)
-    {
-        if (_padClipboardClearAtUtc is not { } clearAt)
-        {
-            _padClipboardTimer?.Stop();
-            return;
-        }
-        string? current = null;
-        try
-        {
-            current = System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null;
-        }
-        catch
-        {
-            // The clipboard can be held by another app for a moment: try
-            // again on the next tick rather than guessing.
-            return;
-        }
-        if (!ClipboardLifetime.ShouldClear(DateTimeOffset.UtcNow, clearAt, _padClipboardCopiedText, current))
-        {
-            // The deadline passed but the clipboard holds something else:
-            // the user's own copy wins, and this is over.
-            if (DateTimeOffset.UtcNow >= clearAt)
-                _padClipboardClearAtUtc = null;
-            return;
-        }
-        // The setting promises never to clear behind a lock screen.
-        if (_isLocked)
-            return;
-        try
-        {
-            System.Windows.Clipboard.Clear();
-            SetStatus("Copied prompt cleared from the clipboard.");
-            _log.Info("Prompt pad: copied prompt cleared from the clipboard on schedule");
-        }
-        catch (Exception ex)
-        {
-            _log.Warn($"Prompt pad: clipboard clear failed: {ex.Message}");
-        }
-        _padClipboardCopiedText = null;
-        _padClipboardClearAtUtc = null;
-        _padClipboardTimer?.Stop();
     }
 
     /// <summary>
