@@ -4,6 +4,8 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-08
+
 ### Changed
 
 - **The portable download is now a real PortableApps.com package.** The portable file is `ArenaDesktopPortable_<version>.paf.exe`, replacing the portable zip. Run it, pick a folder, and ArenaDesktop is set up there as a portable app — it also works with the PortableApps.com Platform. Installing a newer package over an old one keeps your data: the program folder is replaced, the `Data` folder is kept.
