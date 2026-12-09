@@ -3,6 +3,8 @@
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
 ## [Unreleased]
+
+## [0.26.0] - 2026-12-08
 ### Added
 
 - **The app now measures its own launch.** The app takes one record at the first page load. The record holds the time to the first page. The record holds the memory in use at that moment. The record holds the count of open tabs. The app writes one line to `run.log`. The Diagnostics report shows the record. The app takes the record once per launch. No timer runs. No polling runs. `PERFORMANCE.md` now tells how to use the record for the baseline. The baseline still has no numbers. The first real Windows run writes the first record.
