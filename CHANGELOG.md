@@ -3,6 +3,9 @@
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
 ## [Unreleased]
+### Changed
+
+- **The portable build now uses the shared DevTools tools. This change does not change the release files.** `packaging/build-paf.ps1` is a thin wrapper now. It fetches the tool packages. It stages the package tree. The shared DevTools build script runs the wizard. The shared check runs before the build. The same check reads the built file back after the build. The tools come from DevTools at one pinned commit. Each tool file must match its recorded hash. The Setup file name stays the same. The portable file name stays the same. The upgrade rule stays the same. Data stays safe on upgrade.
 
 ## [0.26.0] - 2026-12-08
 ### Added

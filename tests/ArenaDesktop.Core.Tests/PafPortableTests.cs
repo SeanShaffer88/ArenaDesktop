@@ -312,10 +312,13 @@ public sealed class PafPortableTests
         // metadata (16/32 required, 256 for the Platform menu; 75 has
         // no frame in arena.ico and is not installer-required) and
         // verifies the whole contract before the builder runs, so a
-        // gap fails fast naming itself instead of timing out; the
-        // builder timeout is 900 s (MuseDesktop parity — its own
-        // build takes ~2 min for a comparable payload, so a timeout
-        // means a prompt, not slow compression).
+        // gap fails fast naming itself instead of timing out. Since
+        // the shared-tooling adoption the builder run itself lives in
+        // the shared DevTools build (fetched at the pinned commit in
+        // packaging/portableapps.json); the wrapper passes it the
+        // same 900 s cap (-BuildTimeoutSec 900, MuseDesktop parity —
+        // the builder's own work takes ~2 min for a comparable
+        // payload, so a timeout means a prompt, not slow compression).
         var root = RepoRoot();
         var appInfo = File.ReadAllText(Path.Combine(root, "packaging", "paf", "App", "AppInfo", "appinfo.ini"));
         Assert.Contains("Type=PortableApps.comFormat", appInfo);
@@ -325,7 +328,7 @@ public sealed class PafPortableTests
         Assert.Contains("appicon_32.png", script);
         Assert.Contains("appicon_256.png", script);
         Assert.Contains("verify the unattended contract", script);
-        Assert.Contains("Invoke-Program $builder @($tree) 900", script);
+        Assert.Contains("-BuildTimeoutSec 900", script);
         // The third v0.24.0 release failure (run 48012845337):
         // Get-PngSize shifted [byte] values, and PowerShell shifts a
         // byte in its own 8-bit width ([byte]1 -shl 8 is 0), so the
@@ -355,6 +358,29 @@ public sealed class PafPortableTests
         Assert.Contains(16, pngWidths);
         Assert.Contains(32, pngWidths);
         Assert.Contains(256, pngWidths);
+    }
+
+    [Fact]
+    public void Preflight_PafBuildIsTheSharedDevToolsBuildAtAPinnedCommit()
+    {
+        // The shared-tooling adoption (DevTools
+        // portableapps/docs/24): the wizard run, the release-mode
+        // preflight and the read-back check live in ONE shared build
+        // script that every project fetches at a pinned DevTools
+        // commit — the failure study traced the repeat PAF release
+        // failures to per-project hand-written copies of this build,
+        // no two alike, each fix landing in one copy only.
+        // packaging/build-paf.ps1 is the thin wrapper now: it stages
+        // the tree, fetches the shared tools held to their recorded
+        // hashes, and calls the shared build. It must not grow its
+        // own wizard run again.
+        var root = RepoRoot();
+        var script = File.ReadAllText(Path.Combine(root, "packaging", "build-paf.ps1"));
+        Assert.Contains("devtools_paf_tools", script);
+        Assert.Contains("check-package.py", script);
+        var pins = File.ReadAllText(Path.Combine(root, "packaging", "portableapps.json"));
+        Assert.Contains("34ad1cc4a76d6bfb50ed1f525cd0e71ba8383ec6", pins);
+        Assert.Contains("d3ee1653022f2072254ef6477a0ed9427295780bd8ad3bb08720529722de78a9", pins);
     }
 
     [Fact]
