@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Added
+
+- **CI now measures one real launch on the runner.** A CI step starts the published build on the `windows-latest` runner. The step reads the `[launch]` line from `run.log`. The step writes the values to the job summary. `PERFORMANCE.md` now holds the first values. The values are CI runner numbers. They are not numbers from a home PC.
+
 ## [0.27.0] - 2026-12-08
 ### Changed
 
