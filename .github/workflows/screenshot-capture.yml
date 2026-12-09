@@ -1,0 +1,70 @@
+name: Screenshot capture
+
+# Manual only: a maintainer runs this when the README screenshots
+# need a refresh. It starts the published app on the runner with
+# --capture-screenshots, which photographs the real surfaces (main
+# window, Battle Lab, command palette, Settings, Diagnostics) and
+# uploads the PNGs as an artifact. The captures are of the real app
+# on a real Windows run — anonymous, never signed in — and a person
+# reviews them before they land in docs/screenshots.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore ArenaDesktop.sln
+
+      - name: Build (Release)
+        run: dotnet build ArenaDesktop.sln -c Release --no-restore
+
+      - name: Publish (win-x64, self-contained)
+        run: dotnet publish src/ArenaDesktop/ArenaDesktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+
+      # The seed is the UI tests' seed (tests/ArenaDesktop.UiTests):
+      # an isolated ARENADESKTOP_HOME whose settings.json marks the
+      # first-run wizard completed, so no modal can block the capture.
+      - name: Capture the README screenshots
+        shell: pwsh
+        run: |
+          $captureHome = Join-Path $env:RUNNER_TEMP "arena-capture-home"
+          New-Item -ItemType Directory -Force $captureHome | Out-Null
+          '{"schemaVersion":2,"firstRunCompleted":true,"showWhatsNew":false,"language":"en"}' |
+            Set-Content (Join-Path $captureHome "settings.json")
+          $env:ARENADESKTOP_HOME = $captureHome
+          $out = Join-Path $PWD "capture"
+          $p = Start-Process -FilePath "publish/win-x64/ArenaDesktop.exe" -ArgumentList "--capture-screenshots", $out -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            $logs = Get-ChildItem (Join-Path $captureHome "logs") -Filter *.log -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($logs) {
+              $tail = Get-Content $logs.FullName -Tail 40 | Where-Object { $_ -match 'CAPTURE|ERROR' }
+              Write-Host "---- app log tail ----"
+              $tail | ForEach-Object { Write-Host $_ }
+              $detail = ($tail | Where-Object { $_ -match 'CAPTURE FAILED' } | Select-Object -First 1)
+              if (-not $detail) { $detail = ($tail | Select-Object -Last 1) }
+              Write-Host "::error title=Screenshot capture::$detail"
+            }
+            throw "Screenshot capture failed with exit code $($p.ExitCode)"
+          }
+          Get-ChildItem $out | ForEach-Object { Write-Host "captured: $($_.Name) ($($_.Length) bytes)" }
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-screenshots
+          path: capture/*.png
+          if-no-files-found: error
