@@ -414,12 +414,13 @@ public class S9Tests
     }
 
     [Fact]
-    public void SettingsSearch_FindsBehaviorForUpdateWords()
+    public void SettingsSearch_FindsSectionsForUpdateWords()
     {
         Assert.Contains(SettingsSearch.Sections,
             s => s.Id == SettingsSearch.BehaviorId);
+        // The release channel moved to Advanced; the snooze stayed in Behavior.
         var hits = SettingsSearch.Search("prerelease");
-        Assert.Contains(hits, s => s.Id == SettingsSearch.BehaviorId);
+        Assert.Contains(hits, s => s.Id == SettingsSearch.AdvancedId);
         Assert.Contains(SettingsSearch.Search("snooze"), s => s.Id == SettingsSearch.BehaviorId);
     }
 

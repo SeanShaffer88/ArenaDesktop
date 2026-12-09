@@ -3902,4 +3902,7 @@ Add another profile?</value>
   <data name="with_no_input" xml:space="preserve">
     <value>with no input</value>
   </data>
+  <data name="Advanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
 </root>

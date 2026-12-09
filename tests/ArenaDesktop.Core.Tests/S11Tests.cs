@@ -502,9 +502,10 @@ public class S11Tests
     [Fact]
     public void SettingsSearch_S11WordsFindTheirSections()
     {
-        Assert.Contains(SettingsSearch.Search("global hotkey"), s => s.Id == SettingsSearch.AccessibilityId);
-        Assert.Contains(SettingsSearch.Search("protocol"), s => s.Id == SettingsSearch.BehaviorId);
-        Assert.Contains(SettingsSearch.Search("arenadesktop links"), s => s.Id == SettingsSearch.BehaviorId);
+        // The global hotkey and the protocol links moved to Advanced.
+        Assert.Contains(SettingsSearch.Search("global hotkey"), s => s.Id == SettingsSearch.AdvancedId);
+        Assert.Contains(SettingsSearch.Search("protocol"), s => s.Id == SettingsSearch.AdvancedId);
+        Assert.Contains(SettingsSearch.Search("arenadesktop links"), s => s.Id == SettingsSearch.AdvancedId);
     }
 
     [Fact]

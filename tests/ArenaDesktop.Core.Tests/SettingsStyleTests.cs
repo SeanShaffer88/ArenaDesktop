@@ -16,7 +16,7 @@ public class SettingsStyleTests
     {
         "SectionBehavior", "SectionTray", "SectionProfiles", "SectionAppearance",
         "SectionZoom", "SectionAccessibility", "SectionDownloads", "SectionData",
-        "SectionPrivacy",
+        "SectionPrivacy", "SectionAdvanced",
     };
 
     [Fact]
@@ -62,8 +62,8 @@ public class SettingsStyleTests
         var headerStyle = StyleBlock(xaml, "x:Key=\"SectionHeader\"");
         Assert.Contains("Value=\"{StaticResource TextBrush}\"", headerStyle);
         Assert.DoesNotContain("AccentBrush", headerStyle);
-        // One short red rule under each of the nine titles.
-        Assert.Equal(9, CountOccurrences(xaml, "Height=\"2\" Width=\"44\""));
+        // One short red rule under each of the ten titles.
+        Assert.Equal(10, CountOccurrences(xaml, "Height=\"2\" Width=\"44\""));
     }
 
     [Fact]

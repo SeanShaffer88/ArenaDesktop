@@ -63,6 +63,10 @@ public sealed class ShellWorkflowTests
         // the window frame. (A fresh profile has no remembered section,
         // so the registry's first section — Behavior — is the one shown.)
         AppSession.WaitForById(settings, "SettingsSuspendTimeoutCombo");
+
+        // The release channel picker moved to the Advanced section —
+        // select that section and prove the moved control loads there.
+        SelectSettingsSection(settings, "Advanced");
         AppSession.WaitForById(settings, "SettingsUpdateChannelCombo");
 
         // A later section's content materializes when it is selected in

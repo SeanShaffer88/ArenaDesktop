@@ -207,25 +207,30 @@
                                               ToolTip="{loc:Loc Write_one_prompt_in_a_scratchpad}"/>
                                     <MenuItem x:Name="BattleNextQueuedItem" Header="{loc:Loc Copy_the_next_queued_prompt}" Click="OnBattleNextQueued"
                                               ToolTip="{loc:Loc Paste_ready_copy_of_the_head}"/>
-                                    <MenuItem Header="{loc:Loc Field_pass}" Click="OnFieldPass"/>
+                                    <!-- The rare and expert tools sit one level down, so the
+                                         Tools group opens short. Every one stays in the
+                                         command palette under the same id. -->
+                                    <MenuItem Header="{loc:Loc Advanced}">
+                                        <MenuItem Header="{loc:Loc Field_pass}" Click="OnFieldPass"/>
+                                        <MenuItem Header="{loc:Loc Library_search_amp_export_2}" Click="OnLibrary"
+                                                  ToolTip="{loc:Loc Search_and_export_everything_ArenaDesktop_itself}"/>
+                                        <MenuItem Header="{loc:Loc Git_panel}" Click="OnGit"
+                                                  ToolTip="{loc:Loc Status_diff_stage_commit_push_and}"/>
+                                        <MenuItem Header="{loc:Loc Back_up_profile_encrypted}" Click="OnProfileBackup"
+                                                  ToolTip="{loc:Loc Settings_profile_preferences_in_one_passphrase}"/>
+                                        <MenuItem Header="{loc:Loc Restore_profile_backup}" Click="OnProfileRestore"
+                                                  ToolTip="{loc:Loc Restore_a_profile_backup_made_by}"/>
+                                        <MenuItem Header="{loc:Loc Script_commands_2}" Click="OnScripts"
+                                                  ToolTip="{loc:Loc Your_own_commands_in_the_command}"/>
+                                        <MenuItem Header="{loc:Loc Terminal}" Click="OnTerminal"
+                                                  ToolTip="{loc:Loc Run_commands_in_your_project_folder}"/>
+                                        <MenuItem Header="{loc:Loc Scratch_comparison_2}" Click="OnCompare"
+                                                  ToolTip="{loc:Loc Send_one_prompt_to_your_own}"/>
+                                        <MenuItem Header="{loc:Loc AI_providers_BYOK}" Click="OnProviders"
+                                                  ToolTip="{loc:Loc Your_own_OpenAI_Anthropic_Google_or}"/>
+                                    </MenuItem>
                                     <MenuItem Header="{loc:Loc Notifications_2}" Click="OnNotifications"
                                               ToolTip="{loc:Loc Downloads_local_tasks_and_comparisons_the}"/>
-                                    <MenuItem Header="{loc:Loc Library_search_amp_export_2}" Click="OnLibrary"
-                                              ToolTip="{loc:Loc Search_and_export_everything_ArenaDesktop_itself}"/>
-                                    <MenuItem Header="{loc:Loc Git_panel}" Click="OnGit"
-                                              ToolTip="{loc:Loc Status_diff_stage_commit_push_and}"/>
-                                    <MenuItem Header="{loc:Loc Back_up_profile_encrypted}" Click="OnProfileBackup"
-                                              ToolTip="{loc:Loc Settings_profile_preferences_in_one_passphrase}"/>
-                                    <MenuItem Header="{loc:Loc Restore_profile_backup}" Click="OnProfileRestore"
-                                              ToolTip="{loc:Loc Restore_a_profile_backup_made_by}"/>
-                                    <MenuItem Header="{loc:Loc Script_commands_2}" Click="OnScripts"
-                                              ToolTip="{loc:Loc Your_own_commands_in_the_command}"/>
-                                    <MenuItem Header="{loc:Loc Terminal}" Click="OnTerminal"
-                                              ToolTip="{loc:Loc Run_commands_in_your_project_folder}"/>
-                                    <MenuItem Header="{loc:Loc Scratch_comparison_2}" Click="OnCompare"
-                                              ToolTip="{loc:Loc Send_one_prompt_to_your_own}"/>
-                                    <MenuItem Header="{loc:Loc AI_providers_BYOK}" Click="OnProviders"
-                                              ToolTip="{loc:Loc Your_own_OpenAI_Anthropic_Google_or}"/>
                                     <Separator/>
                                     <MenuItem Header="{loc:Loc Keyboard_shortcuts}" Click="OnShortcuts" AutomationProperties.AutomationId="MenuShortcutsItem" InputGestureText="Ctrl+/"
                                               ToolTip="{loc:Loc Every_keyboard_shortcut_in_one_searchable}"/>

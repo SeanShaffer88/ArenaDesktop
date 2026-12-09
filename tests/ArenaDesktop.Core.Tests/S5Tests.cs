@@ -178,7 +178,7 @@ public class S5Tests
     [InlineData("rename", SettingsSearch.ProfilesId)]
     [InlineData("custom url", SettingsSearch.ProfilesId)]
     [InlineData("autostart", SettingsSearch.BehaviorId)]
-    [InlineData("wizard", SettingsSearch.BehaviorId)]
+    [InlineData("wizard", SettingsSearch.AdvancedId)]
     [InlineData("collision", SettingsSearch.DownloadsId)]
     [InlineData("history", SettingsSearch.DownloadsId)]
     public void SettingsSearch_FindsTheRightSection(string query, string expectedSection)

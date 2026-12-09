@@ -24,11 +24,12 @@ public static class SettingsSearch
     public const string DownloadsId = "downloads";
     public const string DataId = "data";
     public const string PrivacyId = "privacy";
+    public const string AdvancedId = "advanced";
 
     public static readonly IReadOnlyList<SettingsSectionInfo> Sections = new[]
     {
         new SettingsSectionInfo(BehaviorId, "Behavior",
-            "simple mode simplified calmer fewer features hide battle lab prompt pad command palette start with windows startup sign in autostart start in tray minimized close to tray suspend memory timeout check for updates update updates channel release pre-release prerelease beta snooze remind later frequency daily weekly manual rollback previous version what's new setup wizard first run welcome protocol links arenadesktop links url handler command line launching startup mode modes favorite favorites open mode battle last used pin pinned pinning clipboard clear clearing copy copied prompt prompts paste security privacy shared history wipe timeout minutes"),
+            "simple mode simplified calmer fewer features hide battle lab prompt pad command palette start with windows startup sign in autostart start in tray minimized close to tray suspend memory timeout check for updates update updates snooze remind later frequency daily weekly manual rollback previous version what's new first run welcome startup mode modes favorite favorites open mode battle last used pin pinned pinning clipboard clear clearing copy copied prompt prompts paste security privacy shared history wipe timeout minutes"),
         new SettingsSectionInfo(TrayId, "Tray & notifications",
             "tray icon single click double click reopen flash taskbar attention quiet hours do not disturb notifications balloon silent night"),
         new SettingsSectionInfo(ProfilesId, "Account profiles",
@@ -38,7 +39,7 @@ public static class SettingsSearch
         new SettingsSectionInfo(ZoomId, "Zoom",
             "zoom default percent bigger smaller text size page extended range low vision 500"),
         new SettingsSectionInfo(AccessibilityId, "Keyboard & accessibility",
-            "keyboard shortcuts keys remap rebind change hotkey global show hide anywhere dictate reduce motion animation effects announcements announce announcement screen reader narrator spoken speak speech status message messages focus dialog extended zoom range low vision accessibility"),
+            "keyboard shortcuts keys remap rebind change hotkey dictate reduce motion animation effects announcements announce announcement screen reader narrator spoken speak speech status message messages focus dialog extended zoom range low vision accessibility"),
         new SettingsSectionInfo(DownloadsId, "Downloads",
             "downloads folder save ask where collision already exists rename history keep cap notify finished balloon health check writable free space sort size filter old smallest newest"),
         new SettingsSectionInfo(DataId, "Data",
@@ -47,7 +48,13 @@ public static class SettingsSearch
         // first-match for the queries they already owned (tests pin a
         // few); the privacy words here are distinct enough to find it.
         new SettingsSectionInfo(PrivacyId, "Privacy & security",
-            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test shared folder share local files bridge read-only arena reads"),
+            "privacy security permissions microphone notifications camera granted denied revoke clear cookies cache site data per profile encrypted export password autosave autofill forms connection certificate padlock log viewer redaction privacy report blocked counts backup guide sign-ins app lock unlock pin locked microphone test notification test voice dictation test"),
+        // Listed LAST, like Privacy before it, so the everyday sections
+        // keep winning first-match for the queries they already owned.
+        // Advanced gathers the rare controls moved out of Behavior,
+        // Appearance, Keyboard & accessibility, Data and Privacy.
+        new SettingsSectionInfo(AdvancedId, "Advanced",
+            "advanced expert power release channel prerelease pre-release beta protocol links arenadesktop url handler command line launching setup wizard toolbar buttons customize reorder hide show global hotkey windows anywhere shared folder share local files bridge read-only automatic backups restore"),
     };
 
     public static bool IsKnownSection(string? id) =>
