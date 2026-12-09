@@ -2,6 +2,21 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.26.0] - 2026-12-08
+### Added
+
+- **The app now measures its own launch.** The app takes one record at the first page load. The record holds the time to the first page. The record holds the memory in use at that moment. The record holds the count of open tabs. The app writes one line to `run.log`. The Diagnostics report shows the record. The app takes the record once per launch. No timer runs. No polling runs. `PERFORMANCE.md` now tells how to use the record for the baseline. The baseline still has no numbers. The first real Windows run writes the first record.
+
+### Changed
+
+- **The quality scorecard now matches v0.25.0.** `QUALITY.md` was stuck at v0.23.0. The text now covers v0.24.0 and v0.25.0. The scores do not change. No new test on a real Windows PC has run.
+
+- **The main window file splits again. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 4,344 lines to 4,060 lines. The update check code moves to `MainWindow.Updates.cs`. The find bar code moves to `MainWindow.Find.cs`. Each member moves with no text change. Only the file location changes.
+
+- **The main window file splits a third time. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 4,060 lines to 3,433 lines. The Battle Lab side pane code moves to `MainWindow.SidePane.cs`. The app lock code moves to `MainWindow.Lock.cs`. The settings save code moves to `MainWindow.Persistence.cs`. Each member moves with no text change. Only the file location changes. One source test now reads the side pane file. The old test read the main window file.
+
+- **The main window file splits a fourth time. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 3,435 lines to 2,810 lines. The command palette code moves to `MainWindow.CommandPalette.cs`. The diagnostics code moves to `MainWindow.Diagnostics.cs`. Each member moves with no text change. Only the file location changes. Eight source tests now read the new files. The tests check the same text as before.
+
 ## [0.25.0] - 2026-12-08
 ### Changed
 
