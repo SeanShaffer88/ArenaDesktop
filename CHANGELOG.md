@@ -3,6 +3,8 @@
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
 ## [Unreleased]
+
+## [0.28.0] - 2026-12-09
 ### Added
 
 - **The README gains real screenshots of the main surfaces, and a short "Why this exists" section.** A new `--capture-screenshots` launch flag opens the real app. The flag photographs the main window, the Battle Lab pane, the command palette, the Settings window, and the Diagnostics window. A manual GitHub workflow runs the capture on a Windows runner. The workflow uploads the PNG files for review. The app stays signed out in the captures. No image is drawn or mocked. The GIF in the README comes from the same real frames.
