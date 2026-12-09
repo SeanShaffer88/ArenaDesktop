@@ -22,6 +22,7 @@ public static class StringsRes
     public static string A_specific_mode => Strings.Get("A_specific_mode");
     public static string A_support_bundle_collects_the_facts => Strings.Get("A_support_bundle_collects_the_facts");
     public static string A_won => Strings.Get("A_won");
+    public static string Advanced => Strings.Get("Advanced");
     public static string About_ArenaDesktop => Strings.Get("About_ArenaDesktop");
     public static string About_facts => Strings.Get("About_facts");
     public static string Accent_color => Strings.Get("Accent_color");

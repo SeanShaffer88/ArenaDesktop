@@ -80,6 +80,7 @@ public partial class SettingsWindow : Window
             (SettingsSearch.DownloadsId, SectionDownloads, HeaderDownloads),
             (SettingsSearch.DataId, SectionData, HeaderData),
             (SettingsSearch.PrivacyId, SectionPrivacy, HeaderPrivacy),
+            (SettingsSearch.AdvancedId, SectionAdvanced, HeaderAdvanced),
         };
         SectionNavigation.ItemsSource = SettingsSearch.Sections;
 

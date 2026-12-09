@@ -3899,4 +3899,7 @@ ArenaDesktop se reinicia ahora con el inicio de sesión de ese perfil.</value>
   <data name="with_no_input" xml:space="preserve">
     <value>sin entrada</value>
   </data>
+  <data name="Advanced" xml:space="preserve">
+    <value>Avanzado</value>
+  </data>
 </root>

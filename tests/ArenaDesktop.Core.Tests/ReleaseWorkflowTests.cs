@@ -153,6 +153,41 @@ public class ReleaseWorkflowTests
     }
 
     [Fact]
+    public void MainMenu_ToolsGroupsTheAdvancedTools()
+    {
+        // The regroup: the rare tools sit one level down, under Tools →
+        // Advanced, so the Tools group opens short. Nothing is removed —
+        // every handler that moved still exists, one level deeper.
+        var menu = MoreMenu();
+        var tools = menu.Elements().First(e => e.Name.LocalName == "MenuItem"
+            && e.Attribute("Header")?.Value == "Tools");
+        var advanced = tools.Elements().FirstOrDefault(e => e.Name.LocalName == "MenuItem"
+            && e.Attribute("Header")?.Value == "Advanced");
+        Assert.NotNull(advanced);
+        Assert.Null(advanced!.Attribute("Click"));
+        var advancedHandlers = advanced.Descendants()
+            .Select(e => e.Attribute("Click")?.Value)
+            .Where(v => v is not null)
+            .ToHashSet();
+        var directHandlers = tools.Elements()
+            .Select(e => e.Attribute("Click")?.Value)
+            .Where(v => v is not null)
+            .ToHashSet();
+        foreach (var handler in new[]
+                 {
+                     "OnFieldPass", "OnLibrary", "OnGit", "OnProfileBackup",
+                     "OnProfileRestore", "OnScripts", "OnTerminal", "OnCompare", "OnProviders",
+                 })
+        {
+            Assert.Contains(handler, advancedHandlers);
+            Assert.DoesNotContain(handler, directHandlers);
+        }
+        // The everyday tools stay one click away.
+        foreach (var handler in new[] { "OnCommandPalette", "OnDownloads", "OnBattleLab", "OnPromptPad", "OnNotifications", "OnShortcuts" })
+            Assert.Contains(handler, directHandlers);
+    }
+
+    [Fact]
     public void BattleLabIsAPaneInTheMainWindow_NotAWindowOfItsOwn()
     {
         // v0.8.0: Battle Lab moved from its own window into a side pane.
