@@ -1,3 +1,9 @@
+## 2026-12-08 — Advanced tools gather under named Advanced groups
+
+- **What changed.** The ⋯ menu's Tools group held seventeen commands in one flat run. Nine rare ones (Field pass, Library search & export, Git panel, profile backup/restore, Script commands, Terminal, Scratch comparison, AI providers) now sit under a Tools → Advanced submenu. Settings gains a tenth section, Advanced, which gathers the release channel, the arenadesktop:// link setting and setup-wizard button (from Behavior), the toolbar editor (from Appearance), the global hotkey (from Keyboard & accessibility), the shared folder setting (from Privacy & security), and the automatic backups (from Data).
+- **Nothing was removed or renamed.** Every moved menu item keeps its handler, key hint and automation name; every palette command keeps its id; every moved Settings control keeps its x:Name, so the shell code did not change. Settings search follows the moves: the section keyword index in Core names Advanced as the owner of the moved words.
+- **Windows runtime: Unverified** — the gate proves build + Core behaviour only.
+
 ## 2026-12-01 — The modular-engineering directive, adopted within the stack; first audit
 
 - **The directive is adopted — inside the recorded stack decision.** SEAN's "Custom, Modular, Self-Contained Engineering" directive (surgical modularity, zero dependency bloat, headless testability, unified commands, narrow inter-layer interfaces, FFI quarantine, typed errors, no swallowed errors) now governs this project's engineering. It does not re-open the stack: WPF + WebView2 stays (2026-10-20 entry; AGENTS.md forbids "fixing" the stack without revisiting that decision with the user), so the directive's ground-up-UI point is recorded as not-applicable-by-design in the audit, and every other point is applied as written.

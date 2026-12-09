@@ -3,6 +3,9 @@
 All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions use semantic versioning.
 
 ## [Unreleased]
+### Changed
+
+- **Advanced tools now sit in named Advanced groups. The first screens stay light.** The Tools group in the main menu opens short. Nine rare tools move under Tools, then Advanced. The tools are Field pass, Library search and export, the Git panel, profile backup and restore, Script commands, the Terminal, Scratch comparison, and AI providers. Settings gains an Advanced page. The release channel, the arenadesktop link setting, the setup wizard button, the toolbar editor, the global hotkey, the shared folder setting, and the automatic backups move to that page. No feature is removed. Every command keeps its palette entry and its key. Settings search finds each moved control on the Advanced page.
 
 ## [0.27.0] - 2026-12-08
 ### Changed

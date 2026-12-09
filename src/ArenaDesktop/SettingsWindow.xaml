@@ -264,13 +264,7 @@
                             <ComboBox x:Name="UpdateFrequencyCombo" AutomationProperties.Name="{loc:Loc Check_automatically}" Width="210"
                                       ToolTip="{loc:Loc How_often_the_automatic_check_runs}"/>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
-                            <TextBlock Text="{loc:Loc Release_channel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="UpdateChannelCombo" AutomationProperties.Name="{loc:Loc Release_channel}" AutomationProperties.AutomationId="SettingsUpdateChannelCombo" Width="210"
-                                      ToolTip="{loc:Loc Stable_releases_only_or_also_pre}"/>
-                        </StackPanel>
-                        <TextBlock Style="{StaticResource Note}"
-                                   Text="{loc:Loc Pre_releases_are_unfinished_test_builds}"/>
+
                         <CheckBox x:Name="ShowWhatsNewCheck" Content="{loc:Loc Show_What_s_New_the_first}"
                                   ToolTip="{loc:Loc After_an_update_the_new_version}"/>
                         <TextBlock x:Name="UpdateSnoozeNote" Style="{StaticResource Note}"/>
@@ -300,21 +294,7 @@
                             <ComboBox x:Name="FavoriteMode3Combo" AutomationProperties.Name="{loc:Loc Third_favorite_mode}" Width="120" Margin="8,0,0,0"
                                       ToolTip="{loc:Loc Third_favorite_mode}"/>
                         </StackPanel>
-                        <!-- S11 #99: arenadesktop:// links. The installer
-                             registers the scheme; this toggle keeps the
-                             registration in line with it (and is how
-                             portable installs register). The status line
-                             reports the ACTUAL registration — including
-                             when another app owns the scheme, which is
-                             never overwritten. -->
-                        <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
-                                   Text="{loc:Loc Links_links_that_start_with_arenadesktop}"/>
-                        <CheckBox x:Name="ProtocolLinksCheck" Content="{loc:Loc Let_arenadesktop_links_open_ArenaDesktop}" Margin="0,2,0,0"
-                                  ToolTip="{loc:Loc Register_ArenaDesktop_as_the_handler_for}"/>
-                        <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"/>
-                        <Button Content="{loc:Loc Run_the_setup_wizard_again}" Width="210" HorizontalAlignment="Left"
-                                Margin="0,10,0,0" Click="OnRunSetupWizard"
-                                ToolTip="{loc:Loc Re_run_the_one_screen_first}"/>
+
                         <TextBlock Style="{StaticResource Note}"
                                    Text="{loc:Loc Changes_apply_when_you_choose_OK}"/>
                     </StackPanel>
@@ -501,20 +481,7 @@
                                    Text="{loc:Loc Language_note}"/>
                         <TextBlock Style="{StaticResource Note}"
                                    Text="{loc:Loc Theme_accent_layout_and_text_size}"/>
-                        <TextBlock Style="{StaticResource Note}" Margin="0,10,0,2"
-                                   Text="{loc:Loc Toolbar_buttons_tick_to_show_select}"/>
-                        <ListBox x:Name="ToolbarList" AutomationProperties.Name="{loc:Loc Toolbar_buttons}" Height="148"
-                                 Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
-                                 BorderBrush="{StaticResource HairlineBrush}"
-                                 ToolTip="{loc:Loc The_main_window_s_toolbar_buttons}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="{loc:Loc Move_up}" Width="92" Click="OnToolbarMoveUp"/>
-                            <Button Content="{loc:Loc Move_down}" Width="98" Margin="8,0,0,0" Click="OnToolbarMoveDown"/>
-                            <Button Content="{loc:Loc Reset_layout}" Width="104" Margin="8,0,0,0" Click="OnToolbarReset"
-                                    ToolTip="{loc:Loc Back_to_the_standard_toolbar_every}"/>
-                        </StackPanel>
-                        <TextBlock Style="{StaticResource Note}"
-                                   Text="{loc:Loc Back_always_stays_the_toolbar_must}"/>
+
                         <CheckBox x:Name="DimToolbarCheck" Content="{loc:Loc Dim_the_toolbar_while_I_m}"
                                   Checked="OnDimToolbarChanged" Unchecked="OnDimToolbarChanged"
                                   Margin="0,10,0,0"
@@ -579,25 +546,7 @@
                             <Button Content="{loc:Loc Reset_all_keys}" Width="120" Margin="8,0,0,0" Click="OnResetAllShortcuts"
                                     ToolTip="{loc:Loc Put_every_changed_shortcut_back_to}"/>
                         </StackPanel>
-                        <!-- S11 #96: the global show/hide hotkey. It lives
-                             OUTSIDE the in-app shortcut list above on
-                             purpose: it is registered with Windows itself
-                             and works while other apps have focus; Core's
-                             GlobalHotkey checks the two systems against
-                             each other so they can never share a key. -->
-                        <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
-                                   Text="{loc:Loc Global_hotkey_registered_with_Windows_so}"/>
-                        <CheckBox x:Name="GlobalHotkeyCheck" Content="{loc:Loc Show_or_hide_ArenaDesktop_with_a}" Margin="0,2,0,0"
-                                  ToolTip="{loc:Loc Press_the_combination_anywhere_to_bring}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button x:Name="GlobalHotkeyButton" MinWidth="170" Click="OnCaptureGlobalHotkey"
-                                    ToolTip="{loc:Loc The_current_global_hotkey_combination_click}"/>
-                            <Button Content="{loc:Loc Reset}" Width="80" Margin="8,0,0,0" Click="OnResetGlobalHotkey"
-                                    ToolTip="{loc:Loc Put_the_global_hotkey_back_to}"/>
-                        </StackPanel>
-                        <TextBlock x:Name="GlobalHotkeyStatus" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Global_hotkey_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
-                        <TextBlock Style="{StaticResource Note}"
-                                   Text="{loc:Loc The_default_is_Ctrl_Alt_A}"/>
+
                     </StackPanel>
                 </Border>
 
@@ -668,14 +617,7 @@
                                 ToolTip="{loc:Loc The_guided_reset_backup_first_then}"/>
                         <TextBlock Style="{StaticResource Note}"
                                    Text="{loc:Loc Won_t_start_or_won_t}"/>
-                        <TextBlock Text="{loc:Loc Automatic_backups}" Style="{StaticResource SubHeader}"/>
-                        <TextBlock Style="{StaticResource Note}" Margin="0,0,0,0"
-                                   Text="{loc:Loc ArenaDesktop_keeps_the_five_most_recent}"/>
-                        <Button Content="{loc:Loc Back_up_now}" Width="130" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                Click="OnBackupNow"
-                                ToolTip="{loc:Loc Write_a_fresh_backup_of_settings}"/>
-                        <StackPanel x:Name="BackupRows" Margin="0,6,0,0"/>
-                        <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Backup_restore_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+
                         <TextBlock x:Name="PortableNote" Style="{StaticResource Note}" Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
@@ -693,23 +635,7 @@
                         <TextBlock Style="{StaticResource Note}"
                                    Text="{loc:Loc These_are_the_web_engine_s}"/>
 
-                        <TextBlock Text="{loc:Loc Shared_folder_let_Arena_read_files}" Style="{StaticResource SubHeader}"/>
-                        <CheckBox x:Name="SharedFolderCheck" Content="{loc:Loc Share_a_local_folder_with_Arena}"
-                                  ToolTip="{loc:Loc Off_by_default_While_this_is}"/>
-                        <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"
-                                   Text="{loc:Loc Warning_while_sharing_is_on_any}"/>
-                        <DockPanel Margin="0,4,0,0">
-                            <Button x:Name="ClearSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Clear}" Width="56" Margin="8,0,0,0"
-                                    Click="OnClearSharedFolder"
-                                    ToolTip="{loc:Loc Stop_sharing_any_folder_the_folder}"/>
-                            <Button x:Name="BrowseSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Browse}" Width="76" Margin="8,0,0,0"
-                                    Click="OnBrowseSharedFolder"
-                                    ToolTip="{loc:Loc Pick_the_one_folder_Arena_may}"/>
-                            <TextBox x:Name="SharedFolderText" AutomationProperties.Name="{loc:Loc Shared_folder}" IsReadOnly="True"
-                                     ToolTip="{loc:Loc The_shared_folder_Empty_nothing_is}"/>
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource Note}"
-                                   Text="{loc:Loc Turning_sharing_on_applies_to_Arena}"/>
+
 
                         <TextBlock Text="{loc:Loc What_the_web_view_can_do}" Style="{StaticResource SubHeader}"/>
                         <TextBlock x:Name="PermissionsTransparencyText" Style="{StaticResource Note}"
@@ -800,6 +726,99 @@
                     </StackPanel>
                 </Border>
 
+
+                <!-- Advanced: the rare and expert controls, gathered
+                     from Behavior, Appearance, Keyboard & accessibility,
+                     Data and Privacy & security so the everyday pages
+                     stay short. Nothing here is hidden from Settings
+                     search, and every control keeps its name. -->
+                <Border x:Name="SectionAdvanced" Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock x:Name="HeaderAdvanced" Text="{loc:Loc Advanced}" Style="{StaticResource SectionHeader}"/>
+                        <Border Height="2" Width="44" CornerRadius="1" Background="{StaticResource AccentBrush}"
+                                HorizontalAlignment="Left" Margin="6,0,0,10"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
+                            <TextBlock Text="{loc:Loc Release_channel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="UpdateChannelCombo" AutomationProperties.Name="{loc:Loc Release_channel}" AutomationProperties.AutomationId="SettingsUpdateChannelCombo" Width="210"
+                                      ToolTip="{loc:Loc Stable_releases_only_or_also_pre}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="{loc:Loc Pre_releases_are_unfinished_test_builds}"/>
+                        <!-- S11 #99: arenadesktop:// links. The installer
+                             registers the scheme; this toggle keeps the
+                             registration in line with it (and is how
+                             portable installs register). The status line
+                             reports the ACTUAL registration — including
+                             when another app owns the scheme, which is
+                             never overwritten. -->
+                        <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
+                                   Text="{loc:Loc Links_links_that_start_with_arenadesktop}"/>
+                        <CheckBox x:Name="ProtocolLinksCheck" Content="{loc:Loc Let_arenadesktop_links_open_ArenaDesktop}" Margin="0,2,0,0"
+                                  ToolTip="{loc:Loc Register_ArenaDesktop_as_the_handler_for}"/>
+                        <TextBlock x:Name="ProtocolStatus" Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"/>
+                        <Button Content="{loc:Loc Run_the_setup_wizard_again}" Width="210" HorizontalAlignment="Left"
+                                Margin="0,10,0,0" Click="OnRunSetupWizard"
+                                ToolTip="{loc:Loc Re_run_the_one_screen_first}"/>
+                        <TextBlock Style="{StaticResource Note}" Margin="0,10,0,2"
+                                   Text="{loc:Loc Toolbar_buttons_tick_to_show_select}"/>
+                        <ListBox x:Name="ToolbarList" AutomationProperties.Name="{loc:Loc Toolbar_buttons}" Height="148"
+                                 Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
+                                 BorderBrush="{StaticResource HairlineBrush}"
+                                 ToolTip="{loc:Loc The_main_window_s_toolbar_buttons}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="{loc:Loc Move_up}" Width="92" Click="OnToolbarMoveUp"/>
+                            <Button Content="{loc:Loc Move_down}" Width="98" Margin="8,0,0,0" Click="OnToolbarMoveDown"/>
+                            <Button Content="{loc:Loc Reset_layout}" Width="104" Margin="8,0,0,0" Click="OnToolbarReset"
+                                    ToolTip="{loc:Loc Back_to_the_standard_toolbar_every}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="{loc:Loc Back_always_stays_the_toolbar_must}"/>
+                        <!-- S11 #96: the global show/hide hotkey. It lives
+                             OUTSIDE the in-app shortcut list above on
+                             purpose: it is registered with Windows itself
+                             and works while other apps have focus; Core's
+                             GlobalHotkey checks the two systems against
+                             each other so they can never share a key. -->
+                        <TextBlock Style="{StaticResource Note}" Margin="0,14,0,2"
+                                   Text="{loc:Loc Global_hotkey_registered_with_Windows_so}"/>
+                        <CheckBox x:Name="GlobalHotkeyCheck" Content="{loc:Loc Show_or_hide_ArenaDesktop_with_a}" Margin="0,2,0,0"
+                                  ToolTip="{loc:Loc Press_the_combination_anywhere_to_bring}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button x:Name="GlobalHotkeyButton" MinWidth="170" Click="OnCaptureGlobalHotkey"
+                                    ToolTip="{loc:Loc The_current_global_hotkey_combination_click}"/>
+                            <Button Content="{loc:Loc Reset}" Width="80" Margin="8,0,0,0" Click="OnResetGlobalHotkey"
+                                    ToolTip="{loc:Loc Put_the_global_hotkey_back_to}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="GlobalHotkeyStatus" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Global_hotkey_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="{loc:Loc The_default_is_Ctrl_Alt_A}"/>
+                        <TextBlock Text="{loc:Loc Shared_folder_let_Arena_read_files}" Style="{StaticResource SubHeader}"/>
+                        <CheckBox x:Name="SharedFolderCheck" Content="{loc:Loc Share_a_local_folder_with_Arena}"
+                                  ToolTip="{loc:Loc Off_by_default_While_this_is}"/>
+                        <TextBlock Style="{StaticResource Note}" Foreground="{StaticResource AccentBrush}"
+                                   Text="{loc:Loc Warning_while_sharing_is_on_any}"/>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button x:Name="ClearSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Clear}" Width="56" Margin="8,0,0,0"
+                                    Click="OnClearSharedFolder"
+                                    ToolTip="{loc:Loc Stop_sharing_any_folder_the_folder}"/>
+                            <Button x:Name="BrowseSharedFolderButton" DockPanel.Dock="Right" Content="{loc:Loc Browse}" Width="76" Margin="8,0,0,0"
+                                    Click="OnBrowseSharedFolder"
+                                    ToolTip="{loc:Loc Pick_the_one_folder_Arena_may}"/>
+                            <TextBox x:Name="SharedFolderText" AutomationProperties.Name="{loc:Loc Shared_folder}" IsReadOnly="True"
+                                     ToolTip="{loc:Loc The_shared_folder_Empty_nothing_is}"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Note}"
+                                   Text="{loc:Loc Turning_sharing_on_applies_to_Arena}"/>
+                        <TextBlock Text="{loc:Loc Automatic_backups}" Style="{StaticResource SubHeader}"/>
+                        <TextBlock Style="{StaticResource Note}" Margin="0,0,0,0"
+                                   Text="{loc:Loc ArenaDesktop_keeps_the_five_most_recent}"/>
+                        <Button Content="{loc:Loc Back_up_now}" Width="130" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                Click="OnBackupNow"
+                                ToolTip="{loc:Loc Write_a_fresh_backup_of_settings}"/>
+                        <StackPanel x:Name="BackupRows" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" AutomationProperties.Name="{loc:Loc Backup_restore_status}" AutomationProperties.LiveSetting="Polite" Foreground="{StaticResource AccentBrush}"/>
+                    </StackPanel>
+                </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
