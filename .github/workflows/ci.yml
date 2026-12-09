@@ -82,6 +82,59 @@ jobs:
             throw "Smoke test failed with exit code $($p.ExitCode)"
           }
 
+      # The baseline numbers in PERFORMANCE.md come from a real start of
+      # this same published build on this runner. The app writes one
+      # [launch] line to run.log at its first completed navigation
+      # (LaunchMeasurement in ArenaDesktop.Core). The --smoke-test start
+      # above can exit before that navigation completes, so this step
+      # starts the app normally, twice: the first start warms the
+      # profile, and the second start is the measured one. A missing
+      # line is reported in the summary, never treated as a failure —
+      # this step must not fail the build.
+      - name: Launch baseline from CI start
+        if: always()
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "publish/win-x64/ArenaDesktop.exe").Path
+          $log = Join-Path $env:APPDATA "ArenaDesktop\logs\run.log"
+          $pattern = '\[launch\] first page (\d+) ms .* = ([\d.]+) (B|KB|MB|GB) total · (\d+) tabs? open'
+          function Wait-LaunchLine([int]$minCount) {
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline) {
+              if (Test-Path $log) {
+                $hits = [regex]::Matches((Get-Content $log -Raw), $pattern)
+                if ($hits.Count -ge $minCount) { return $hits[$hits.Count - 1] }
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            return $null
+          }
+          "## Launch baseline (CI runner)" >> $env:GITHUB_STEP_SUMMARY
+          $first = Start-Process $exe -PassThru
+          $null = Wait-LaunchLine 1
+          if (-not $first.HasExited) { Stop-Process -Id $first.Id -Force }
+          $second = Start-Process $exe -PassThru
+          $hit = Wait-LaunchLine 2
+          if (-not $second.HasExited) { Stop-Process -Id $second.Id -Force }
+          if (-not $hit) {
+            $msg = "No [launch] line was recorded by either start. No launch measurement was recorded."
+            Write-Host $msg
+            $msg >> $env:GITHUB_STEP_SUMMARY
+            return
+          }
+          $ms = $hit.Groups[1].Value
+          $total = [double]$hit.Groups[2].Value
+          $mb = switch ($hit.Groups[3].Value) {
+            "GB" { $total * 1024 }
+            "KB" { $total / 1024 }
+            "B"  { $total / 1MB }
+            default { $total }
+          }
+          $line = "CI launch (second start): first page $ms ms, working set $($mb.ToString('0.0')) MB (app + WebView2), $($hit.Groups[4].Value) tab(s) open"
+          Write-Host $line
+          Write-Output "::notice title=Launch baseline::$line"
+          "### $line" >> $env:GITHUB_STEP_SUMMARY
+
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
