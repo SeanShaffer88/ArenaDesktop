@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Changed
+
+- **The no-injection rule is now a standing project rule.** The app never injects script into a page. A new page-facing capability ships only as an explicit opt-in bridge. The user turns the bridge on. The bridge stays scoped and origin-locked. Every bridge call goes to the audit log. An audit of the shell found no real injection. No code changed.
+
 ## [0.27.0] - 2026-12-08
 ### Changed
 

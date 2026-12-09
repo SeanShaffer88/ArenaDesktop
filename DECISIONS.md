@@ -1,3 +1,10 @@
+## 2026-12-09 — The no-injection rule is absolute; growth comes only through opt-in bridges
+
+- **The rule.** The app never injects script into a page. The app never runs code that arrived as web content. The app exposes no host object to a page. This rule has no silent exceptions.
+- **How capability grows.** A new page-facing capability ships only as an explicit opt-in bridge. The user turns it on. The bridge is scoped to one purpose. The bridge is origin-locked. Every call goes to the audit log. The shared-folder bridge (2026-12-01 entry below) is the model for this shape.
+- **The audit.** A full search of the shell found no real injection. The only script the shell adds to a page is the shared-folder bridge script. It registers only while sharing is on. One `ExecuteScriptAsync` call runs the constant `"1"` as a renderer liveness ping. It reads no page content. It changes no page content. The render view and the microphone test show only pages the app makes itself. No code change was needed.
+- **Windows runtime: Unverified** — the audit reads source only.
+
 ## 2026-12-01 — The modular-engineering directive, adopted within the stack; first audit
 
 - **The directive is adopted — inside the recorded stack decision.** SEAN's "Custom, Modular, Self-Contained Engineering" directive (surgical modularity, zero dependency bloat, headless testability, unified commands, narrow inter-layer interfaces, FFI quarantine, typed errors, no swallowed errors) now governs this project's engineering. It does not re-open the stack: WPF + WebView2 stays (2026-10-20 entry; AGENTS.md forbids "fixing" the stack without revisiting that decision with the user), so the directive's ground-up-UI point is recorded as not-applicable-by-design in the audit, and every other point is applied as written.
