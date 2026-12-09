@@ -200,7 +200,7 @@ public class ReleaseWorkflowTests
         Assert.Equal("Ctrl+Shift+B", item!.Attribute("InputGestureText")?.Value);
         // Tray, --battle-lab and the arenadesktop:// link all route
         // through the same shell method, so there is only one pane.
-        var window = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ArenaDesktop", "MainWindow.xaml.cs"));
+        var window = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ArenaDesktop", "MainWindow.SidePane.cs"));
         Assert.Contains("OpenBattleLabPane", window);
         Assert.Contains("ShowSidePane", window);
     }
