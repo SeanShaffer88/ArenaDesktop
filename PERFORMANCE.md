@@ -10,7 +10,7 @@ plausible-looking number.
 
 **Status: not yet measured.** The first field pass on a Windows
 machine (the same pass `RELEASE_CHECKLIST.md` already calls for) has
-not run, so no baseline exists yet. When it runs, record the results
+not run, so no field baseline exists yet. When it runs, record the results
 in this table — machine, build and date included, because a number
 without its machine is not reproducible.
 
@@ -19,6 +19,22 @@ without its machine is not reproducible.
 | Cold startup time (launch → interactive window) | *Not yet measured* | — | — |
 | Working set after 5 minutes idle | *Not yet measured* | — | — |
 | CPU during a prompt-copying workflow | *Not yet measured* | — | — |
+
+## CI launch baseline — 2026-12-09
+
+Each value in this section is a CI-runner measurement. No value in
+this section is a retail-machine measurement.
+
+| Metric | CI-runner measurement | Runner / run | Date |
+| --- | --- | --- | --- |
+| First page | 1979 ms (CI-runner measurement) | windows-latest CI runner | 2026-12-09 |
+| Working set (app + WebView2) | 629.0 MB (CI-runner measurement) | windows-latest CI runner | 2026-12-09 |
+| Tabs open | 1 (CI-runner measurement) | windows-latest CI runner | 2026-12-09 |
+
+The CI run starts the app two times. The first start warms the
+profile. The second start gives each CI-runner measurement in the
+table. The run record is here:
+https://github.com/SeanShaffer88/ArenaDesktop/actions/runs/48246286761
 
 Targets the baseline will be judged against (from the project rule
 sheet: budgets are declared at the first field pass, measured, not
@@ -123,7 +139,9 @@ for, with no stopwatch. The record's memory figure is the working
 set at first page load, not after 5 minutes idle — the idle row
 still needs method 2 above, and the two figures must not be mixed.
 
-Until a real Windows run writes the first `[launch]` line, the
-baseline above stays **not yet measured**. The first field pass
-fills the table from these records and from methods 2 and 3, with
-the machine, build and date named, exactly as the table requires.
+The CI launch baseline above records the first `[launch]` line
+from a windows-latest CI runner. Each value in that section is a
+CI-runner measurement. The field baseline table above stays **not
+yet measured**. The first field pass fills that table from these
+records and from methods 2 and 3, with the machine, build and date
+named, exactly as the table requires.
