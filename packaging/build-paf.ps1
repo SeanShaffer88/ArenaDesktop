@@ -3,57 +3,58 @@
 # What a release hands out is two files: the NSIS setup program
 # (installer/ArenaDesktop.nsi) and this one, a PortableApps.com Format
 # installer of the same payload. It replaces the portable zip the
-# releases carried up to v0.23.0. The steps:
+# releases carried up to v0.23.0.
 #
-#   1. The PortableApps.com Installer, pinned as portableapps_installer
-#      in packaging/portableapps.json. It is downloaded (or taken from
-#      -Package) and used only if its size and SHA-256 are the ones
-#      written there. What is downloaded is an NSIS package of the
-#      builder, not the builder: PortableApps.comInstaller.exe is taken
-#      out of it with 7-Zip (which a windows-latest runner carries) and
-#      the package itself is never run.
-#   1b. Branding into the wizard's own slot (the trap the 2026-12-08
-#      PAF-ONLY rule names): the Installer wizard DELETES any bitmap
-#      placed in the tree (InstallerWizard.nsi, "Remove any existing
-#      installer files"), so a loose banner in the tree is stripped.
-#      The custom banner (assets/paf-installer-banner.bmp, 328x628,
-#      24-bit) and the program icon are wired through the wizard's own
-#      App\installer\ files in the extracted builder package, which
-#      the wizard compiles INTO the .paf.exe — never through the tree.
-#   2. The tree is staged from the checked-in PortableApps.com Format
-#      source in packaging/paf, with the payload copied into
-#      App\ArenaDesktop, the app icon into App\AppInfo, and the version
-#      stamped into appinfo.ini (PackageVersion padded to four parts,
-#      DisplayVersion as written). installer.ini already states the
-#      upgrade rule: App and Other are replaced, Data is preserved
-#      (RemoveAppDirectory=true, RemoveDataDirectory=false,
-#      RemoveOtherDirectory=true).
-#   3. The launcher: ArenaDesktopPortable.exe at the package root is
-#      generated IN CI from App\AppInfo\Launcher\ArenaDesktopPortable.ini
-#      by the official PortableApps.com Launcher Generator (pinned as
-#      portableapps_launcher in packaging/portableapps.json). The
-#      generator is run with the tree directory as its argument
-#      (unattended mode) and compiles the INI into the launcher exe;
-#      the script verifies it is a real launcher (MZ, not the payload
-#      copy, carries the program icon's 256px frame). No launcher exe
-#      is committed to the repo — a committed one was the v0.24.0
-#      release blocker (release workflow run 48004450943). The app
-#      needs nothing from the launcher for its data: in the package
-#      layout it resolves its data root to the package's Data folder
-#      itself (Core SettingsLocation).
-#   4. The builder runs on the tree under a timeout (an incomplete
-#      tree makes it wait forever on a prompt; the timeout turns that
-#      into an error). The produced file is found on disk, not taken
-#      from any report: exactly one ArenaDesktopPortable_*.paf.exe must
-#      sit beside the tree. The builder names it with the version as
-#      written (three parts); a four-part padded name is renamed to
-#      the three-part release name.
-#   5. Preflight: the branding and PAL cleanup are read back OUT of
-#      the BUILT .paf.exe (7-Zip): the banner as
-#      $PLUGINSDIR\modern-wizard.bmp byte-identical to the source,
-#      the installer PE carrying the arena.ico 256px frame, the
-#      launcher.ini cleanup entries, appinfo.ini starting at the
-#      launcher, and exactly one .paf.exe with no portable .zip.
+# SINCE THE SHARED-TOOLING ADOPTION (2026-12-08, DevTools
+# portableapps/docs/24): this file is the thin per-project wrapper.
+# The build itself — installer pin check, release-mode preflight,
+# launcher generation, builder-slot branding, the wizard run under a
+# time cap, output-name normalization, and the read-back check on the
+# built file — lives in ONE shared script, DevTools'
+# portableapps/tools/build-paf.ps1, fetched at the pinned commit in
+# packaging/portableapps.json (devtools_paf_tools) and held to its
+# recorded size + SHA-256 like every other pin here. No project forks
+# that script: the PAF failure study (docs/24) traced the repeat
+# release failures to seven hand-written copies of this build, no two
+# alike, each fix landing in one copy only. What stays in THIS file
+# is only what is ArenaDesktop's own:
+#
+#   1. The pins for the two official tool packages (Installer +
+#      Launcher Generator) in packaging/portableapps.json: download
+#      (or -Package), size + SHA-256 check, 7-Zip extraction. The
+#      packages themselves are never run.
+#   2. The tree staging: the checked-in PortableApps.com Format
+#      source in packaging/paf, completed with the payload in
+#      App\ArenaDesktop, the app icon in App\AppInfo (appicon.ico is
+#      arena.ico itself; the 16/32/256 PNGs are frames taken out of
+#      arena.ico verbatim), the version stamped into appinfo.ini
+#      (PackageVersion padded to four parts, DisplayVersion as
+#      written), and help.html at the tree root. installer.ini
+#      already states the upgrade rule: App and Other are replaced,
+#      Data is preserved (RemoveAppDirectory=true,
+#      RemoveDataDirectory=false, RemoveOtherDirectory=true).
+#   3. The hand-off: the shared build is called with the staged tree,
+#      the two extracted tool folders, the custom banner
+#      (assets/paf-installer-banner.bmp, 328x628, 24-bit — validated
+#      below before the hand-off) and the program icon, with the
+#      builder time cap this build has always used (900 s).
+#
+# The shared build then runs check-package.py --release on the
+# staged tree BEFORE the wizard starts (a tree the preflight rejects
+# never reaches the wizard — the missing-tree-piece hang of the
+# v0.24.0 release run is the failure that mode exists to kill), and
+# check-package.py --check-built on the produced .paf.exe AFTER it:
+# the compiled $PLUGINSDIR\modern-wizard.bmp must hash-match the
+# source banner, the PE icon frames must match appicon.ico, and
+# installer.ini must keep Data. A portable is verified only when
+# that read-back passes. The launcher (ArenaDesktopPortable.exe at
+# the package root) is generated by the shared build from
+# App\AppInfo\Launcher\ArenaDesktopPortable.ini — a build output,
+# never a committed file (a committed one was the v0.24.0 release
+# blocker, release workflow run 48004450943). The app needs nothing
+# from the launcher for its data: in the package layout it resolves
+# its data root to the package's Data folder itself (Core
+# SettingsLocation).
 #
 # Example (release pipeline):
 #   packaging/build-paf.ps1 -PayloadDir publish/x64 -Version 0.24.0 `
@@ -149,24 +150,10 @@ function Get-PngSize([byte[]]$bytes) {
     }
 }
 
-# True when $needle's bytes occur verbatim inside $haystack's bytes.
-function Test-BytesContain([byte[]]$haystack, [byte[]]$needle) {
-    if ($needle.Length -eq 0 -or $needle.Length -gt $haystack.Length) { return $false }
-    for ($i = 0; $i -le $haystack.Length - $needle.Length; $i++) {
-        if ($haystack[$i] -ne $needle[0]) { continue }
-        $found = $true
-        for ($j = 1; $j -lt $needle.Length; $j++) {
-            if ($haystack[$i + $j] -ne $needle[$j]) { $found = $false; break }
-        }
-        if ($found) { return $true }
-    }
-    return $false
-}
-
-# Run a program to the end with its output captured and a timeout: a
-# windowed program is not waited for by PowerShell unless it is made
-# to, and the official builder waits forever on a prompt when a tree
-# is incomplete.
+# Run a program to the end with its output captured and a timeout.
+# Used for 7-Zip extraction: the one external program this wrapper
+# still drives itself (the shared build drives the wizard and the
+# launcher generator).
 function Invoke-Program([string]$file, [string[]]$arguments, [int]$seconds = 600) {
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
     $psi.FileName = $file
@@ -242,9 +229,41 @@ $OutputDir = (Resolve-Path $OutputDir).Path
 
 $pins = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'portableapps.json') | ConvertFrom-Json
 
+$sevenZip = $null
+foreach ($candidate in @("C:\Program Files\7-Zip\7z.exe", "C:\Program Files (x86)\7-Zip\7z.exe")) {
+    if (Test-Path -LiteralPath $candidate) { $sevenZip = $candidate; break }
+}
+if (-not $sevenZip) {
+    $found = Get-Command '7z.exe' -ErrorAction SilentlyContinue
+    if ($found) { $sevenZip = $found.Source }
+}
+if (-not $sevenZip) {
+    throw '7-Zip is not on this machine, and the pinned packages are taken apart with nothing else. A windows-latest runner carries it.'
+}
+
 $work = Join-Path ([IO.Path]::GetTempPath()) "arenadesktop-paf-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $work | Out-Null
 try {
+    # ---- 0. the shared DevTools build tools, at the pinned commit ---
+    # build-paf.ps1 + check-package.py + tools-manifest.json from
+    # SeanShaffer88/DevTools, fetched at the commit packaging/
+    # portableapps.json pins (devtools_paf_tools) and held to the
+    # size + SHA-256 recorded there. The three files must sit side by
+    # side: the shared build finds the preflight and the manifest
+    # next to itself.
+    $toolsPin = $pins.devtools_paf_tools
+    if (-not $toolsPin) { throw "packaging/portableapps.json has no devtools_paf_tools pin — the shared build cannot be fetched at a pinned commit." }
+    $sharedDir = Join-Path $work 'devtools-paf'
+    New-Item -ItemType Directory -Force $sharedDir | Out-Null
+    Write-Host "--- shared DevTools PAF tools at commit $($toolsPin.commit)"
+    foreach ($name in @('build-paf.ps1', 'check-package.py', 'tools-manifest.json')) {
+        $filePin = $toolsPin.files.$name
+        if (-not $filePin) { throw "packaging/portableapps.json pins no size/SHA-256 for the shared tool file '$name'." }
+        $url = "https://raw.githubusercontent.com/SeanShaffer88/DevTools/$($toolsPin.commit)/portableapps/tools/$name"
+        Get-Pinned $name $url ([long]$filePin.size) $filePin.sha256 (Join-Path $sharedDir $name) $null
+    }
+    $sharedBuild = Join-Path $sharedDir 'build-paf.ps1'
+
     # ---- 1. the PortableApps.com Installer, out of its package --------
     $pin = $pins.portableapps_installer
     $pkgDir = Join-Path $work 'portableapps'
@@ -253,52 +272,52 @@ try {
     Write-Host "--- PortableApps.com Installer $($pin.version): $($pin.asset)"
     Get-Pinned $pin.asset $pin.url ([long]$pin.size) $pin.sha256 $pkg $Package
 
-    $sevenZip = $null
-    foreach ($candidate in @("C:\Program Files\7-Zip\7z.exe", "C:\Program Files (x86)\7-Zip\7z.exe")) {
-        if (Test-Path -LiteralPath $candidate) { $sevenZip = $candidate; break }
-    }
-    if (-not $sevenZip) {
-        $found = Get-Command '7z.exe' -ErrorAction SilentlyContinue
-        if ($found) { $sevenZip = $found.Source }
-    }
-    if (-not $sevenZip) {
-        throw '7-Zip is not on this machine, and the PortableApps.com Installer is taken out of its package with nothing else. A windows-latest runner carries it.'
-    }
-    $builderDir = Join-Path $pkgDir 'builder'
-    Write-Host "--- take the builder out of its package: $sevenZip"
-    $r = Invoke-Program $sevenZip @('x', '-y', "-o$builderDir", $pkg) 120
+    $installerDir = Join-Path $pkgDir 'builder'
+    Write-Host '--- take the builder out of its package'
+    $r = Invoke-Program $sevenZip @('x', '-y', "-o$installerDir", $pkg) 120
     if ($r.Code -ne 0) { throw "7-Zip could not open the package (exit $($r.Code)): $($r.Out) $($r.Err)" }
-    $builder = Join-Path $builderDir 'PortableApps.comInstaller.exe'
-    if (-not (Test-Path -LiteralPath $builder)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $installerDir 'PortableApps.comInstaller.exe'))) {
         throw "The package holds no PortableApps.comInstaller.exe at its root."
     }
-    Write-Host "  builder: $((Get-Item -LiteralPath $builder).Length) bytes"
+    Write-Host "  builder: $((Get-Item -LiteralPath (Join-Path $installerDir 'PortableApps.comInstaller.exe')).Length) bytes"
+    # No branding here any more: the shared build copies this folder
+    # to a temp dir and brands the COPY (banner + icon into its
+    # App\installer slot, hash-checked) — the wizard compiles the
+    # slot files into the .paf.exe and deletes any bitmap placed in
+    # the tree, so the slot in the builder package is the only
+    # branding place that survives (the trap the 2026-12-08 PAF-ONLY
+    # rule names).
 
-    # ---- 1b. branding into the wizard's own slot -----------------------
-    # The wizard copies $EXEDIR\App\installer\*.* into the tree's
-    # Other\Source and compiles PortableApps.comInstaller.bmp/.ico
-    # into the .paf.exe — and deletes any bitmap of that name placed
-    # in the tree first. So the custom banner and installer icon go
-    # HERE, in the extracted builder package, never in the tree.
+    # ---- 2. the PortableApps.com Launcher Generator, out of its package
+    # The pinned Launcher 2.2.9 generator compiles the checked-in
+    # launcher INI into a real PAL launcher exe at the tree root.
+    # The shared build runs it (with the tree directory as its
+    # argument, its unattended mode); this wrapper only fetches the
+    # tool and proves the generator exe is really in the package.
+    $launcherPin = $pins.portableapps_launcher
+    if (-not $launcherPin) { throw "packaging/portableapps.json has no portableapps_launcher pin — the launcher generator cannot be held to a pin." }
+    $launcherDir = Join-Path $work 'portableapps-launcher'
+    New-Item -ItemType Directory -Force $launcherDir | Out-Null
+    $launcherPkg = Join-Path $launcherDir $launcherPin.asset
+    Write-Host "--- PortableApps.com Launcher $($launcherPin.version): $($launcherPin.asset)"
+    Get-Pinned $launcherPin.asset $launcherPin.url ([long]$launcherPin.size) $launcherPin.sha256 $launcherPkg $null
+    $launcherGenDir = Join-Path $launcherDir 'builder'
+    $r = Invoke-Program $sevenZip @('x', '-y', "-o$launcherGenDir", $launcherPkg) 120
+    if ($r.Code -ne 0) { throw "7-Zip could not open the Launcher package (exit $($r.Code)): $($r.Out) $($r.Err)" }
+    if (-not (Test-Path -LiteralPath (Join-Path $launcherGenDir 'PortableApps.comLauncherGenerator.exe'))) {
+        throw "The Launcher package holds no PortableApps.comLauncherGenerator.exe at its root."
+    }
+
+    # ---- 3. the banner, validated before the hand-off -----------------
     $bannerSrc = Join-Path $repoRoot 'assets\paf-installer-banner.bmp'
     $bannerInfo = Get-BmpInfo $bannerSrc
     if ($bannerInfo.Width -ne 328 -or $bannerInfo.Height -ne 628 -or
         $bannerInfo.BitsPerPixel -ne 24 -or $bannerInfo.Compression -ne 0) {
         throw "assets/paf-installer-banner.bmp must be 328x628, 24-bit, uncompressed (got $($bannerInfo.Width)x$($bannerInfo.Height), $($bannerInfo.BitsPerPixel)-bit, compression $($bannerInfo.Compression))."
     }
-    $wizardBmp = Join-Path $builderDir 'App\installer\PortableApps.comInstaller.bmp'
-    $wizardIco = Join-Path $builderDir 'App\installer\PortableApps.comInstaller.ico'
-    if (-not (Test-Path -LiteralPath $wizardBmp)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.bmp — the pin moved; re-check the branding slot." }
-    if (-not (Test-Path -LiteralPath $wizardIco)) { throw "The builder package holds no App\installer\PortableApps.comInstaller.ico — the pin moved; re-check the branding slot." }
-    $bannerHash = Sha256 $bannerSrc
-    $iconHash = Sha256 (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico')
-    Copy-Item -LiteralPath $bannerSrc -Destination $wizardBmp -Force
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico') -Destination $wizardIco -Force
-    if ((Sha256 $wizardBmp) -ne $bannerHash) { throw "The custom banner did not land in the builder package." }
-    if ((Sha256 $wizardIco) -ne $iconHash) { throw "The program icon did not land in the builder package." }
-    Write-Host "  branding: custom banner + arena.ico in the builder's App\installer slot"
+    $iconSrc = Join-Path $repoRoot 'src\ArenaDesktop\arena.ico'
 
-    # ---- 2. the tree ---------------------------------------------------
+    # ---- 4. the tree ---------------------------------------------------
     $tree = Join-Path $work 'ArenaDesktopPortable'
     Write-Host '--- stage the tree from packaging/paf'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'paf') -Destination $tree -Recurse
@@ -315,9 +334,10 @@ try {
     # itself, so it cannot drift; appicon_128.png is the same icon at
     # 128x128 for the PortableApps.com Platform menu. The custom
     # left-side banner does NOT live in the tree: the Installer wizard
-    # deletes any bitmap placed there, so it goes through the wizard's
-    # own App\installer slot (step 1b) from assets/paf-installer-banner.bmp.
-    Copy-Item (Join-Path $repoRoot 'src/ArenaDesktop/arena.ico') (Join-Path $tree 'App\AppInfo\appicon.ico') -Force
+    # deletes any bitmap placed there, so it reaches the build through
+    # the builder slot (the shared build brands its installer copy
+    # from assets/paf-installer-banner.bmp).
+    Copy-Item $iconSrc (Join-Path $tree 'App\AppInfo\appicon.ico') -Force
     if (-not (Test-Path -LiteralPath (Join-Path $tree 'App\AppInfo\appicon_128.png'))) {
         throw "The package tree is missing App\AppInfo\appicon_128.png — it is part of the PAF-only portable rule and must be in packaging/paf."
     }
@@ -336,7 +356,7 @@ try {
     # IHDR really is the size its name claims.
     $appInfoDir = Join-Path $tree 'App\AppInfo'
     foreach ($size in @(16, 32, 256)) {
-        $frame = Get-IcoPngFrame (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico') $size
+        $frame = Get-IcoPngFrame $iconSrc $size
         $pngSize = Get-PngSize $frame
         if ($pngSize.Width -ne $size -or $pngSize.Height -ne $size) {
             throw "arena.ico's ${size}px PNG frame is $($pngSize.Width)x$($pngSize.Height), not ${size}x${size}."
@@ -347,50 +367,6 @@ try {
     if (-not (Select-String -LiteralPath (Join-Path $tree 'App\AppInfo\appinfo.ini') -Pattern 'ExtractIcon=App\\ArenaDesktop\\ArenaDesktop\.exe' -Quiet)) {
         throw "appinfo.ini has no ExtractIcon pointing at the payload exe — the installer and launcher icons would not match the app icon."
     }
-
-    # ---- 3. the real PortableApps.com Launcher, generated in CI --------
-    # The pinned Launcher 2.2.9 generator compiles the checked-in
-    # launcher INI into a real PAL launcher exe at the tree root.
-    # Its CLI is a directory argument: with one, the wizard skips its
-    # pages and compiles unattended. No launcher exe is committed to
-    # this repo — a committed one was the v0.24.0 release blocker
-    # (the release workflow failed with
-    # "packaging/paf/ArenaDesktopPortable.exe missing").
-    $launcherPin = $pins.portableapps_launcher
-    if (-not $launcherPin) { throw "packaging/portableapps.json has no portableapps_launcher pin — the launcher generator cannot be held to a pin." }
-    $launcherDir = Join-Path $work 'portableapps-launcher'
-    New-Item -ItemType Directory -Force $launcherDir | Out-Null
-    $launcherPkg = Join-Path $launcherDir $launcherPin.asset
-    Write-Host "--- PortableApps.com Launcher $($launcherPin.version): $($launcherPin.asset)"
-    Get-Pinned $launcherPin.asset $launcherPin.url ([long]$launcherPin.size) $launcherPin.sha256 $launcherPkg $null
-    $launcherBuilderDir = Join-Path $launcherDir 'builder'
-    $r = Invoke-Program $sevenZip @('x', '-y', "-o$launcherBuilderDir", $launcherPkg) 120
-    if ($r.Code -ne 0) { throw "7-Zip could not open the Launcher package (exit $($r.Code)): $($r.Out) $($r.Err)" }
-    $generator = Join-Path $launcherBuilderDir 'PortableApps.comLauncherGenerator.exe'
-    if (-not (Test-Path -LiteralPath $generator)) {
-        throw "The Launcher package holds no PortableApps.comLauncherGenerator.exe at its root."
-    }
-    $payloadExe = Join-Path $appDir 'ArenaDesktop.exe'
-    $payloadHash = Sha256 $payloadExe
-    Write-Host '--- PortableApps.com Launcher generator'
-    $r = Invoke-Program $generator @($tree) 600
-    if ($r.Code -ne 0) { throw "The Launcher generator failed (exit $($r.Code)): $($r.Out) $($r.Err)" }
-    $rootLauncher = Join-Path $tree 'ArenaDesktopPortable.exe'
-    if (-not (Test-Path -LiteralPath $rootLauncher)) {
-        throw "The generator left no ArenaDesktopPortable.exe at the tree root."
-    }
-    $launcherBytes = [System.IO.File]::ReadAllBytes($rootLauncher)
-    if ($launcherBytes.Length -lt 2 -or $launcherBytes[0] -ne 0x4D -or $launcherBytes[1] -ne 0x5A) {
-        throw "ArenaDesktopPortable.exe does not start with MZ: it is not a Windows program."
-    }
-    if ((Sha256 $rootLauncher) -eq $payloadHash) {
-        throw "ArenaDesktopPortable.exe is still a copy of the app exe — the generator did not replace it."
-    }
-    $iconFrame = Get-IcoPngFrame (Join-Path $repoRoot 'src\ArenaDesktop\arena.ico')
-    if (-not (Test-BytesContain $launcherBytes $iconFrame)) {
-        throw "ArenaDesktopPortable.exe does not carry the program icon's 256px frame — the launcher icon does not match arena.ico."
-    }
-    Write-Host "  launcher: ArenaDesktopPortable.exe generated, program icon embedded"
 
     # The Platform launches [Control] Start. It must point at the
     # launcher, or PAL would never run. The checked-in appinfo.ini
@@ -428,15 +404,20 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $tree 'help.html'), $helpHtml)
     Write-Host "  help: help.html at the tree root"
 
-    # ---- verify the unattended contract before the builder runs ----
+    # ---- verify the unattended contract before the shared build runs --
     # Every piece the official installer checks for must be in the
     # staged tree, or it stops at an interactive prompt instead of
     # exiting — on a headless runner the process then waits forever
     # (v0.24.0 run 48007880390: the builder hit the 600 s timeout
     # because help.html and appicon_16/32.png were missing from the
     # tree). Fail fast here, naming the gap, instead of timing out.
+    # The shared build's release-mode preflight checks the same tree
+    # again before the wizard starts; this block stays because it
+    # names Arena's staging pieces in Arena's words. The launcher exe
+    # is NOT in this list: the shared build generates it after its
+    # preflight and fails itself if no launcher comes out.
     $missing = New-Object System.Collections.Generic.List[string]
-    foreach ($need in @('ArenaDesktopPortable.exe', 'help.html',
+    foreach ($need in @('help.html',
                         'App\AppInfo\appicon.ico', 'App\AppInfo\appicon_16.png',
                         'App\AppInfo\appicon_32.png', 'App\AppInfo\appicon_256.png',
                         'App\AppInfo\appinfo.ini')) {
@@ -452,80 +433,30 @@ try {
         throw "The staged tree is missing the pieces the PortableApps.com Installer needs for an unattended build: $($missing -join '; '). Fix the tree — a missing piece makes the installer wait on a prompt forever, and no timeout fixes that."
     }
 
-    # ---- 3. build -------------------------------------------------------
-    Write-Host '--- PortableApps.com Installer'
-    # 900 s, MuseDesktop parity: the builder's own work takes ~2 min
-    # for a comparable payload (MuseDesktop v2.6.0 release), so a
-    # timeout here means a prompt, not slow compression.
-    $r = Invoke-Program $builder @($tree) 900
-    if ($r.Code -ne 0) { throw "The PortableApps.com Installer failed (exit $($r.Code)): $($r.Out) $($r.Err)" }
-    $onDisk = @(Get-ChildItem -LiteralPath $work -Filter 'ArenaDesktopPortable_*.paf.exe' -File -Force)
-    if ($onDisk.Count -ne 1) {
-        throw "The builder produced $($onDisk.Count) ArenaDesktopPortable_*.paf.exe files beside the tree; exactly one was expected."
-    }
-    $paf = $onDisk[0].FullName
-    if ($onDisk[0].Name -cne $pafName) {
-        if ($onDisk[0].Name -ceq "ArenaDesktopPortable_$padded.paf.exe") {
-            Write-Host "  NOTE: the builder made '$($onDisk[0].Name)'; the release name is '$pafName' — renaming."
-            Move-Item -LiteralPath $paf -Destination (Join-Path $work $pafName)
-            $paf = Join-Path $work $pafName
-        } else {
-            throw "The builder made '$($onDisk[0].Name)'; '$pafName' was expected."
-        }
+    # ---- 5. the shared build -------------------------------------------
+    # The shared script runs, in order: the manifest pin check on the
+    # installer tool, the release-mode preflight on this tree, the
+    # launcher generation, the branding of its own installer copy,
+    # the wizard run under the time cap, the output-name check (a
+    # language suffix is renamed to ArenaDesktopPortable_<version>.
+    # paf.exe), and the read-back check on the built file. A failure
+    # in any step stops this script with it. 900 s is the cap this
+    # build has always used (MuseDesktop parity: the builder's own
+    # work takes ~2 min for a comparable payload, so a timeout here
+    # means a prompt, not slow compression).
+    Write-Host '--- shared DevTools build (build-paf.ps1)'
+    & $sharedBuild -PackageDir $tree -InstallerDir $installerDir `
+        -LauncherGeneratorDir $launcherGenDir -Banner $bannerSrc `
+        -Icon $iconSrc -SevenZip $sevenZip -BuildTimeoutSec 900
+
+    $paf = Join-Path $work $pafName
+    if (-not (Test-Path -LiteralPath $paf)) {
+        throw "The shared build reported success but $pafName does not sit beside the staged tree."
     }
     $bytes = [System.IO.File]::ReadAllBytes($paf)
     if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
         throw "$pafName does not start with MZ: it is not a Windows program."
     }
-
-    # ---- preflight: read the branding + cleanup back out of the ------
-    # BUILT .paf.exe. The wizard compiles the banner and icon INTO
-    # the installer — it does not ship Other\Source in the payload,
-    # so no Other\Source\... file can ever be read back. The banner
-    # is read back as the NSIS reserved file 7-Zip surfaces as
-    # $PLUGINSDIR\modern-wizard.bmp (byte-identical to the source
-    # BMP in the official 3.9.26 package) and the icon as the
-    # installer's PE file icon (its 256px PNG frame). Extract with
-    # 7-Zip and check (1) the output is a .paf.exe and no portable
-    # .zip was produced, (2) the launcher.ini PAL cleanup entries
-    # are present, (3) installer + launcher icons match arena.ico,
-    # (4) the banner image is present with the right hash. A failure
-    # here is a release blocker, not a warning.
-    $verifyDir = Join-Path $work 'verify'
-    $r = Invoke-Program $sevenZip @('x', '-y', "-o$verifyDir", $paf) 120
-    if ($r.Code -ne 0) { throw "7-Zip could not open the built $pafName (exit $($r.Code)): $($r.Out) $($r.Err)" }
-    $preflight = New-Object System.Collections.Generic.List[string]
-    $builtBmp = Join-Path $verifyDir '$PLUGINSDIR\modern-wizard.bmp'
-    if (-not (Test-Path -LiteralPath $builtBmp)) { $preflight.Add('built .paf.exe holds no $PLUGINSDIR\modern-wizard.bmp (the compiled-in installer banner is missing)') }
-    elseif ((Sha256 $builtBmp) -ne $bannerHash) { $preflight.Add('built .paf.exe banner is not assets/paf-installer-banner.bmp') }
-    else {
-        $builtBmpInfo = Get-BmpInfo $builtBmp
-        if ($builtBmpInfo.Width -ne 328 -or $builtBmpInfo.Height -ne 628) { $preflight.Add("built .paf.exe banner is $($builtBmpInfo.Width)x$($builtBmpInfo.Height), not 328x628") }
-    }
-    if (-not (Test-BytesContain $bytes $iconFrame)) { $preflight.Add('built .paf.exe does not carry the program icon frame (its file icon is not arena.ico)') }
-    $builtLauncherIni = Join-Path $verifyDir 'App\AppInfo\Launcher\ArenaDesktopPortable.ini'
-    if (-not (Test-Path -LiteralPath $builtLauncherIni)) { $preflight.Add('built .paf.exe holds no App\AppInfo\Launcher\ArenaDesktopPortable.ini') }
-    else {
-        $builtLauncherText = [System.IO.File]::ReadAllText($builtLauncherIni)
-        foreach ($need in @('[RegistryCleanupForce]',
-                            'HKCU\Software\Classes\arenadesktop',
-                            '[RegistryValueBackupDelete]',
-                            'HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ArenaDesktop')) {
-            if (-not $builtLauncherText.Contains($need)) { $preflight.Add("launcher.ini in the built .paf.exe is missing '$need'") }
-        }
-    }
-    $builtAppInfo = Join-Path $verifyDir 'App\AppInfo\appinfo.ini'
-    if (-not (Test-Path -LiteralPath $builtAppInfo) -or
-        -not ([System.IO.File]::ReadAllText($builtAppInfo)).Contains('Start=ArenaDesktopPortable.exe')) {
-        $preflight.Add('built .paf.exe appinfo.ini does not start at the launcher (Start=ArenaDesktopPortable.exe)')
-    }
-    if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'ArenaDesktopPortable.exe'))) {
-        $preflight.Add('built .paf.exe holds no ArenaDesktopPortable.exe launcher at its root')
-    }
-    $zips = @(Get-ChildItem -LiteralPath $work -Filter '*.zip' -File -Force -Recurse -ErrorAction SilentlyContinue)
-    if ($zips.Count -gt 0) { $preflight.Add("a portable .zip was produced ($($zips[0].Name)); the portable is a .paf.exe only") }
-    if ($preflight.Count -gt 0) { throw "PAF preflight failed: $($preflight -join '; ')." }
-    Write-Host '  preflight: .paf.exe only, banner + icons match, PAL cleanup present in the built artifact'
 
     Copy-Item -LiteralPath $paf -Destination (Join-Path $OutputDir $pafName) -Force
     Write-Host "=== $pafName  $((Get-Item $paf).Length) bytes -> $OutputDir"
