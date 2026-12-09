@@ -140,17 +140,16 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var settingsFileExisted = File.Exists(AppPaths.SettingsPath);
-        Settings = SettingsStore.Load(AppPaths.SettingsPath);
-        // Upgrade vs first run (S5 #50): a settings file written by a
-        // pre-v0.9.0 build (schema < 2, no firstRunCompleted in it)
-        // belongs to an existing user — that is an upgrade, not a
-        // first run, and the wizard must not nag them. A file with
-        // schema 2 and the flag false is a genuine first run (or a
-        // post-reset state, which deliberately re-offers the wizard).
-        if (settingsFileExisted && Settings.SchemaVersion < 2 && !Settings.FirstRunCompleted)
-            Settings.FirstRunCompleted = true;
-        Settings.SchemaVersion = Math.Max(Settings.SchemaVersion, 2);
+        // The load runs the settings migration gate (SettingsMigrations):
+        // a pre-v0.9.0 file (schema 1) upgrades in the store — its step
+        // marks the first-run wizard completed for the existing user,
+        // so an upgrade never nags like a first run — and a file from
+        // a newer build is quarantined whole with defaults used. The
+        // store reports what it did; the event goes to run.log through
+        // the redacted session log.
+        Settings = SettingsStore.Load(AppPaths.SettingsPath, out var settingsWarning);
+        if (settingsWarning is not null)
+            SessionLog.Record(AppPaths.RunLogPath, "settings-load", settingsWarning);
         // UI language (Phase 4 localization): resolve the saved setting
         // against the Windows UI culture in Core, then apply before any
         // window exists so every window is built in the chosen language.

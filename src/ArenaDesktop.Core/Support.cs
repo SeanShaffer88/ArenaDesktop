@@ -175,6 +175,9 @@ public static class SupportBundle
         // full URLs the user typed. Both stay home.
         copy.LastUrl = null;
         copy.LastUrlByProfile = new Dictionary<string, string>();
+        // Fields this build does not know stay home too: the bundle
+        // carries the named, understood settings only.
+        copy.ExtensionData = new Dictionary<string, System.Text.Json.JsonElement>();
         foreach (var profile in copy.Profiles)
             profile.CustomStartUrl = null;
         return copy;
