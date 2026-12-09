@@ -4,6 +4,12 @@ A native Windows desktop client for [Arena](https://arena.ai) — the AI model b
 
 > ArenaDesktop is an independent open-source project. It is not made by, endorsed by, or affiliated with Arena Intelligence, Inc. "Arena" is their product; this app simply displays arena.ai in a native window.
 
+## Why this exists
+
+Arena lives in a browser tab. A tab is easy to lose. A tab shares space with everything else you open. ArenaDesktop gives Arena its own window, its own taskbar button, and a tray icon, so the app stays one click away. It adds the desktop pieces a tab cannot give: a command palette, one-jump keys to every Arena mode, downloads with progress, and more than one signed-in profile. It reads nothing from the Arena page. It sends nothing anywhere.
+
+![ArenaDesktop in a few seconds: the main window, the Battle Lab pane, the command palette, Settings, and Diagnostics](docs/screenshots/why-this-exists.gif)
+
 ## TL;DR
 
 Arena has no Windows app, so this is one: a small native program that opens arena.ai in its own window, keeps you signed in, and lives in the system tray. Think of it like giving a website its own house key instead of visiting through the browser every time. It adds the desktop touches a tab can't — one-jump navigation to every part of Arena (Battle, Direct Chat, Side by Side, the Leaderboard, Agent, Image, Code, Video, Web Search), a command palette on **Ctrl+K** that reaches everything the menus do, downloads with progress, multiple sign-in profiles, Battle Lab and the prompt pad for the prompts you keep and the ones you don't, a settings window, and in-app updates. Free, open source (MIT), no telemetry, and nothing is injected into or read from the Arena page — the one exception is the opt-in shared folder below, off by default. You need Windows 10/11 on x64 and the WebView2 Runtime (usually already installed). Download the installer from [Releases](../../releases/latest) and run it.
@@ -44,9 +50,17 @@ The parser's core guarantee is tested directly: parsing a response one character
 
 ## Screenshots
 
-Captures come from real runs on Windows — no mock-ups, no borrowed images. One is here so far (the main window); the rest of the list in [docs/screenshots/CAPTURE.md](docs/screenshots/CAPTURE.md) is owed and will be added as it is taken.
+Captures come from real runs of the app on Windows — no mock-ups, no borrowed images. The five below come from the Screenshot capture workflow: the published app runs on a Windows CI runner and photographs its own surfaces (the `--capture-screenshots` flag), signed out, so the Arena page shows its sign-in screen. The rest of the list in [docs/screenshots/CAPTURE.md](docs/screenshots/CAPTURE.md) is owed and will be added as it is taken.
 
-![The ArenaDesktop main window at Battle](docs/screenshots/main-window.png)
+![The ArenaDesktop main window](docs/screenshots/main-window.png)
+
+![The Battle Lab pane beside the Arena page](docs/screenshots/battle-lab.png)
+
+![The command palette](docs/screenshots/command-palette.png)
+
+![The Settings window](docs/screenshots/settings.png)
+
+![The Diagnostics window](docs/screenshots/diagnostics.png)
 
 ## Requirements
 

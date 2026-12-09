@@ -1,7 +1,25 @@
 # Screenshot capture list
 
 Real captures from a run of ArenaDesktop on Windows only — no placeholder
-or borrowed images. Please capture, signed in to Arena:
+or borrowed images.
+
+## Automated captures (the Screenshot capture workflow)
+
+Five shots now come from CI, not from a hand-held camera: the
+`Screenshot capture` workflow (manual dispatch) publishes the app,
+runs it on the Windows runner with `--capture-screenshots <folder>`,
+and the app photographs its own surfaces — the main window, the
+Battle Lab pane, the command palette, the Settings window, and the
+Diagnostics window. The plan (order and file names) is
+`ScreenshotCapturePlan` in Core, pinned by tests. The captures are
+anonymous — the app is never signed in on the runner — so the Arena
+page shows its sign-in screen. A person reviews the PNGs before
+they land here. The README GIF (`why-this-exists.gif`) is assembled
+from these same real frames, never from drawn art.
+
+## Manual captures (still owed)
+
+Please capture, signed in to Arena:
 
 1. ~~The main window at Battle, showing the toolbar and status bar.~~
    Captured 2026-10-27 (`main-window.png`).
@@ -19,4 +37,7 @@ or borrowed images. Please capture, signed in to Arena:
 Save as `main-window.png`, `arena-modes-menu.png`, `settings.png`,
 `settings-light.png`, `settings-high-contrast.png`, `settings-search.png`,
 `tray-menu.png`, `download-progress.png`, `prompt-pad.png`,
-`command-palette.png` in this folder. Only `main-window.png` is captured so far; all remaining images must come from a real Windows run.
+`command-palette.png` in this folder. The automated route above covers
+`main-window.png`, `settings.png`, and `command-palette.png` in their
+anonymous form; the signed-in variants and the remaining images must
+still come from a real Windows run.
