@@ -3,13 +3,21 @@ using System.Text.Json;
 namespace ArenaDesktop.Core;
 
 /// <summary>
-/// Everything the app persists about itself. Versioned JSON; unknown fields
-/// are ignored and missing fields fall back to defaults, so a settings file
-/// written by an older or newer build still loads.
+/// Everything the app persists about itself. Versioned JSON: the raw
+/// file passes through <see cref="SettingsMigrations"/> before it is
+/// read, so an older file is upgraded step by step and a file from a
+/// newer build is refused whole instead of being silently rewritten.
+/// Missing fields fall back to defaults. Fields this build does not
+/// know are kept in <see cref="ExtensionData"/> and written back on
+/// save — an unknown field is the user's data too.
 /// </summary>
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = SettingsMigrations.CurrentSchema;
+
+    /// <summary>Fields this build does not know (written by a hand edit or a build with the same schema but more fields), kept verbatim and written back on save.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, JsonElement> ExtensionData { get; set; } = new();
 
     // Window placement (physical pixels, restored via WPF RestoreBounds semantics).
     public double? WindowLeft { get; set; }
@@ -640,9 +648,12 @@ public sealed class WindowPlacement
 /// <summary>
 /// Loads and saves <see cref="AppSettings"/> as JSON.
 /// Saves are atomic (write to a temp file, then replace) so a crash or
-/// power loss mid-save cannot leave a torn file. A file that fails to
-/// parse is preserved next to the original as <c>.corrupt-*</c> and
-/// defaults are used — the user's data is never silently discarded.
+/// power loss mid-save cannot leave a torn file. Loads run the raw
+/// file through <see cref="SettingsMigrations"/> first: older files
+/// upgrade step by step, files from a newer build are quarantined
+/// whole, and a file that fails to parse is preserved next to the
+/// original as <c>.corrupt-*</c> with defaults used — the user's data
+/// is never silently discarded.
 /// </summary>
 public static class SettingsStore
 {
@@ -652,21 +663,116 @@ public static class SettingsStore
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    public static AppSettings Load(string path)
+    public static AppSettings Load(string path) => Load(path, out _);
+
+    /// <summary>
+    /// Load the settings at <paramref name="path"/>. The raw file runs
+    /// through <see cref="SettingsMigrations"/> first: an older file is
+    /// upgraded step by step (the pre-migration file stays beside it as
+    /// <c>.schema&lt;N&gt;.bak</c>, then the upgraded file is written
+    /// back once); a file from a newer build is moved whole to a
+    /// <c>.newer-*</c> quarantine beside it and defaults are used —
+    /// this build never overwrites it. Any other unreadable file keeps
+    /// the old contract: a <c>.corrupt-*</c> copy is preserved and
+    /// defaults are used. <paramref name="warning"/> tells the shell
+    /// what happened, in plain words, so it can log the event; a clean
+    /// load leaves it null.
+    /// </summary>
+    public static AppSettings Load(string path, out string? warning)
     {
+        warning = null;
         try
         {
             if (!File.Exists(path))
                 return new AppSettings();
             var json = File.ReadAllText(path);
-            var settings = JsonSerializer.Deserialize<AppSettings>(json, Options);
-            return (settings ?? new AppSettings()).Sanitized();
+
+            // Before any migration runs, keep the old file as a backup.
+            // A failed backup never blocks the load: the upgrade then
+            // happens in memory only and the original stays untouched.
+            var backupKept = true;
+            if (SettingsMigrations.TryReadVersion(json, out var fileVersion)
+                && fileVersion >= 1 && fileVersion < SettingsMigrations.CurrentSchema)
+            {
+                try { File.Copy(path, BackupPath(path, fileVersion), overwrite: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { backupKept = false; }
+            }
+
+            var migration = SettingsMigrations.Upgrade(json);
+            if (!migration.Success)
+            {
+                if (migration.Problem == SettingsMigrationProblem.NewerVersion)
+                {
+                    var kept = QuarantineNewerFile(path, DateTimeOffset.Now);
+                    warning = kept is not null
+                        ? $"Settings file uses schema {migration.FromVersion}, which is newer than this build supports ({SettingsMigrations.CurrentSchema}); the file was kept whole as {Path.GetFileName(kept)} and defaults were loaded. This build did not overwrite it."
+                        : $"Settings file uses schema {migration.FromVersion}, which is newer than this build supports ({SettingsMigrations.CurrentSchema}); defaults were loaded and the file was left untouched.";
+                    return new AppSettings();
+                }
+                throw new JsonException(migration.Error);
+            }
+
+            var settings = JsonSerializer.Deserialize<AppSettings>(migration.UpgradedJson, Options);
+            var clean = (settings ?? new AppSettings()).Sanitized();
+            clean.SchemaVersion = SettingsMigrations.CurrentSchema;
+            if (migration.FromVersion < SettingsMigrations.CurrentSchema)
+            {
+                if (!backupKept)
+                {
+                    warning = "Settings were upgraded in memory, but the backup copy failed; the original file was left untouched.";
+                }
+                else
+                {
+                    // Write the upgraded file back once. A failed
+                    // write-back never fails the load — the original is
+                    // still on disk and the next load migrates again.
+                    try { Save(path, clean); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        warning = "Settings were upgraded in memory, but writing the upgraded file failed; the original file was left untouched.";
+                    }
+                }
+            }
+            return clean;
         }
         catch (Exception)
         {
             // Best effort only — returning defaults is the contract.
             CorruptFile.Preserve(path, DateTimeOffset.Now);
+            warning = "Settings file could not be read; a copy was kept beside it and defaults were loaded.";
             return new AppSettings();
+        }
+    }
+
+    /// <summary>The backup a load keeps before it migrates a file: <c>settings.json.schema&lt;N&gt;.bak</c>.</summary>
+    public static string BackupPath(string path, int fromVersion) => path + ".schema" + fromVersion + ".bak";
+
+    /// <summary>
+    /// Move a settings file from a newer build whole to a sibling
+    /// <c>.newer-&lt;stamp&gt;</c> file and return the new path, or null
+    /// when the move failed (the original is then left where it was).
+    /// Never throws.
+    /// </summary>
+    public static string? QuarantineNewerFile(string path, DateTimeOffset now)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+            var target = $"{path}.newer-{now.ToLocalTime():yyyyMMdd-HHmmss}";
+            var attempt = 1;
+            while (File.Exists(target))
+            {
+                if (++attempt > 9)
+                    return null;
+                target = $"{path}.newer-{now.ToLocalTime():yyyyMMdd-HHmmss}-{attempt}";
+            }
+            File.Move(path, target);
+            return target;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -685,20 +791,29 @@ public static class SettingsStore
     public static string Export(AppSettings settings) =>
         JsonSerializer.Serialize(settings, Options);
 
-    /// <summary>Parse an imported settings file. On failure, <paramref name="error"/> says why in plain words.</summary>
+    /// <summary>Parse an imported settings file. The text runs through <see cref="SettingsMigrations"/> like a load, so an older export upgrades and a newer one is refused. On failure, <paramref name="error"/> says why in plain words.</summary>
     public static bool TryImport(string json, out AppSettings? settings, out string? error)
     {
         settings = null;
         error = null;
         try
         {
-            var parsed = JsonSerializer.Deserialize<AppSettings>(json, Options);
+            var migration = SettingsMigrations.Upgrade(json);
+            if (!migration.Success)
+            {
+                error = migration.Problem == SettingsMigrationProblem.NewerVersion
+                    ? "That file comes from a newer version of ArenaDesktop. This version can't read it."
+                    : "That file couldn't be read as ArenaDesktop settings (it may be damaged or from another app).";
+                return false;
+            }
+            var parsed = JsonSerializer.Deserialize<AppSettings>(migration.UpgradedJson, Options);
             if (parsed is null)
             {
                 error = "That file doesn't contain ArenaDesktop settings.";
                 return false;
             }
             settings = parsed.Sanitized();
+            settings.SchemaVersion = SettingsMigrations.CurrentSchema;
             return true;
         }
         catch (Exception)

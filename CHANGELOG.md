@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Added
+
+- **Settings files now use a versioned migration path.** The app checks the settings schema version at load. A step list upgrades an old file in order. The schema 1 step marks the first-run wizard as done for an existing user. The step moves the old shared last page into the per-profile map. A renamed or moved setting keeps its value. The app keeps the old file as a backup before an upgrade. The app writes the upgraded file back once. A file from a newer build is kept whole beside the settings file. The app loads defaults in that case. The app does not overwrite the newer file. A load event goes to `run.log`. Fields this build does not know stay in the file after a save.
+
 ## [0.26.0] - 2026-12-08
 ### Added
 
