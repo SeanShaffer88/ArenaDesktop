@@ -148,7 +148,7 @@ public class PromptPickTests
     [Fact]
     public void TheShellCopiesOne_AndFiltersOnMany()
     {
-        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs") + Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         Assert.Contains("case PaletteArgumentKind.Prompt:", main);
         Assert.Contains("RunSavedPrompt(query.Argument);", main);
         Assert.Contains("PromptPicker.Find(library, argument)", main);

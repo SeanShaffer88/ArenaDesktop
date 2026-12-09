@@ -15,6 +15,8 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 - **The main window file splits a third time. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 4,060 lines to 3,433 lines. The Battle Lab side pane code moves to `MainWindow.SidePane.cs`. The app lock code moves to `MainWindow.Lock.cs`. The settings save code moves to `MainWindow.Persistence.cs`. Each member moves with no text change. Only the file location changes. One source test now reads the side pane file. The old test read the main window file.
 
+- **The main window file splits a fourth time. This change does not change behavior.** `MainWindow.xaml.cs` shrinks from 3,435 lines to 2,810 lines. The command palette code moves to `MainWindow.CommandPalette.cs`. The diagnostics code moves to `MainWindow.Diagnostics.cs`. Each member moves with no text change. Only the file location changes. Eight source tests now read the new files. The tests check the same text as before.
+
 ## [0.25.0] - 2026-12-08
 ### Changed
 

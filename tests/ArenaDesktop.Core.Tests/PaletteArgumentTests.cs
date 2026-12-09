@@ -133,7 +133,7 @@ public class PaletteArgumentTests
         Assert.Contains("PaletteArguments.Parse(query, _settings.Profiles)", window);
         Assert.Contains("rows.Insert(0,", window);
 
-        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var main = Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         Assert.Contains("if (PaletteArguments.FromId(id) is { } argumented)", main);
         Assert.Contains("RunPaletteArgument(argumented);", main);
         Assert.Contains("PaletteArgumentKind.Zoom:", main);
