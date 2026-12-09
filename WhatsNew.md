@@ -2,6 +2,15 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.27.0] - 2026-12-08
+### Changed
+
+- **The portable build now uses the shared DevTools tools. This change does not change the release files.** `packaging/build-paf.ps1` is a thin wrapper now. It fetches the tool packages. It stages the package tree. The shared DevTools build script runs the wizard. The shared check runs before the build. The same check reads the built file back after the build. The tools come from DevTools at one pinned commit. Each tool file must match its recorded hash. The Setup file name stays the same. The portable file name stays the same. The upgrade rule stays the same. Data stays safe on upgrade.
+
+### Added
+
+- **Settings files now use a versioned migration path.** The app checks the settings schema version at load. A step list upgrades an old file in order. The schema 1 step marks the first-run wizard as done for an existing user. The step moves the old shared last page into the per-profile map. A renamed or moved setting keeps its value. The app keeps the old file as a backup before an upgrade. The app writes the upgraded file back once. A file from a newer build is kept whole beside the settings file. The app loads defaults in that case. The app does not overwrite the newer file. A load event goes to `run.log`. Fields this build does not know stay in the file after a save.
+
 ## [0.26.0] - 2026-12-08
 ### Added
 
