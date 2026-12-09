@@ -2,6 +2,20 @@
 
 The release notes ArenaDesktop shows on the first launch of a new version. This file is generated from CHANGELOG.md's current-version section at release time (see RELEASE_CHECKLIST.md) — do not edit it by hand; a test pins it to the changelog so the two can't drift.
 
+## [0.28.0] - 2026-12-09
+### Added
+
+- **The README gains real screenshots of the main surfaces, and a short "Why this exists" section.** A new `--capture-screenshots` launch flag opens the real app. The flag photographs the main window, the Battle Lab pane, the command palette, the Settings window, and the Diagnostics window. A manual GitHub workflow runs the capture on a Windows runner. The workflow uploads the PNG files for review. The app stays signed out in the captures. No image is drawn or mocked. The GIF in the README comes from the same real frames.
+
+### Changed
+
+- **The no-injection rule is now a standing project rule.** The app never injects script into a page. A new page-facing capability ships only as an explicit opt-in bridge. The user turns the bridge on. The bridge stays scoped and origin-locked. Every bridge call goes to the audit log. An audit of the shell found no real injection. No code changed.
+- **Advanced tools now sit in named Advanced groups. The first screens stay light.** The Tools group in the main menu opens short. Nine rare tools move under Tools, then Advanced. The tools are Field pass, Library search and export, the Git panel, profile backup and restore, Script commands, the Terminal, Scratch comparison, and AI providers. Settings gains an Advanced page. The release channel, the arenadesktop link setting, the setup wizard button, the toolbar editor, the global hotkey, the shared folder setting, and the automatic backups move to that page. No feature is removed. Every command keeps its palette entry and its key. Settings search finds each moved control on the Advanced page.
+
+### Added
+
+- **CI now measures one real launch on the runner.** A CI step starts the published build on the `windows-latest` runner. The step reads the `[launch]` line from `run.log`. The step writes the values to the job summary. `PERFORMANCE.md` now holds the first values. The values are CI runner numbers. They are not numbers from a home PC.
+
 ## [0.27.0] - 2026-12-08
 ### Changed
 
