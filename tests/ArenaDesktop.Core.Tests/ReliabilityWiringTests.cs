@@ -45,7 +45,7 @@ public class ReliabilityWiringTests
     {
         var app = Source("src/ArenaDesktop/App.xaml.cs");
         Assert.Contains("CrashHistory.LastCrashLine(CrashHistoryStore.Load(crashLedger))", app);
-        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs") + Source("src/ArenaDesktop/MainWindow.Diagnostics.cs");
         Assert.Contains("NotePreviousRunOnce();", main);
         Assert.Contains("The last run ended in an error", main);
         // …and Diagnostics carries the detail, so the status line has somewhere to point.
@@ -69,7 +69,7 @@ public class ReliabilityWiringTests
         Assert.Contains("Func<string>? onRepairData = null", window);
         Assert.Contains("RepairDataButton.Visibility = Visibility.Visible;", window);
 
-        var main = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var main = Source("src/ArenaDesktop/MainWindow.Diagnostics.cs");
         Assert.Contains("onRepairData: RepairDataFiles,", main);
         Assert.Contains("DataHealth.RepairAll(reports, DateTimeOffset.Now)", main);
         Assert.Contains("Restart ArenaDesktop to start from defaults.", main);

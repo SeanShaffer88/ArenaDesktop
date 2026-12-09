@@ -103,7 +103,7 @@ public class QueueRunTests
         Assert.Equal("Open", command!.Group);        // a real group, so Grouped() shows it
         Assert.Contains(command, CommandPalette.All);
 
-        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs") + Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         Assert.Contains("case \"battle-next-queue\": RunNextQueuedPrompt(); break;", shell);
         Assert.Contains("private void OnBattleNextQueued(", shell);
         Assert.Contains("BattleQueueRunner.Next(library)", shell);

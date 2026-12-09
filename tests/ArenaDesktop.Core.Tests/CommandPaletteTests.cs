@@ -337,7 +337,7 @@ public class CommandPaletteTests
         // Core stores no "is there a lock?" fact of its own: the predicate
         // comes from the shell, and the shell's answer decides both what
         // is listed and what the summary counts.
-        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var shell = Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         Assert.Contains("private bool IsPaletteCommandAvailable(PaletteCommand command)", shell);
         Assert.Contains("AppLock.IsLockActive(_settings)", shell);
         Assert.Contains("ZoomPresets.IsAvailable(preset, _settings.ExtendedZoomRange)", shell);
@@ -486,7 +486,7 @@ public class CommandPaletteTests
     [Fact]
     public void Shell_DispatchesEveryCatalogIdItClaimsTo()
     {
-        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var shell = Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         // Every non-mode id in the catalogue has a case in the shell's
         // dispatch switch: a command that lists but does nothing is worse
         // than a command that is not listed.
@@ -506,7 +506,7 @@ public class CommandPaletteTests
     [Fact]
     public void Shell_OpensThePaletteFromEveryDoor()
     {
-        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs");
+        var shell = Source("src/ArenaDesktop/MainWindow.xaml.cs") + Source("src/ArenaDesktop/MainWindow.CommandPalette.cs");
         Assert.Contains("public void OpenCommandPaletteWindow()", shell);
         Assert.Contains("openCommandPalette: OpenCommandPaletteWindow", shell);
         Assert.Contains("LaunchIntentKind.OpenCommandPalette", shell);
