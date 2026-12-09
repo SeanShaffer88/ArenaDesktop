@@ -22,6 +22,9 @@ public sealed class CommandLineOptions
     /// <summary>CI mode: construct the real window, prove WebView2 initializes, exit.</summary>
     public bool SmokeTest { get; init; }
 
+    /// <summary>CI mode: open the real app's main surfaces in turn and photograph each one into this folder as a PNG, then exit. The README screenshot capture (docs/screenshots/CAPTURE.md) rides this flag; a normal launch never carries it, and it changes nothing about the app the user runs.</summary>
+    public string? CaptureScreenshotsFolder { get; init; }
+
     /// <summary>Open the Settings window once the main window is up (S4 #33 — the taskbar Jump List's Settings task uses this).</summary>
     public bool OpenSettings { get; init; }
 
@@ -77,6 +80,7 @@ public static class CommandLine
     {
         var background = false;
         var smokeTest = false;
+        string? captureScreenshotsFolder = null;
         var openSettings = false;
         var safeMode = false;
         var openHome = false;
@@ -105,6 +109,22 @@ public static class CommandLine
             else if (arg.Equals("--smoke-test", StringComparison.OrdinalIgnoreCase))
             {
                 smokeTest = true;
+            }
+            else if (arg.Equals("--capture-screenshots", StringComparison.OrdinalIgnoreCase))
+            {
+                // The value is the next argument — unless it's another
+                // flag or there is none, in which case the launch is a
+                // normal one (a valueless capture flag captures nothing).
+                if (i + 1 < list.Count && !list[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    var value = list[++i].Trim();
+                    captureScreenshotsFolder = value.Length > 0 ? value : null;
+                }
+            }
+            else if (arg.StartsWith("--capture-screenshots=", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = arg["--capture-screenshots=".Length..].Trim();
+                captureScreenshotsFolder = value.Length > 0 ? value : null;
             }
             else if (arg.Equals("--settings", StringComparison.OrdinalIgnoreCase))
             {
@@ -243,6 +263,7 @@ public static class CommandLine
         {
             Background = background,
             SmokeTest = smokeTest,
+            CaptureScreenshotsFolder = captureScreenshotsFolder,
             OpenSettings = openSettings,
             SafeMode = safeMode,
             ProfileId = profileId,
@@ -303,6 +324,10 @@ public static class CommandLineUsage
         "  --safe-mode      Start at the home page and skip the update check.\n" +
         "                   The app lock still applies. Launch-time only: it has\n" +
         "                   no effect on an instance that is already running.\n" +
+        "  --capture-screenshots <folder>\n" +
+        "                   CI only: open the main window, Battle Lab, the\n" +
+        "                   command palette, Settings and Diagnostics in\n" +
+        "                   turn, save a PNG of each into the folder, exit.\n" +
         "  --help           Show this text and exit.\n" +
         "  --help-json       Print command-line usage as JSON without opening the app.\n" +
         "  --preview-launch-json [options]\n" +

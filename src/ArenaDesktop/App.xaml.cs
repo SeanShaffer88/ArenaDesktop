@@ -45,7 +45,8 @@ public partial class App : System.Windows.Application
         }
 
         // The command-line surface (S3 #23, S4 #33; completed by
-        // S11 #100): --background, --smoke-test, --profile <id>,
+        // S11 #100): --background, --smoke-test, --capture-screenshots,
+        // --profile <id>,
         // --settings, --home, --downloads, --dictate, --safe-mode and
         // arenadesktop:// links; anything unknown is tolerated, never
         // fatal.
@@ -94,6 +95,18 @@ public partial class App : System.Windows.Application
         if (options.SmokeTest)
         {
             RunSmokeTest();
+            return;
+        }
+
+        // Screenshot capture mode (used by the Screenshot capture CI
+        // workflow): the same construction route as the smoke test,
+        // then the window photographs its own surfaces for the
+        // README and exits. Like the smoke test it runs before the
+        // single-instance mutex — a capture must never wake or hand
+        // an intent to a user's running instance.
+        if (options.CaptureScreenshotsFolder is { } captureFolder)
+        {
+            RunScreenshotCapture(captureFolder);
             return;
         }
 
@@ -641,6 +654,45 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Log.Error($"SMOKE-TEST FAILED: {ex}");
+            Shutdown(1);
+        }
+    }
+
+    private async void RunScreenshotCapture(string folder)
+    {
+        Settings = SettingsStore.Load(AppPaths.SettingsPath);
+        MainWindow window;
+        try
+        {
+            window = new MainWindow(Settings, Log);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"CAPTURE FAILED (window construction): {ex}");
+            Shutdown(1);
+            return;
+        }
+
+        try
+        {
+            window.Show();
+            var ready = await window.WaitForWebViewReadyAsync(TimeSpan.FromSeconds(45));
+            if (!ready)
+            {
+                Log.Error("CAPTURE FAILED: WebView2 did not initialize within 45s");
+                Shutdown(1);
+                return;
+            }
+            var lines = await window.CaptureReadmeScreenshotsAsync(folder);
+            foreach (var line in lines)
+                Log.Info(line);
+            var failed = lines.Any(line => line.Contains("FAILED", StringComparison.Ordinal));
+            window.Close();
+            Shutdown(failed ? 1 : 0);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"CAPTURE FAILED: {ex}");
             Shutdown(1);
         }
     }
