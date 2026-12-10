@@ -2,14 +2,45 @@
 
 Use Arena in a dedicated Windows window, with profiles, tray controls, and optional local-model comparisons.
 
+**On this page:** [Start here](#start-here) · [Screenshots](#app-preview) · [Guide](#help-and-reference) · [Changelog](CHANGELOG.md)
+
+## Start here
+
 Download the Windows installer or portable edition. This is independent of Arena. Online Arena and optional local models are separate.
 
 [Downloads](https://github.com/SeanShaffer88/ArenaDesktop/releases)
 
+## Requirements
+
+- Windows 10 or Windows 11, x64 (ARM64 builds were dropped in v0.7.0 — see *Known limitations*; an ARM64 PC runs the x64 build under emulation)
+- The Microsoft Edge **WebView2 Runtime** — preinstalled on Windows 11 and most Windows 10 PCs. If it's missing, ArenaDesktop tells you and links you to Microsoft's installer.
+- Nothing else: the download is **self-contained** — the .NET 10 runtime is bundled in, so there is no separate .NET install.
+
+## App preview
+
 ![ArenaDesktop main window](docs/screenshots/main-window.png)
 
+Signed out in this capture.
+
 <details>
-<summary>Full guide and reference</summary>
+<summary>More screenshots</summary>
+
+![ArenaDesktop: battle lab](docs/screenshots/battle-lab.png)
+
+![ArenaDesktop: command palette](docs/screenshots/command-palette.png)
+
+![ArenaDesktop: diagnostics](docs/screenshots/diagnostics.png)
+
+![ArenaDesktop: settings](docs/screenshots/settings.png)
+
+![ArenaDesktop: why this exists](docs/screenshots/why-this-exists.gif)
+
+</details>
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 A native Windows desktop client for [Arena](https://arena.ai) — the AI model battle and leaderboard platform (formerly LMArena).
 
@@ -72,12 +103,6 @@ Captures come from real runs of the app on Windows — no mock-ups, no borrowed 
 ![The Settings window](docs/screenshots/settings.png)
 
 ![The Diagnostics window](docs/screenshots/diagnostics.png)
-
-## Requirements
-
-- Windows 10 or Windows 11, x64 (ARM64 builds were dropped in v0.7.0 — see *Known limitations*; an ARM64 PC runs the x64 build under emulation)
-- The Microsoft Edge **WebView2 Runtime** — preinstalled on Windows 11 and most Windows 10 PCs. If it's missing, ArenaDesktop tells you and links you to Microsoft's installer.
-- Nothing else: the download is **self-contained** — the .NET 10 runtime is bundled in, so there is no separate .NET install.
 
 ## Install
 
@@ -172,6 +197,41 @@ In **portable mode**, Settings, Download history, and the Diagnostic log live un
 | F11 | Full screen (Esc exits) |
 | Ctrl+Alt+A | **Global** show/hide — works from any app (changeable in Settings) |
 
+## Troubleshooting
+
+- **Sign-in keeps looping** — open ⋯ → **Help** → *Help & troubleshooting…* → "Arena keeps asking me to sign in" (works offline).
+- **Arena won't load** — the failure screen says which kind of failure it was (offline, DNS, certificate…) and offers a retry; `--safe-mode` starts clean at the home page.
+- **WebView2 Runtime missing** — the app tells you and links to Microsoft's installer.
+- **Forgot the app-lock password** — the Help page "I forgot my app password" spells out the tested recovery.
+
+## Security, privacy & network behaviour
+
+ArenaDesktop talks to the network only to display arena.ai (and its sign-in providers) and, if update checks are on, to ask GitHub Releases whether a newer ArenaDesktop exists. It collects nothing, sends no telemetry, and never uploads your prompts, files or settings anywhere. Full details are in the Settings window's Privacy & security section and in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## Limitations and known issues
+
+See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). In short: Windows runtime behaviour is Unverified until the release checklist has been run on a real Windows machine; Direct Chat and Side by Side are selected in Arena's own page; portable mode does not carry sign-ins; the app is unsigned; x86 (32-bit) builds are not shipped in this version.
+
+## How complete is it?
+
+Three documents are kept for this question rather than one paragraph here:
+
+- **[QUALITY.md](QUALITY.md)** — the current scorecard, scored from evidence, with each row naming what would raise it (31/40 as of v0.16.0). The short version: the build, the full test suite and the released binary's start-up are verified on a Windows runner; interactive behaviour is not, because no on-machine pass has been recorded yet.
+- **[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)** — what the app deliberately does not do, and why, in plain language.
+- **[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)** — the on-machine pass that would turn "Unverified" into a recording, item by item.
+- **[ROADMAP.md](ROADMAP.md)** — what is planned, what is decided against, and how to vote on feature requests (👍 reactions on issues).
+
+Release notes for each published version are in [docs/release-notes](docs/release-notes) (and in the app's What's New on first launch); every change is in [CHANGELOG.md](CHANGELOG.md); every decision worth arguing about is in [DECISIONS.md](DECISIONS.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
 ## Command line & links
 
 For local AI and scripts, use `ArenaDesktop.exe --help-json` to get the app version
@@ -222,38 +282,8 @@ Architecture: `ArenaDesktop.Core` holds all testable logic (URL policy, Arena mo
 
 The gate before any change is published: `dotnet build ArenaDesktop.sln -c Release` with zero errors and zero warnings, and the **full** Core test suite passing (never a filtered subset). CI runs the build and the whole suite on a Windows runner for every pull request, publishes the x64 build, and starts the published exe once (`--smoke-test`) to prove the window constructs and WebView2 initialises; tagging `v<version>` runs the same gate again before anything is published. The suite is the app's own rules pinned as tests — URL policy, settings and profiles, the update checks, the layouts, Battle Lab, the prompt pad, the palette — plus guards that fail on documentation drift.
 
-## Troubleshooting
-
-- **Sign-in keeps looping** — open ⋯ → **Help** → *Help & troubleshooting…* → "Arena keeps asking me to sign in" (works offline).
-- **Arena won't load** — the failure screen says which kind of failure it was (offline, DNS, certificate…) and offers a retry; `--safe-mode` starts clean at the home page.
-- **WebView2 Runtime missing** — the app tells you and links to Microsoft's installer.
-- **Forgot the app-lock password** — the Help page "I forgot my app password" spells out the tested recovery.
-
-## Security, privacy & network behaviour
-
-ArenaDesktop talks to the network only to display arena.ai (and its sign-in providers) and, if update checks are on, to ask GitHub Releases whether a newer ArenaDesktop exists. It collects nothing, sends no telemetry, and never uploads your prompts, files or settings anywhere. Full details are in the Settings window's Privacy & security section and in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
-
-## Limitations and known issues
-
-See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). In short: Windows runtime behaviour is Unverified until the release checklist has been run on a real Windows machine; Direct Chat and Side by Side are selected in Arena's own page; portable mode does not carry sign-ins; the app is unsigned; x86 (32-bit) builds are not shipped in this version.
-
-## How complete is it?
-
-Three documents are kept for this question rather than one paragraph here:
-
-- **[QUALITY.md](QUALITY.md)** — the current scorecard, scored from evidence, with each row naming what would raise it (31/40 as of v0.16.0). The short version: the build, the full test suite and the released binary's start-up are verified on a Windows runner; interactive behaviour is not, because no on-machine pass has been recorded yet.
-- **[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)** — what the app deliberately does not do, and why, in plain language.
-- **[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)** — the on-machine pass that would turn "Unverified" into a recording, item by item.
-- **[ROADMAP.md](ROADMAP.md)** — what is planned, what is decided against, and how to vote on feature requests (👍 reactions on issues).
-
-Release notes for each published version are in [docs/release-notes](docs/release-notes) (and in the app's What's New on first launch); every change is in [CHANGELOG.md](CHANGELOG.md); every decision worth arguing about is in [DECISIONS.md](DECISIONS.md).
-
 ## Contributing
 
 Issues and pull requests are welcome. Keep changes small and focused, put testable logic in `ArenaDesktop.Core` with tests, and run the project gate before opening a PR (see [AGENTS.md](AGENTS.md)). By contributing, you agree your work ships under the project's MIT license.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
 
 </details>
