@@ -1,5 +1,16 @@
 # ArenaDesktop
 
+Use Arena in a dedicated Windows window, with profiles, tray controls, and optional local-model comparisons.
+
+Download the Windows installer or portable edition. This is independent of Arena. Online Arena and optional local models are separate.
+
+[Downloads](https://github.com/SeanShaffer88/ArenaDesktop/releases)
+
+![ArenaDesktop main window](docs/screenshots/main-window.png)
+
+<details>
+<summary>Full guide and reference</summary>
+
 A native Windows desktop client for [Arena](https://arena.ai) — the AI model battle and leaderboard platform (formerly LMArena).
 
 > ArenaDesktop is an independent open-source project. It is not made by, endorsed by, or affiliated with Arena Intelligence, Inc. "Arena" is their product; this app simply displays arena.ai in a native window.
@@ -244,3 +255,5 @@ Issues and pull requests are welcome. Keep changes small and focused, put testab
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+</details>
