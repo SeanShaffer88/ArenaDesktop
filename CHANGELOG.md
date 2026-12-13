@@ -4,6 +4,10 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+### Changed
+
+- ArenaDesktop has a cyan head-to-head icon. The small version is easier to read on the taskbar.
+
 ## [0.28.0] - 2026-12-09
 ### Added
 
