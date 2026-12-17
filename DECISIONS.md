@@ -137,6 +137,11 @@ the judgement to the person.
 
 # Decisions
 
+## 2026-12-12 - Give ArenaDesktop its own small icon
+
+- The two cyan brackets face each other. A dark outline keeps the mark distinct on a light background. The 16 px frame uses its own spacing. The Windows setup script now uses the app's icon. The portable launcher, installer, and platform menu use the same artwork.
+- Run `python scripts/render-brand-icons.py` on Windows with Pillow 13.0 and Segoe UI to regenerate. Use `--check` to compare generated assets with the checked-in files. Keep the PNG frames inside the ICO: the PAF builder reads them directly. The tray overlay rules and the desktop theme are unchanged. The release command passes a relative NSIS script path. MakeNSIS then uses the installer directory as its working directory, so a path that repeats that directory fails. A Setup with a synthetic file built and carried all nine icon resources. It was not run.
+
 A living log of significant architecture, UX, security, and dependency decisions.
 
 ## 2026-11-23 — Prompt pad (v0.9.0): a scratchpad beside the library

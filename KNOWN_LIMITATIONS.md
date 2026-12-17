@@ -1,5 +1,7 @@
 # Known limitations
 
+- **Refreshed app icon:** asset sizes and static previews were checked on Windows. Pinned-taskbar icon cache refresh, live tray overlays, and the next published portable package still need verification.
+
 Honest list of what ArenaDesktop does not do or has not proven yet. Kept current as work proceeds.
 
 ## Verification status

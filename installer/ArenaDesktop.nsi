@@ -109,6 +109,10 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT License"
 
+; MakeNSIS compiles from this installer directory, not the caller directory.
+!define MUI_ICON "..\src\ArenaDesktop\arena.ico"
+!define MUI_UNICON "..\src\ArenaDesktop\arena.ico"
+
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
