@@ -6,8 +6,7 @@ namespace ArenaDesktop;
 
 /// <summary>
 /// The update window (v0.13.0, S9 #81/#83): download the new installer
-/// in-app with progress, verify its SHA-256 against the release's
-/// SHA256SUMS.txt, and launch it — only ever on the user's click.
+/// in-app with progress, verify its maintainer signature and installer fingerprint, and launch it — only ever on the user's click.
 /// Nothing here is automatic before that click: no auto-download, no
 /// auto-launch, and a hash mismatch deletes the file with a plain
 /// explanation. Since the seamless-update port the click is the LAST
@@ -26,7 +25,7 @@ public partial class UpdateWindow : Window
     private readonly DiagnosticLog _log;
     private readonly Action _persistSettings;
     private CancellationTokenSource? _downloadCts;
-    private string? _verifiedInstallerPath;
+    private VerifiedUpdate? _verifiedInstaller;
 
     public UpdateWindow(GitHubRelease release, AppSettings settings, DiagnosticLog log,
         Action persistSettings)
@@ -53,6 +52,11 @@ public partial class UpdateWindow : Window
         _log.Info($"Update window: {_release.Tag} offered, release notes {(notes.Length > 0 ? "shown" : "not available")}");
         if (_settings.UpdateSnoozedUntilUtc is { } until && DateTimeOffset.UtcNow < until)
             SnoozeNoteText.Text = UpdateSchedule.DescribeSnooze(until);
+        if (!UpdateService.HasUpdateTrustAnchor)
+        {
+            DownloadButton.Visibility = Visibility.Collapsed;
+            StatusText.Text = Strings.Core("update.trustunavailable");
+        }
         Closing += (_, _) => _downloadCts?.Cancel();
     }
 
@@ -89,8 +93,8 @@ public partial class UpdateWindow : Window
         switch (result.Outcome)
         {
             case UpdateDownloadOutcome.Verified:
-                _verifiedInstallerPath = result.InstallerPath;
-                StatusText.Text = Strings.Get("Downloaded_and_verified_the_installer_s_f39b");
+                _verifiedInstaller = result.Installer;
+                StatusText.Text = Strings.Core("update.signatureverified");
                 InstallButton.Visibility = Visibility.Visible;
                 break;
             default:
@@ -104,14 +108,26 @@ public partial class UpdateWindow : Window
 
     private void OnCancelDownload(object sender, RoutedEventArgs e) => _downloadCts?.Cancel();
 
-    private void OnInstall(object sender, RoutedEventArgs e)
+    private async void OnInstall(object sender, RoutedEventArgs e)
     {
-        if (_verifiedInstallerPath is null)
+        if (_verifiedInstaller is not { } installer)
             return;
+        _verifiedInstaller = null;
+        InstallButton.Visibility = Visibility.Collapsed;
+        // Keep the exact checked file open, denying shared write/delete through
+        // Process.Start. A changed or missing download never rotates rollback
+        // state or reaches the launcher.
+        using var verifiedFile = await Task.Run(installer.OpenForLaunch);
+        if (verifiedFile is null || !IsLoaded)
+        {
+            StatusText.Text = Strings.Core("update.launchtrustfailed");
+            DownloadButton.Visibility = Visibility.Visible;
+            return;
+        }
         var newVersion = UpdateInfo.ParseTag(_release.Tag)?.ToString(3) ?? _release.Tag;
         // S9 #84: rotate the kept installers BEFORE the installer takes
         // over — after it starts, this process is on its way out.
-        UpdateService.PrepareRollback(_settings, AppPaths.UpdatesDir, newVersion, _verifiedInstallerPath, _log);
+        UpdateService.PrepareRollback(_settings, AppPaths.UpdatesDir, newVersion, installer, _log);
         _persistSettings();
         // Seamless update: the status line goes up BEFORE the
         // installer starts — it is the last thing the user sees from
@@ -126,17 +142,20 @@ public partial class UpdateWindow : Window
             // process must NOT exit first: if it did, the installer
             // would find nothing running and would skip the relaunch.
             // This window closes when the app does.
-            Process.Start(new ProcessStartInfo(_verifiedInstallerPath)
+            using var process = Process.Start(new ProcessStartInfo(installer.Path)
             {
                 UseShellExecute = true,
                 Arguments = "/S",
             });
+            if (process is null)
+                throw new InvalidOperationException("Windows did not start the installer.");
             _log.Info($"Update installer launched silently ({_release.Tag}) — it will close ArenaDesktop and reopen it on the new version");
         }
         catch (Exception ex)
         {
-            _log.Warn($"Launching the update installer failed: {ex.Message}");
+            _log.Warn($"Launching the update installer failed ({ex.GetType().Name})");
             StatusText.Text = Strings.Format("The_installer_couldn_t_be_started_3f91", AppPaths.UpdatesDir);
+            _verifiedInstaller = installer;
             InstallButton.Visibility = Visibility.Visible;
             return;
         }
@@ -157,7 +176,10 @@ public partial class UpdateWindow : Window
 
     private void OnOpenReleasePage(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo(_release.PageUrl) { UseShellExecute = true }); }
+        // The browser fallback always goes to the known repository; do not
+        // open a release URL supplied by unsigned update metadata.
+        try { Process.Start(new ProcessStartInfo(
+            "https://github.com/SeanShaffer88/ArenaDesktop/releases") { UseShellExecute = true }); }
         catch { /* no default browser — nothing sensible to do */ }
     }
 }

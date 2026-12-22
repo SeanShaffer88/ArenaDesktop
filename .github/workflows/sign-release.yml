@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to sign (e.g. v1.0.0) — its assets must already be published"
+        description: "Release tag to sign (e.g. v1.0.0) — its assets must be in an unsigned draft"
         required: true
         type: string
 
@@ -50,8 +50,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          $ErrorActionPreference = 'Stop'
+          $metadata = gh release view $env:TAG --json isDraft,assets
+          if ($LASTEXITCODE -ne 0) { throw 'Could not query the draft release.' }
+          $release = $metadata | ConvertFrom-Json
+          if (!$release.isDraft -or @($release.assets | Where-Object { $_.name -in 'ARENA-UPDATE-v1.txt','ARENA-UPDATE-v1.sig' }).Count) {
+            throw 'Sign only a draft without existing maintainer update authorization.'
+          }
           New-Item -ItemType Directory -Force assets | Out-Null
           gh release download $env:TAG --dir assets
+          if ($LASTEXITCODE -ne 0) { throw 'Draft download failed.' }
           Get-ChildItem assets | Select-Object Name, Length
 
       - name: Decode the certificate
@@ -87,7 +95,7 @@ jobs:
         run: |
           # x64 only since v0.7.0 dropped ARM64 (DECISIONS.md, 2026-11-11).
           $names = @(
-            "ArenaDesktop-v$($env:TAG.TrimStart('v'))-windows-x64.zip",
+            "ArenaDesktopPortable_$($env:TAG.TrimStart('v')).paf.exe",
             "ArenaDesktop-Setup-$env:TAG-x64.exe"
           )
           $lines = foreach ($name in $names) {
@@ -104,5 +112,13 @@ jobs:
             [Text.Encoding]::ASCII)
           $toUpload = @((Get-ChildItem assets\ArenaDesktop-Setup-*.exe).FullName)
           $toUpload += (Resolve-Path assets\SHA256SUMS.txt).Path
+          # Recheck after the signing step; do not replace any published
+          # or separately authorized installer.
+          $metadata = gh release view $env:TAG --json isDraft,assets
+          if ($LASTEXITCODE -ne 0) { throw 'Could not recheck the draft release.' }
+          $release = $metadata | ConvertFrom-Json
+          if (!$release.isDraft -or @($release.assets | Where-Object { $_.name -in 'ARENA-UPDATE-v1.txt','ARENA-UPDATE-v1.sig' }).Count) {
+            throw 'Draft is already published or carries maintainer authorization.'
+          }
           gh release upload $env:TAG $toUpload --clobber
           if ($LASTEXITCODE -ne 0) { throw "Re-uploading the signed assets failed." }

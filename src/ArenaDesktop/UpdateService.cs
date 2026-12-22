@@ -18,11 +18,11 @@ public sealed record UpdateOutcome(
 /// <summary>How an in-app update download ended (v0.13.0, S9 #81).</summary>
 public enum UpdateDownloadOutcome
 {
-    /// <summary>Downloaded and hash-verified against the release's SHA256SUMS.txt; ready to install.</summary>
+    /// <summary>Downloaded and hash-verified against the maintainer-signed authorization; still checked at launch.</summary>
     Verified,
 
-    /// <summary>The release carries no SHA256SUMS.txt (or no entry for the installer): refused — our releases always publish one.</summary>
-    SumsMissing,
+    /// <summary>No configured pin or no valid authorization for this release asset.</summary>
+    TrustUnavailable,
 
     /// <summary>The downloaded bytes do not match the published hash: the file was deleted, never launched.</summary>
     HashMismatch,
@@ -35,7 +35,28 @@ public enum UpdateDownloadOutcome
 }
 
 public sealed record UpdateDownloadResult(
-    UpdateDownloadOutcome Outcome, string? InstallerPath = null, string? Message = null);
+    UpdateDownloadOutcome Outcome, VerifiedUpdate? Installer = null, string? Message = null);
+
+// Constructed only after authenticating the authorization and downloading the
+// exact file. Download success alone never grants later launch permission.
+public sealed class VerifiedUpdate
+{
+    internal VerifiedUpdate(string path, SignedUpdateAuthorization authorization, byte[] manifest, byte[] signature)
+    {
+        Path = path;
+        Authorization = authorization;
+        Manifest = manifest;
+        Signature = signature;
+    }
+
+    public string Path { get; }
+    internal SignedUpdateAuthorization Authorization { get; }
+    internal byte[] Manifest { get; }
+    internal byte[] Signature { get; }
+
+    public FileStream? OpenForLaunch() =>
+        SignedUpdateAuthorization.OpenMatchingInstaller(Path, Authorization.Sha256);
+}
 
 /// <summary>
 /// GitHub Releases over one quiet HttpClient. Any failure (offline,
@@ -89,12 +110,9 @@ public static class UpdateService
     }
 
     /// <summary>
-    /// Download the release's installer for this architecture into the
-    /// updates folder, verify its SHA-256 against the release's
-    /// SHA256SUMS.txt, and report. The file is written to a ".partial"
-    /// name first and only renamed once verified; every failure path
-    /// deletes it — an unverified installer is never left launchable.
-    /// Progress reports percent/ETA text built by Core.
+    /// Download only after authenticating the selected release's signed installer
+    /// authorization with the compiled-in trust anchor. SHA256SUMS does not grant
+    /// permission to install. Use an inert, uniquely named partial file.
     /// </summary>
     public static async Task<UpdateDownloadResult> DownloadAndVerifyAsync(
         GitHubRelease release, string updatesDir, DiagnosticLog log,
@@ -107,32 +125,33 @@ public static class UpdateService
             return new UpdateDownloadResult(UpdateDownloadOutcome.NoInstallerForArch,
                 Message: Strings.CoreFormat("update.noinstaller", release.Tag, ArchToken));
         }
-        var sumsAsset = release.FindAsset(SumsFile.AssetName);
-        if (sumsAsset is null)
-        {
-            log.Warn($"Update download: release {release.Tag} publishes no {SumsFile.AssetName} — refusing");
-            return new UpdateDownloadResult(UpdateDownloadOutcome.SumsMissing,
-                Message: Strings.CoreFormat("update.nosums", release.Tag, SumsFile.AssetName));
-        }
+        var key = PinnedUpdateKey.Value;
+        var manifestAsset = release.FindAsset(SignedUpdateAuthorization.ManifestAsset);
+        var signatureAsset = release.FindAsset(SignedUpdateAuthorization.SignatureAsset);
+        if (key is null || manifestAsset is null || signatureAsset is null ||
+            !IsCanonicalReleaseDownload(release, manifestAsset) ||
+            !IsCanonicalReleaseDownload(release, signatureAsset) ||
+            !IsCanonicalReleaseDownload(release, installer))
+            return RefuseTrust(log);
 
-        Directory.CreateDirectory(updatesDir);
-        var finalPath = Path.Combine(updatesDir, installer.Name);
-        var partialPath = finalPath + ".partial";
+        string? partialPath = null;
+        var userCancellation = cancellation;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        budget.CancelAfter(TimeSpan.FromMinutes(30));
+        cancellation = budget.Token;
         try
         {
-            string sumsText;
-            using (var sumsRequest = NewRequest(sumsAsset.DownloadUrl))
-            {
-                sumsText = await DownloadHttp.GetStringAsync(sumsRequest.RequestUri, cancellation);
-            }
-            var expected = SumsFile.ExpectedHash(sumsText, installer.Name);
-            if (expected is null)
-            {
-                log.Warn($"Update download: {SumsFile.AssetName} has no entry for {installer.Name} — refusing");
-                return new UpdateDownloadResult(UpdateDownloadOutcome.SumsMissing,
-                    Message: Strings.CoreFormat("update.sumsnoentry", SumsFile.AssetName, installer.Name));
-            }
+            var manifest = await DownloadMetadataAsync(
+                manifestAsset, SignedUpdateAuthorization.MaxManifestBytes, cancellation);
+            var signature = await DownloadMetadataAsync(
+                signatureAsset, SignedUpdateAuthorization.SignatureBytes, cancellation);
+            if (!SignedUpdateAuthorization.TryVerify(manifest, signature, key, installer.Name, ArchToken,
+                    release.Tag, out var authorization) || authorization is null)
+                return RefuseTrust(log);
 
+            Directory.CreateDirectory(updatesDir);
+            var finalPath = Path.Combine(updatesDir, installer.Name);
+            partialPath = finalPath + "." + Guid.NewGuid().ToString("N") + ".partial";
             var sampler = new DownloadRateSampler();
             using (var request = NewRequest(installer.DownloadUrl))
             using (var response = await DownloadHttp.SendAsync(
@@ -142,14 +161,16 @@ public static class UpdateService
                 var total = response.Content.Headers.ContentLength ?? installer.Size;
                 await using var source = await response.Content.ReadAsStreamAsync(cancellation);
                 await using var file = new FileStream(
-                    partialPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    partialPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 var buffer = new byte[81920];
                 long received = 0;
                 int read;
                 while ((read = await source.ReadAsync(buffer, cancellation)) > 0)
                 {
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancellation);
                     received += read;
+                    if (received > SignedUpdateAuthorization.MaxInstallerBytes)
+                        throw new IOException("Installer exceeds allowed size.");
+                    await file.WriteAsync(buffer.AsMemory(0, read), cancellation);
                     progress.Report(UpdateDownloadStatus.Format(
                         received, total > 0 ? total : null,
                         sampler.Sample(received, DateTimeOffset.UtcNow)));
@@ -159,7 +180,7 @@ public static class UpdateService
             string actual;
             await using (var verifyStream = File.OpenRead(partialPath))
                 actual = Convert.ToHexString(await SHA256.HashDataAsync(verifyStream, cancellation));
-            if (!SumsFile.HashesMatch(expected, actual))
+            if (!SumsFile.HashesMatch(authorization.Sha256, actual))
             {
                 TryDelete(partialPath);
                 log.Error($"Update download: SHA-256 mismatch for {installer.Name} — file deleted, never launched");
@@ -167,19 +188,22 @@ public static class UpdateService
                     Message: Strings.Core("update.hashmismatch"));
             }
             File.Move(partialPath, finalPath, overwrite: true);
-            log.Info($"Update downloaded and verified: {installer.Name} ({release.Tag}, SHA-256 matches the release sums)");
-            return new UpdateDownloadResult(UpdateDownloadOutcome.Verified, finalPath);
+            log.Info($"Update downloaded: {installer.Name} matches maintainer-signed authorization");
+            return new UpdateDownloadResult(UpdateDownloadOutcome.Verified,
+                new VerifiedUpdate(finalPath, authorization, manifest, signature));
         }
         catch (OperationCanceledException)
         {
             TryDelete(partialPath);
-            log.Info("Update download cancelled by the user");
-            return new UpdateDownloadResult(UpdateDownloadOutcome.Failed, Message: Strings.Core("update.cancelled"));
+            log.Info(userCancellation.IsCancellationRequested
+                ? "Update download cancelled by the user" : "Update download timed out");
+            return new UpdateDownloadResult(UpdateDownloadOutcome.Failed,
+                Message: Strings.Core(userCancellation.IsCancellationRequested ? "update.cancelled" : "update.failed"));
         }
         catch (Exception ex)
         {
             TryDelete(partialPath);
-            log.Warn($"Update download failed: {ex.Message}");
+            log.Warn($"Update download failed ({ex.GetType().Name})");
             return new UpdateDownloadResult(UpdateDownloadOutcome.Failed,
                 Message: Strings.Core("update.failed"));
         }
@@ -195,7 +219,7 @@ public static class UpdateService
     /// </summary>
     public static void PrepareRollback(
         AppSettings settings, string updatesDir, string newVersion,
-        string newInstallerPath, DiagnosticLog log)
+        VerifiedUpdate installer, DiagnosticLog log)
     {
         try
         {
@@ -210,21 +234,23 @@ public static class UpdateService
             if (rotate && newPrevious is not null && settings.KeptInstaller is not null)
             {
                 var from = Path.Combine(currentDir, settings.KeptInstaller.FileName);
-                if (File.Exists(from))
+                using var previous = OpenKeptInstallerForLaunch(from, newPrevious.Version);
+                if (previous is not null)
                 {
-                    // Exactly one rollback is kept: the old previous goes.
-                    foreach (var old in Directory.EnumerateFiles(previousDir))
-                        TryDelete(old);
-                    File.Copy(from, Path.Combine(previousDir, newPrevious.FileName), overwrite: true);
+                    var to = Path.Combine(previousDir, newPrevious.FileName);
+                    File.Copy(from, to, overwrite: true);
+                    File.Copy(from + ".authorization", to + ".authorization", overwrite: true);
+                    File.Copy(from + ".signature", to + ".signature", overwrite: true);
                     settings.PreviousInstaller = newPrevious;
-                    log.Info($"Rollback kept: installer for {newPrevious.Version} is now the previous version");
+                    log.Info($"Rollback kept: authenticated installer for {newPrevious.Version}");
                 }
             }
 
-            var newName = Path.GetFileName(newInstallerPath);
+            var newName = installer.Authorization.InstallerName;
             var keptPath = Path.Combine(currentDir, newName);
-            if (!string.Equals(newInstallerPath, keptPath, StringComparison.OrdinalIgnoreCase))
-                File.Copy(newInstallerPath, keptPath, overwrite: true);
+            File.Copy(installer.Path, keptPath, overwrite: true);
+            File.WriteAllBytes(keptPath + ".authorization", installer.Manifest);
+            File.WriteAllBytes(keptPath + ".signature", installer.Signature);
             settings.KeptInstaller = new PreviousInstallerInfo
             {
                 Version = newVersion,
@@ -234,8 +260,81 @@ public static class UpdateService
         }
         catch (Exception ex)
         {
-            log.Warn($"Rollback preparation failed (install continues): {ex.Message}");
+            log.Warn($"Rollback preparation failed (install continues): {ex.GetType().Name}");
         }
+    }
+
+    private static readonly Lazy<string?> PinnedUpdateKey = new(() =>
+    {
+        using var stream = typeof(UpdateService).Assembly.GetManifestResourceStream(
+            "ArenaDesktop.UpdateMaintainerPublicKey.pem");
+        if (stream is null || stream.Length is 0 or > 1024)
+            return null;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    });
+
+    public static bool HasUpdateTrustAnchor => PinnedUpdateKey.Value is not null;
+
+    public static bool HasKeptAuthorization(string path) =>
+        HasUpdateTrustAnchor && File.Exists(path + ".authorization") && File.Exists(path + ".signature");
+
+    public static FileStream? OpenKeptInstallerForLaunch(string path, string version)
+    {
+        if (!HasKeptAuthorization(path))
+            return null;
+        try
+        {
+            using var manifest = File.OpenRead(path + ".authorization");
+            using var signature = File.OpenRead(path + ".signature");
+            var manifestBytes = ReadSmallFile(manifest, SignedUpdateAuthorization.MaxManifestBytes);
+            var signatureBytes = ReadSmallFile(signature, SignedUpdateAuthorization.SignatureBytes);
+            if (!SignedUpdateAuthorization.TryVerify(manifestBytes, signatureBytes, PinnedUpdateKey.Value,
+                    Path.GetFileName(path), ArchToken, null, out var authorization) || authorization is null ||
+                !string.Equals(UpdateInfo.ParseTag(authorization.ReleaseTag)?.ToString(3), version,
+                    StringComparison.Ordinal))
+                return null;
+            return SignedUpdateAuthorization.OpenMatchingInstaller(path, authorization.Sha256);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static byte[] ReadSmallFile(FileStream stream, int max)
+    {
+        var buffer = new byte[max + 1];
+        var read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+        return read > max ? [] : buffer[..read];
+    }
+
+    private static bool IsCanonicalReleaseDownload(GitHubRelease release, ReleaseAsset asset) =>
+        string.Equals(asset.DownloadUrl,
+            $"https://github.com/SeanShaffer88/ArenaDesktop/releases/download/{Uri.EscapeDataString(release.Tag)}/{Uri.EscapeDataString(asset.Name)}",
+            StringComparison.Ordinal);
+
+    private static UpdateDownloadResult RefuseTrust(DiagnosticLog log)
+    {
+        log.Warn("Update download refused: no matching maintainer-signed authorization");
+        return new UpdateDownloadResult(UpdateDownloadOutcome.TrustUnavailable,
+            Message: Strings.Core("update.trustunavailable"));
+    }
+
+    private static async Task<byte[]> DownloadMetadataAsync(
+        ReleaseAsset asset, int maxBytes, CancellationToken cancellation)
+    {
+        using var request = NewRequest(asset.DownloadUrl);
+        using var response = await DownloadHttp.SendAsync(
+            request, HttpCompletionOption.ResponseHeadersRead, cancellation);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength > maxBytes)
+            return [];
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
+        var buffer = new byte[maxBytes + 1];
+        var read = await stream.ReadAtLeastAsync(buffer, buffer.Length,
+            throwOnEndOfStream: false, cancellation);
+        return read > maxBytes ? [] : buffer[..read];
     }
 
     private static HttpRequestMessage NewRequest(string url)
@@ -245,9 +344,9 @@ public static class UpdateService
         return request;
     }
 
-    private static void TryDelete(string path)
+    private static void TryDelete(string? path)
     {
-        try { if (File.Exists(path)) File.Delete(path); }
-        catch { /* a leftover partial is inert: it is never launched and the next download overwrites it */ }
+        try { if (path is not null && File.Exists(path)) File.Delete(path); }
+        catch { /* a leftover partial is inert: it is never launched and unique partial names are never reused */ }
     }
 }

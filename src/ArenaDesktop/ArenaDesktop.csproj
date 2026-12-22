@@ -38,6 +38,11 @@
     <ProjectReference Include="..\ArenaDesktop.Core\ArenaDesktop.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('UpdateMaintainerPublicKey.pem')">
+    <!-- Independently verified public key only. Absence disables in-app installation. -->
+    <EmbeddedResource Include="UpdateMaintainerPublicKey.pem" LogicalName="ArenaDesktop.UpdateMaintainerPublicKey.pem" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The window icon is loaded at runtime from a pack resource. It must
          be a WPF Resource: ApplicationIcon alone only embeds the Win32 exe
