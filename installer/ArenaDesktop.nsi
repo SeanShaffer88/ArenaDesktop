@@ -1,7 +1,7 @@
 ; ArenaDesktop installer (NSIS) — per-user install, no admin required.
 ;
 ; Build (from the repo root, with the verified release publish staged):
-;   makensis /DVERSION=0.1.0 /DARCH=x64 /DSTAGE=<dir containing the publish output> installer\ArenaDesktop.nsi
+;   makensis /DVERSION=0.1.0 /DARCH=x64 /DSTAGE=<publish dir> /DUNINSTALL_ENTRIES=<generated include> installer\ArenaDesktop.nsi
 ; Produces ArenaDesktop-Setup-v<VERSION>-<ARCH>.exe next to this script.
 ; ARCH is x64 and must match the staged publish. ARM64 was dropped in
 ; v0.7.0; the parameter stays so the script still names its output.
@@ -88,6 +88,38 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+
+!ifndef UNINSTALL_ENTRIES
+  !error "Generate the inventory with installer/Write-UninstallEntries.ps1 and pass /DUNINSTALL_ENTRIES=<file>."
+!endif
+
+; Resolve no reparse directory in the known payload locations. Missing
+; folders are normal on a fresh or partial install. Other read errors stop.
+!macro AD_REQUIRE_ORDINARY_FOLDER DIRECTORY
+  System::Call 'Kernel32::GetFileAttributesW(w "${DIRECTORY}") i.r0 ?e'
+  Pop $1
+  StrCpy $2 0
+  ${If} $0 == -1
+    ${If} $1 != 2
+    ${AndIf} $1 != 3
+      StrCpy $2 1
+    ${EndIf}
+  ${Else}
+    IntOp $1 $0 & 0x410
+    ${If} $1 != 0x10
+      StrCpy $2 1
+    ${EndIf}
+  ${EndIf}
+  ${If} $2 == 1
+    DetailPrint "Stopped before changing program files: a program folder could not be verified."
+    SetErrorLevel 1
+    IfSilent +2 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "A program folder could not be verified. Setup did not change program files."
+    Abort
+  ${EndIf}
+!macroend
+!include "${UNINSTALL_ENTRIES}"
+
 
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ArenaDesktop.exe"
@@ -178,6 +210,7 @@ Section "ArenaDesktop" SecMain
     !insertmacro AD_CLOSE_RUNNING "Seamless update"
   ${EndIf}
   !insertmacro AD_REQUIRE_STOPPED "Seamless update"
+  !insertmacro AD_PREFLIGHT_OWNED_FOLDERS
 
   SetOutPath "$INSTDIR"
   File /r "${STAGE}\*.*"
@@ -281,6 +314,7 @@ Section "Uninstall"
     !insertmacro AD_CLOSE_RUNNING "Uninstall"
   ${EndIf}
   !insertmacro AD_REQUIRE_STOPPED "Uninstall"
+  !insertmacro AD_PREFLIGHT_OWNED_FOLDERS
 
   ; arenadesktop:// registration (S11 #99): remove it only when it is
   ; still THIS install's command — never another copy's.
@@ -293,7 +327,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\ArenaDesktop\ArenaDesktop.lnk"
   RMDir "$SMPROGRAMS\ArenaDesktop"
   Delete "$DESKTOP\ArenaDesktop.lnk"
-  RMDir /r "$INSTDIR"
+  !insertmacro AD_REMOVE_PACKAGED_FILES
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArenaDesktop"
   DeleteRegKey HKCU "Software\ArenaDesktop"

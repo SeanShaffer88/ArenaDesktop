@@ -18,7 +18,7 @@ The release notes ArenaDesktop shows on the first launch of a new version. This 
 
 - Settings saves from the same app process serialize their final file replacement, avoiding a Windows save race.
 - Reset review and status text use distinct resource keys.
-- Setup and Uninstall no longer force-close other ArenaDesktop copies. They stop safely if this installation cannot be identified or closed.
+- Setup and Uninstall no longer force-close other ArenaDesktop copies. They stop safely if this installation cannot be identified or closed. Uninstall removes packaged files, not unrelated files placed in the program folder.
 
 ## [0.28.0] - 2026-12-09
 ### Added
