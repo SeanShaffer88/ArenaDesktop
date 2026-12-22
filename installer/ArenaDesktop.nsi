@@ -106,7 +106,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
     ${EndIf}
   ${Else}
     IntOp $1 $0 & 0x410
-    ${If} $1 != 0x10
+    ${If} $1 != 16
       StrCpy $2 1
     ${EndIf}
   ${EndIf}

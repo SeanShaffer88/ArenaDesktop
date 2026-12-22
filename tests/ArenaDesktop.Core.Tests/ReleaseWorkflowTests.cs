@@ -47,6 +47,7 @@ public class ReleaseWorkflowTests
         Assert.Contains("ARENA_INSTALL_EXACT_EXE", script);
         Assert.Contains(@"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe", script);
         Assert.Contains("if (-not [Environment]::Is64BitProcess) { exit 9 }", script);
+        Assert.Contains("${If} $1 != 16", script);
         Assert.Contains("$$p.SessionId -ne $$session", script);
         Assert.Contains("$$owned -eq 1 -and $$other -eq 0", script);
         var installGuard = script.IndexOf("!insertmacro AD_REQUIRE_STOPPED \"Seamless update\"", StringComparison.Ordinal);
