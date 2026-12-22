@@ -4,9 +4,22 @@ All notable changes to ArenaDesktop. Format follows Keep a Changelog; versions u
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-22
+
+### Security
+
+- Shared-folder access requires the exact Arena HTTPS origin. The app rejects oversized requests and warns against sharing keys, passwords, .env files, or private documents.
+- The app blocks invalid certificates and HTTP pop-ups. Streamed previews allow only their fixed script.
+- In-app install and rollback require maintainer-signed authorization and recheck Setup before launch. No production key is enrolled in this build, so use the official Releases page to update manually.
+
 ### Changed
 
-- ArenaDesktop has a cyan head-to-head icon. The small version is easier to read on the taskbar.
+- The new cyan taskbar icon makes ArenaDesktop easier to identify.
+
+### Fixed
+
+- Settings saves from the same app process serialize their final file replacement, avoiding a Windows save race.
+- Reset review and status text use distinct resource keys.
 
 ## [0.28.0] - 2026-12-09
 ### Added
