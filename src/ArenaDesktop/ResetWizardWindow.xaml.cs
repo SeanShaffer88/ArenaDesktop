@@ -80,7 +80,7 @@ public partial class ResetWizardWindow : Window
         if (resetSettings)
             steps.Add(Strings.Get("Reset_your_settings_to_defaults_backup"));
         if (clearData)
-            steps.Add(Strings.Get("Clear_site_data_for_ALL_profiles"));
+            steps.Add(Strings.Get("Reset_review_clear_site_data_for_all_profiles"));
         var invoker = FocusReturn.Capture();
         var confirm = System.Windows.MessageBox.Show(this,
             Strings.Get("Run_the_reset_now") + "\n\n" + string.Join("\n", steps),

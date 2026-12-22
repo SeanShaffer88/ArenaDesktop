@@ -1,7 +1,7 @@
 ; ArenaDesktop installer (NSIS) — per-user install, no admin required.
 ;
 ; Build (from the repo root, with the verified release publish staged):
-;   makensis /DVERSION=0.1.0 /DARCH=x64 /DSTAGE=<dir containing the publish output> installer\ArenaDesktop.nsi
+;   makensis /DVERSION=0.1.0 /DARCH=x64 /DSTAGE=<publish dir> /DUNINSTALL_ENTRIES=<generated include> installer\ArenaDesktop.nsi
 ; Produces ArenaDesktop-Setup-v<VERSION>-<ARCH>.exe next to this script.
 ; ARCH is x64 and must match the staged publish. ARM64 was dropped in
 ; v0.7.0; the parameter stays so the script still names its output.
@@ -22,41 +22,14 @@
 ;   is how portable (zip) installs register: the toggle, not this
 ;   script, owns that case.
 ;
-; Seamless update handshake (ported from MuseDesktop's R7D/R7D1 —
-; see DECISIONS.md, 2026-11-02):
-; - An update must be hands-free after the user accepts it: when an
-;   ArenaDesktop instance is running, the installer closes it and
-;   installs over it — no prompts anywhere in that logic, in the
-;   wizard and in silent (/S) runs alike.
-; - Detection is PROCESS-based (AD_CHECK_RUNNING): PowerShell's
-;   Get-Process answers the literal question "is ArenaDesktop.exe
-;   running", and the answer rides the exit code — no object names,
-;   no handles, no plugin call shapes to get silently wrong. This
-;   design is ported from MuseDesktop, whose first version of the
-;   handshake detected the running app by opening its
-;   single-instance mutex (System plugin, OpenMutexW) and NEVER
-;   fired in the field (v1.8.4, 2026-10-27): the looked-up name
-;   never matched a live instance, so no close was ever attempted
-;   and the failure left no evidence behind. ArenaDesktop starts
-;   with the process-based design that replaced it. Every step of
-;   the close chain also prints a DetailPrint line, so a future
-;   field failure leaves its story in the wizard's details view
-;   instead of silence.
-; - The close is a handshake first: the installer runs the INSTALLED
-;   ArenaDesktop.exe --exit-for-update, which forwards an exit intent
-;   to the running instance (Core: LaunchIntentKind.ExitForUpdate —
-;   it applies immediately, even behind the app lock, and works with
-;   the window hidden in the tray) and exits. Builds older than this
-;   one don't know the flag: they tolerate it (unknown arguments are
-;   never fatal) and merely wake their window, so the handshake
-;   politely does nothing there and the fallbacks below do the close.
-; - Fallbacks, in order, each followed by a wait: ask every
-;   ArenaDesktop process to close its main window (PowerShell
-;   CloseMainWindow — note a close-to-tray build hides instead of
-;   exiting, which is why this is only a fallback), then force-kill
-;   the process (taskkill /F). After the last wait the install
-;   proceeds regardless: a file still locked surfaces as the ordinary
-;   file error it always was.
+; Seamless update handshake:
+; - Only an ArenaDesktop process at this installation's exact executable
+;   path, in the installer's Windows session, is eligible for shutdown.
+; - A separate portable copy by itself is left alone. If both kinds are
+;   running or a same-session process cannot be identified, abort before
+;   copying/removing files. Older clients share one exit IPC endpoint.
+; - A confirmed installed instance gets a graceful exit request and a
+;   bounded wait. A timeout aborts the operation; never force-kill by name.
 ; - Relaunch: the finish page's "Run ArenaDesktop" checkbox is the
 ;   ONLY interactive relaunch — MUI fires it as the wizard closes, so
 ;   the app starts after the installer is gone, and only when the box
@@ -116,6 +89,38 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
+!ifndef UNINSTALL_ENTRIES
+  !error "Generate the inventory with installer/Write-UninstallEntries.ps1 and pass /DUNINSTALL_ENTRIES=<file>."
+!endif
+
+; Resolve no reparse directory in the known payload locations. Missing
+; folders are normal on a fresh or partial install. Other read errors stop.
+!macro AD_REQUIRE_ORDINARY_FOLDER DIRECTORY
+  System::Call 'Kernel32::GetFileAttributesW(w "${DIRECTORY}") i.r0 ?e'
+  Pop $1
+  StrCpy $2 0
+  ${If} $0 == -1
+    ${If} $1 != 2
+    ${AndIf} $1 != 3
+      StrCpy $2 1
+    ${EndIf}
+  ${Else}
+    IntOp $1 $0 & 0x410
+    ${If} $1 != 16
+      StrCpy $2 1
+    ${EndIf}
+  ${EndIf}
+  ${If} $2 == 1
+    DetailPrint "Stopped before changing program files: a program folder could not be verified."
+    SetErrorLevel 1
+    IfSilent +2 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "A program folder could not be verified. Setup did not change program files."
+    Abort
+  ${EndIf}
+!macroend
+!include "${UNINSTALL_ENTRIES}"
+
+
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ArenaDesktop.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Run ArenaDesktop"
@@ -138,39 +143,54 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !insertmacro MUI_LANGUAGE "English"
 
 ; ── Seamless update state (see the design note) ──
-Var AdWasRunning  ; 1 when an ArenaDesktop instance was running at install start
-Var AdRunning     ; scratch: result of the last process check (1 = still running)
-Var AdCheckCode   ; scratch: exit-code text of the last process check
-Var AdTries       ; scratch: poll-loop counter
+Var AdWasRunning  ; set only for this installation
+Var AdRunning
+Var AdCheckCode
+Var AdTries
 
-; Is ArenaDesktop.exe running? Sets $AdRunning. The answer rides
-; PowerShell's EXIT CODE — 0 = an ArenaDesktop process exists, 3 =
-; none does — because an exit code cannot be misread the way the
-; mutex lookup this design replaced was (see the design note). Any
-; other outcome (PowerShell missing, an "error" return) reads as
-; "not running". ExecToStack pushes the exit code on top of the
-; output: the first Pop takes the code, the second discards the
-; (empty) output.
+; Pass the filesystem path as data, not as PowerShell source or a shell command.
+; 0 = confirmed installed instance, 3 = no installed instance, all else = stop.
 !macro AD_CHECK_RUNNING
-  nsExec::ExecToStack 'powershell -NoProfile -WindowStyle Hidden -Command "if (Get-Process ArenaDesktop -ErrorAction SilentlyContinue) { exit 0 } else { exit 3 }"'
-  Pop $AdCheckCode
-  Pop $0
-  ${If} $AdCheckCode == 0
-    StrCpy $AdRunning 1
+  System::Call 'Kernel32::SetEnvironmentVariableW(w "ARENA_INSTALL_EXACT_EXE", w "$INSTDIR\ArenaDesktop.exe") i.r0'
+  ${If} $0 == 0
+    StrCpy $AdRunning 2
   ${Else}
-    StrCpy $AdRunning 0
+    ; NSIS runs as 32-bit on x64 Windows; redirected PowerShell cannot
+    ; read the x64 ArenaDesktop executable path. Never resolve this via PATH.
+    StrCpy $3 "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    IfFileExists "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" 0 +2
+    StrCpy $3 "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+    nsExec::ExecToStack /TIMEOUT=15000 '"$3" -NoProfile -NonInteractive -WindowStyle Hidden -Command "if (-not [Environment]::Is64BitProcess) { exit 9 }; $$ErrorActionPreference=[System.Management.Automation.ActionPreference]::Stop; try { $$target=[IO.Path]::GetFullPath($$env:ARENA_INSTALL_EXACT_EXE); $$session=[Diagnostics.Process]::GetCurrentProcess().SessionId; $$owned=0; $$other=0; foreach ($$p in @(Get-Process ArenaDesktop -ErrorAction SilentlyContinue)) { $$path=$$p.Path; if (-not $$path) { if ($$p.SessionId -eq $$session) { exit 9 }; continue }; $$full=[IO.Path]::GetFullPath($$path); if ([string]::Equals($$full,$$target,[StringComparison]::OrdinalIgnoreCase)) { if ($$p.SessionId -ne $$session -or -not [string]::Equals($$full,$$target,[StringComparison]::Ordinal)) { exit 9 }; $$owned++ } elseif ($$p.SessionId -eq $$session) { $$other++ } }; if ($$owned -eq 0) { exit 3 }; if ($$owned -eq 1 -and $$other -eq 0) { exit 0 }; exit 9 } catch { exit 9 }"'
+    Pop $AdCheckCode
+    Pop $0
+    System::Call 'Kernel32::SetEnvironmentVariableW(w "ARENA_INSTALL_EXACT_EXE", p 0) i.r0'
+    ${If} $AdCheckCode == 0
+      StrCpy $AdRunning 1
+    ${ElseIf} $AdCheckCode == 3
+      StrCpy $AdRunning 0
+    ${Else}
+      StrCpy $AdRunning 2
+    ${EndIf}
   ${EndIf}
 !macroend
 
-; Poll every 500 ms until no ArenaDesktop process remains, at most
-; TRIES times (30 ≈ 15 s, 20 ≈ 10 s, 10 ≈ 5 s — each cycle also
-; pays a PowerShell start, so real waits run a little longer).
-; Leaves $AdRunning current.
-!macro AD_WAIT_UNTIL_GONE TRIES
-  StrCpy $AdTries ${TRIES}
+!macro AD_REQUIRE_STOPPED PREFIX
+  ${If} $AdRunning != 0
+    DetailPrint "${PREFIX}: could not confirm the installed app is closed. No program files were changed."
+    SetErrorLevel 1
+    IfSilent +2 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "${PREFIX} stopped. Exit ArenaDesktop from its tray menu and try again. No program files were changed."
+    Abort
+  ${EndIf}
+!macroend
+
+!macro AD_CLOSE_RUNNING PREFIX
+  DetailPrint "${PREFIX}: asking this installation to close."
+  ExecWait '"$INSTDIR\ArenaDesktop.exe" --exit-for-update'
+  StrCpy $AdTries 20
   ${Do}
     !insertmacro AD_CHECK_RUNNING
-    ${If} $AdRunning == 0
+    ${If} $AdRunning != 1
       ${ExitDo}
     ${EndIf}
     IntOp $AdTries $AdTries - 1
@@ -179,53 +199,6 @@ Var AdTries       ; scratch: poll-loop counter
     ${EndIf}
     Sleep 500
   ${Loop}
-!macroend
-
-; The close chain (see the design note), shared by the installer and
-; the uninstaller; call only when a process check just said the app
-; is running. PREFIX names the caller in the DetailPrint lines
-; ("Seamless update" / "Uninstall"). No prompts anywhere in it: the
-; handshake first, then ask Windows to close the main window, then
-; force it — and proceed regardless of the outcome.
-!macro AD_CLOSE_RUNNING PREFIX
-  DetailPrint "${PREFIX}: ArenaDesktop is running — asking it to close."
-  ; The handshake: the installed build forwards the exit intent and
-  ; its second process exits at once; ExecWait returns when it has.
-  ; (A missing exe just sets the error flag, and the waits/fallbacks
-  ; below still run.)
-  ExecWait '"$INSTDIR\ArenaDesktop.exe" --exit-for-update'
-  !insertmacro AD_WAIT_UNTIL_GONE 30
-  ${If} $AdRunning == 0
-    DetailPrint "${PREFIX}: ArenaDesktop closed."
-  ${EndIf}
-  ${If} $AdRunning == 1
-    DetailPrint "${PREFIX}: asking Windows to close ArenaDesktop."
-    ; Fallback 1: ask every ArenaDesktop process to close its main
-    ; window. ($$ is NSIS's literal-$ escape: PowerShell's $_ must
-    ; reach PowerShell, not NSIS's variable expansion.)
-    nsExec::ExecToStack 'powershell -NoProfile -WindowStyle Hidden -Command "Get-Process ArenaDesktop -ErrorAction SilentlyContinue | ForEach-Object { $$_.CloseMainWindow() | Out-Null }"'
-    Pop $0
-    Pop $0
-    !insertmacro AD_WAIT_UNTIL_GONE 20
-    ${If} $AdRunning == 0
-      DetailPrint "${PREFIX}: ArenaDesktop closed."
-    ${EndIf}
-  ${EndIf}
-  ${If} $AdRunning == 1
-    DetailPrint "${PREFIX}: forcing ArenaDesktop closed."
-    ; Fallback 2: force it. The user's data is never in the program
-    ; folder, and the app autosaves as it goes; a forced close here
-    ; loses nothing the graceful paths would have kept.
-    nsExec::ExecToStack 'taskkill /F /IM ArenaDesktop.exe'
-    Pop $0
-    Pop $0
-    !insertmacro AD_WAIT_UNTIL_GONE 10
-    ${If} $AdRunning == 0
-      DetailPrint "${PREFIX}: ArenaDesktop closed."
-    ${Else}
-      DetailPrint "${PREFIX}: ArenaDesktop is still running — continuing anyway."
-    ${EndIf}
-  ${EndIf}
 !macroend
 
 Section "ArenaDesktop" SecMain
@@ -241,6 +214,8 @@ Section "ArenaDesktop" SecMain
   ${If} $AdWasRunning == 1
     !insertmacro AD_CLOSE_RUNNING "Seamless update"
   ${EndIf}
+  !insertmacro AD_REQUIRE_STOPPED "Seamless update"
+  !insertmacro AD_PREFLIGHT_OWNED_FOLDERS
 
   SetOutPath "$INSTDIR"
   File /r "${STAGE}\*.*"
@@ -343,6 +318,8 @@ Section "Uninstall"
   ${If} $AdRunning == 1
     !insertmacro AD_CLOSE_RUNNING "Uninstall"
   ${EndIf}
+  !insertmacro AD_REQUIRE_STOPPED "Uninstall"
+  !insertmacro AD_PREFLIGHT_OWNED_FOLDERS
 
   ; arenadesktop:// registration (S11 #99): remove it only when it is
   ; still THIS install's command — never another copy's.
@@ -355,7 +332,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\ArenaDesktop\ArenaDesktop.lnk"
   RMDir "$SMPROGRAMS\ArenaDesktop"
   Delete "$DESKTOP\ArenaDesktop.lnk"
-  RMDir /r "$INSTDIR"
+  !insertmacro AD_REMOVE_PACKAGED_FILES
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArenaDesktop"
   DeleteRegKey HKCU "Software\ArenaDesktop"
@@ -363,7 +340,7 @@ Section "Uninstall"
   ; User data is kept by default (settings, log, and every sign-in profile).
   MessageBox MB_YESNO|MB_ICONQUESTION \
     "Also delete ArenaDesktop's settings and sign-in data?$\n$\nThis removes %APPDATA%\ArenaDesktop and the profile folders under %LOCALAPPDATA%\ArenaDesktop, signing you out of Arena on this PC. Your chats are in your Arena account and are not affected." \
-    IDNO keepData
+    /SD IDNO IDNO keepData
     RMDir /r "$APPDATA\ArenaDesktop"
     ; Profile folders: WebView2, WebView2-<id>, ... under %LOCALAPPDATA%\ArenaDesktop
     RMDir /r "$LOCALAPPDATA\ArenaDesktop"

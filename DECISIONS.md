@@ -1,3 +1,19 @@
+## 2026-12-22 - Do not set an unsupported portable launcher OS gate
+
+The pinned PortableApps.com Launcher 2.2.9 rejects MinOS=10 at startup.
+Its own source and manual have no value for a Windows 10 minimum. Omit the
+optional key rather than claim a weaker minimum. The app requirements do
+not change. A packaging rehearsal cannot detect this runtime failure: run
+the actual packaged launcher from a relocated folder before release.
+
+## 2026-12-21 — Exact sharing origin and TLS fail closed
+
+Keep file sharing off by default and describe what scripts on the selected
+origin can see. Reject nondefault ports and oversized messages at the native
+bridge. Do not let a TLS warning add a WebView2 session exception, and block
+cleartext pop-ups. Keep the renderer's fixed script allowlist separate from
+the local process runner.
+
 ## 2026-12-09 — The no-injection rule is absolute; growth comes only through opt-in bridges
 
 - **The rule.** The app never injects script into a page. The app never runs code that arrived as web content. The app exposes no host object to a page. This rule has no silent exceptions.
@@ -337,3 +353,20 @@ Use the same parser and launch rules as the window. Respond before reading perso
 - **What the wrapper keeps is only ArenaDesktop's own:** the Installer + Launcher package pins and their extraction, the tree staging (payload, `arena.ico` → `appicon.ico` plus its verbatim 16/32/256 PNG frames, the version stamp, `help.html`, the unattended-contract check in Arena's words), the banner format check, and the hand-off with the 900 s cap this build has always used. The launcher byte checks and the built-file read-back the old script did by hand are the shared read-back's job now (compiled banner hash, PE icon frames vs `appicon.ico`, Data kept); the PAL cleanup entries stay in the checked-in launcher INI, which the shared preflight validates.
 - **The release contract does not move:** `ArenaDesktop-Setup-v<version>-x64.exe` (updater-pinned) + `ArenaDesktopPortable_<version>.paf.exe` + `SHA256SUMS.txt`, PAL cleanup on exit, `Data` preserved on upgrade, the custom banner and the app icon as before. The workflows do not change — they call the wrapper by the same path with the same arguments.
 - **Verification:** the shared preflight passes in release mode on the locally staged tree (all three pins match the manifest), and the Core suite pins the new shape. The shared build script's own Windows run is **Unverified** until the PAF rehearsal runs it on this branch — that proof build is the gate for the merge, per docs/24 step 4. Interactive install and upgrade behavior stays **Unverified** until a real Windows run.
+
+## Maintainer-signed installer authorization
+
+A release-account compromise can replace both Setup and its same-channel
+checksum. The updater now requires detached ECDSA P-256 authorization from a
+key pinned independently in the app build. The signature binds one release
+tag, installer name and SHA-256. Both Setup launch and rollback verify local
+bytes at handoff. Builds without a production pin retain the manual route;
+a key from a release cannot change this decision. See
+[signed updates](docs/SIGNED-UPDATES.md) for operational prerequisites.
+
+## 2026-12-22 — pinned PAL optional launcher values
+
+The native offline Windows 11 candidate installed and relocated, but PAL 2.2.9 displayed separate invalid-value dialogs for `[Launch]:RunAsAdmin=false` and `SupportsUNC=true`. This pinned launcher's manual defaults RunAsAdmin to none and SupportsUNC to warn; omit both rather than request elevation or claim untested UNC support. Retain the previously omitted MinOS. Core preflight covers all three omissions. Rebuild and native-test the replacement PAF before tagging; an installer wizard success or application startup after dismissing errors does not establish a clean portable launch.
+## 2026-12-22 — portable data root after relocation
+
+The corrected PAL package launched without invalid-option dialogs, but native readback showed the relocated executable creating the installed AppData settings, logs and WebView2 profile despite an existing seeded package Data/settings.json. `AppContext.BaseDirectory` has a trailing separator; `Directory.GetParent` on that raw path names the executable directory rather than its App parent. Normalize before walking and resolve launcher evidence from the already-validated Data sibling. Regression cases cover real base-directory shape with Data evidence, launcher evidence, neither, and a filesystem root. The installed and plain portable-marker fallbacks remain unchanged. The rebuilt artifact must still demonstrate actual Data-only persistence, clean exit and no regular profile creation in the isolated VM.

@@ -599,7 +599,7 @@
   <data name="Clear_scope" xml:space="preserve">
     <value>Alcance del borrado</value>
   </data>
-  <data name="Clear_site_data_for_ALL_profiles" xml:space="preserve">
+  <data name="Reset_review_clear_site_data_for_all_profiles" xml:space="preserve">
     <value>• Borrar los datos del sitio de TODOS los perfiles — cada perfil cierra la sesión de Arena</value>
   </data>
   <data name="Clear_site_data_for_all_profiles" xml:space="preserve">
@@ -3576,7 +3576,7 @@ ArenaDesktop se reinicia ahora con el inicio de sesión de ese perfil.</value>
     <value>Recorrer las nueve comprobaciones guiadas que prueban la aplicación en este PC (esta ventana se cierra y la pasada de campo se abre)</value>
   </data>
   <data name="Warning_while_sharing_is_on_any" xml:space="preserve">
-    <value>Aviso: mientras el uso compartido está activado, cualquier script que se ejecute en arena.ai puede leer los archivos de esta carpeta: los propios scripts de Arena incluidos.</value>
+    <value>Mientras esté activado, cualquier script de arena.ai puede listar la carpeta seleccionada y leer sus archivos de texto. Usa una carpeta dedicada con solo los archivos que quieras compartir. No incluyas contraseñas, claves de API, archivos .env ni documentos privados.</value>
   </data>
   <data name="WebView2_Runtime_missing_see_the_message" xml:space="preserve">
     <value>Falta el Runtime de WebView2 — mira el mensaje de arriba</value>
@@ -3887,7 +3887,7 @@ ArenaDesktop se reinicia ahora con el inicio de sesión de ese perfil.</value>
   <data name="prove_the_app_on_this_PC" xml:space="preserve">
     <value>probar la aplicación en este PC, una comprobación cada vez</value>
   </data>
-  <data name="ready" xml:space="preserve">
+  <data name="Status_ready_lowercase" xml:space="preserve">
     <value>listo</value>
   </data>
   <data name="running" xml:space="preserve">

@@ -282,6 +282,22 @@ public class SharedFolderTests : IDisposable
     }
 
     [Fact]
+    public void Protocol_RejectsLargeFieldsAndNestedStringWrappers()
+    {
+        static string Request(string id, string path) =>
+            JsonSerializer.Serialize(new { bridge = "arenaDesktopFiles", id, op = "read", path });
+        var request = Request(new string('i', SharedFolderBridge.MaxIdChars),
+            new string('p', SharedFolderBridge.MaxPathChars));
+        Assert.NotNull(SharedFolderBridge.ParseRequest(request));
+        Assert.NotNull(SharedFolderBridge.ParseRequest(JsonSerializer.Serialize(request)));
+        Assert.Null(SharedFolderBridge.ParseRequest(JsonSerializer.Serialize(JsonSerializer.Serialize(request))));
+        Assert.Null(SharedFolderBridge.ParseRequest(Request(new string('i', SharedFolderBridge.MaxIdChars + 1), "")));
+        Assert.Null(SharedFolderBridge.ParseRequest(Request("1", new string('p', SharedFolderBridge.MaxPathChars + 1))));
+        Assert.Null(SharedFolderBridge.ParseRequest(request + new string(' ', SharedFolderBridge.MaxRequestChars)));
+        Assert.Null(SharedFolderBridge.ParseRequest("""{"bridge":1,"op":"list"}"""));
+    }
+
+    [Fact]
     public void Protocol_DisabledService_AnswersNothingButErrors()
     {
         var noRoot = new SharedFolderService(null);
@@ -300,6 +316,9 @@ public class SharedFolderTests : IDisposable
     [InlineData("https://arena.ai/", true)]
     [InlineData("https://arena.ai/text/direct", true)]
     [InlineData("https://ARENA.AI/agent", true)]
+    [InlineData("https://arena.ai:443/agent", true)]
+    [InlineData("https://arena.ai:8443/agent", false)]
+    [InlineData("https://user@arena.ai/agent", false)]
     [InlineData("http://arena.ai/", false)]
     [InlineData("https://sub.arena.ai/", false)]
     [InlineData("https://arena.ai.evil.com/", false)]

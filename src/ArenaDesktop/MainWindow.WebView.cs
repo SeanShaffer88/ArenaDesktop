@@ -1095,27 +1095,15 @@ public partial class MainWindow
     private static string SchemeOf(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Scheme : "unknown";
 
-    /// <summary>
-    /// Certificate errors (#69): ask, every time, in plain language.
-    /// "Continue anyway" is remembered per host for THIS session only
-    /// (WebView2 also caches an AlwaysAllow for the session; the app's
-    /// own cache mirrors it so repeat errors don't re-ask) — nothing
-    /// is persisted, so a restart forgets it. The default is Go back.
-    /// </summary>
+    /// <summary>Block invalid TLS connections; never install or remember a WebView2 exception.</summary>
     private void OnServerCertificateErrorDetected(
         object? sender, CoreWebView2ServerCertificateErrorDetectedEventArgs e)
     {
         var deferral = e.GetDeferral();
+        e.Action = CoreWebView2ServerCertificateErrorAction.Cancel;
         try
         {
             var host = HostOf(e.RequestUri) ?? Strings.Get("(unknown host)");
-            if (_certDecisions.TryGetValue(host, out var remembered))
-            {
-                e.Action = remembered
-                    ? CoreWebView2ServerCertificateErrorAction.AlwaysAllow
-                    : CoreWebView2ServerCertificateErrorAction.Cancel;
-                return;
-            }
             _log.Warn($"Certificate error for {host}: {e.ErrorStatus}");
             var details = "";
             try
@@ -1126,22 +1114,12 @@ public partial class MainWindow
             }
             catch { /* the explainer + error name still carry the dialog */ }
             var invoker = FocusReturn.Capture();
-            var answer = System.Windows.MessageBox.Show(this,
+            System.Windows.MessageBox.Show(this,
                 Strings.Format("A_certificate_problem_was_found_for", host) + "\n\n" +
                 Strings.Core("connection.cert.explainer") + "\n\n" +
-                LocalizedCertError(e.ErrorStatus.ToString()) + details + "\n\n" +
-                Strings.Get("Go_back_recommended_or_continue_anyway"),
-                Strings.Get("Certificate_warning"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No);
+                LocalizedCertError(e.ErrorStatus.ToString()) + details,
+                Strings.Get("Certificate_warning"), MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusReturn.Restore(invoker);
-            var proceed = answer == MessageBoxResult.Yes;
-            _certDecisions[host] = proceed;
-            _log.Info(proceed
-                ? $"User continued past a certificate error for {host} (this session only)"
-                : $"User went back at a certificate error for {host}");
-            e.Action = proceed
-                ? CoreWebView2ServerCertificateErrorAction.AlwaysAllow
-                : CoreWebView2ServerCertificateErrorAction.Cancel;
         }
         catch (Exception ex)
         {
@@ -1155,36 +1133,15 @@ public partial class MainWindow
     }
 
     /// <summary>The padlock dialog (#69): the current connection's facts, from the ⋯ menu.</summary>
-    private async void OnConnectionSecurity(object sender, RoutedEventArgs e)
+    private void OnConnectionSecurity(object sender, RoutedEventArgs e)
     {
         var url = _webReady ? Browser.Source?.ToString() : null;
         var lines = LocalizedSecurityLine(url);
         var version = _privacyGateway.RuntimeVersion;
         lines += "\n\n" + Strings.Format("WebView2_runtime_arg0", version ?? Strings.Get("(unknown)"));
-        var continuedHosts = _certDecisions.Where(kv => kv.Value).Select(kv => kv.Key).ToList();
-        if (continuedHosts.Count > 0)
-        {
-            lines += "\n\n" + Strings.Format("This_session_you_chose_to_continue", string.Join(", ", continuedHosts));
-        }
-        var canForget = continuedHosts.Count > 0 && _webReady;
         var invoker = FocusReturn.Capture();
-        var answer = System.Windows.MessageBox.Show(this, lines, Strings.Get("Connection_security_9f26"),
-            canForget ? MessageBoxButton.YesNo : MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        System.Windows.MessageBox.Show(this, lines, Strings.Get("Connection_security_9f26"),
+            MessageBoxButton.OK, MessageBoxImage.Information);
         FocusReturn.Restore(invoker);
-        if (canForget && answer == MessageBoxResult.Yes)
-        {
-            try
-            {
-                await Browser.CoreWebView2.ClearServerCertificateErrorActionsAsync();
-                _certDecisions.Clear();
-                _log.Info("Session certificate-error choices forgotten from the connection dialog");
-                SetStatus(Strings.Get("Certificate_choices_forgotten_you_ll_be"));
-            }
-            catch (Exception ex)
-            {
-                _log.Warn($"Forgetting certificate choices failed: {ex.Message}");
-            }
-        }
     }
 }

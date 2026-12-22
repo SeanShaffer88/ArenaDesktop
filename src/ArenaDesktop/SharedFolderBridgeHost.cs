@@ -93,7 +93,7 @@ internal sealed class SharedFolderBridgeHost
         // The deciding check: the message's source origin must be
         // exactly Arena. Anything else is refused and logged — a
         // sign-in page or a diverted frame never reaches the folder.
-        if (!SharedFolderBridge.IsArenaOrigin(e.Source))
+        if (!SharedFolderBridge.IsArenaOrigin(e.Source) || !SharedFolderBridge.IsArenaOrigin(core.Source))
         {
             _logWarn($"Shared folder bridge: refused a message from {UrlPolicy.RedactForLog(e.Source)}");
             return;
@@ -110,13 +110,17 @@ internal sealed class SharedFolderBridgeHost
         // Not every message on this channel is a bridge request
         // (ParseRequest returns null for anything without the
         // marker); those are ignored, never answered.
-        if (SharedFolderBridge.ParseRequest(json) is null)
+        var request = SharedFolderBridge.ParseRequest(json);
+        if (request is null)
             return;
         var service = new SharedFolderService(settings.SharedFolderPath, _audit);
-        var response = SharedFolderBridge.Handle(service, json);
+        var response = SharedFolderBridge.HandleParsed(service, request);
         try
         {
-            core.PostWebMessageAsJson(response);
+            // The response targets the top-level WebView, not the sender frame.
+            // Drop it if the top-level document has since left the named origin.
+            if (SharedFolderBridge.IsArenaOrigin(core.Source))
+                core.PostWebMessageAsJson(response);
         }
         catch (Exception ex)
         {

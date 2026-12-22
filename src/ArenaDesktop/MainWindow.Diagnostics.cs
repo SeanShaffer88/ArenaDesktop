@@ -69,7 +69,7 @@ public partial class MainWindow
         // installer the portable gate exists to keep out.
         var rollbackPath = PortableUpdatePolicy.SetupInstallerAllowed(AppPaths.IsPortable)
             ? RollbackOffer.UsableInstallerPath(
-                _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, File.Exists)
+                _settings.PreviousInstaller, AppPaths.UpdatesDir, UpdateService.ArchToken, path => File.Exists(path) && UpdateService.HasKeptAuthorization(path))
             : null;
         var rollbackLabel = rollbackPath is not null && _settings.PreviousInstaller is not null
             ? RollbackOffer.Describe(_settings.PreviousInstaller)
@@ -201,7 +201,17 @@ public partial class MainWindow
             return;
         try
         {
-            Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true });
+            using var verifiedFile = UpdateService.OpenKeptInstallerForLaunch(installerPath, version);
+            if (verifiedFile is null)
+            {
+                _log.Warn("Rollback installer launch refused: no matching maintainer authorization");
+                System.Windows.MessageBox.Show(this, Strings.Core("update.launchtrustfailed"),
+                    Strings.Get("Reinstall_previous_version"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            using var process = Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true });
+            if (process is null)
+                throw new InvalidOperationException("Windows did not start the installer.");
             _log.Info($"Rollback: previous-version installer launched ({version}) — exiting so setup can take over");
         }
         catch (Exception ex)

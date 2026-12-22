@@ -1,9 +1,10 @@
 name: Release
 
 # Prepare a draft release by pushing a version tag. A maintainer reviews
-# and publishes the draft after the assets and notes are ready. Everything
-# the in-app updater needs is produced here, on Windows runners, from the
-# tagged commit:
+# and publishes the draft after the assets and notes are ready. The binaries
+# and download checksums are produced here, on Windows runners, from the
+# tagged commit. The maintainer signs update authorization separately,
+# after final binary bytes are settled (docs/SIGNED-UPDATES.md):
 #
 #   ArenaDesktopPortable_<version>.paf.exe       portable (PortableApps.com), x64
 #   ArenaDesktop-Setup-v<version>-x64.exe        NSIS installer, x64
@@ -16,8 +17,8 @@ name: Release
 #
 # The asset names are a contract, not a convention: Core's UpdateAssets
 # builds `ArenaDesktop-Setup-v<version>-<arch>.exe` and the updater looks
-# for exactly that string, and SumsFile refuses a release whose sums do
-# not list the file. A test pins the installer naming; this workflow and
+# for exactly that string, then checks maintainer authorization separately.
+# A test pins the installer naming; this workflow and
 # that test have to agree. The portable package name comes from Core
 # too (`ArenaDesktopPortable_<version>.paf.exe`, UpdateAssets.PafAssetName);
 # the portable zip it replaced is gone.
@@ -197,7 +198,9 @@ jobs:
               }
               if (-not $makensis) { throw "makensis.exe could not be found (NSIS_DIR='$env:NSIS_DIR')." }
               Write-Host "makensis: $makensis"
-              & $makensis "/DVERSION=$version" "/DARCH=$arch" "/DSTAGE=$((Resolve-Path $publish).Path)" "installer/ArenaDesktop.nsi"
+              $uninstallEntries = Join-Path (Resolve-Path out).Path "ArenaDesktop-Uninstall-$arch.nsh"
+              & ./installer/Write-UninstallEntries.ps1 -Stage $publish -Output $uninstallEntries
+              & $makensis "/DVERSION=$version" "/DARCH=$arch" "/DSTAGE=$((Resolve-Path $publish).Path)" "/DUNINSTALL_ENTRIES=$uninstallEntries" "installer/ArenaDesktop.nsi"
               if ($LASTEXITCODE -ne 0) { throw "makensis failed for $arch (exit $LASTEXITCODE)." }
               Write-Host "::endgroup::"
               $produced = @("installer/$setupName", "./$setupName", "out/$setupName") |
@@ -370,4 +373,4 @@ jobs:
               if ($actual -ne $Matches[1]) { throw "Re-downloaded $($Matches[2]) does not match the published sums." }
             }
           }
-          Write-Host "Draft assets re-downloaded and verified for $tag; publish the draft after review."
+          Write-Host "Draft assets re-downloaded and verified for $tag; publish the draft after review. Follow docs/SIGNED-UPDATES.md for the maintainer authorization."

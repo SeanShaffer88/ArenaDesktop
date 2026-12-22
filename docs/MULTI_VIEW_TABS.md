@@ -32,8 +32,7 @@ WebView2 view.
   (classify → in-app navigate / external / block),
   `OnPermissionRequested` (notifications + microphone from exactly
   https://arena.ai), `OnDownloadStarting` (destination policy +
-  tracker), `OnServerCertificateErrorDetected` (per-host,
-  session-only decisions), `OnContextMenuRequested` (link actions),
+  tracker), `OnServerCertificateErrorDetected` (blocks invalid TLS), `OnContextMenuRequested` (link actions),
   `OnProcessFailed` (recovery coordinator).
 - **Shared services keyed off the view:** the privacy gateway
   (operates on the profile through the running view — the profile

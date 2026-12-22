@@ -114,7 +114,12 @@ public sealed class ApiKeyVault
             var plain = _protector.Unprotect(Convert.FromBase64String(base64));
             return Encoding.UTF8.GetString(plain);
         }
-        catch { return null; /* undecryptable under this protector reads as absent — the documented contract above */ }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Protector implementations can surface different recovery errors.
+            // An unreadable key is treated as missing, without logging secrets.
+            return null;
+        }
     }
 
     public void RemoveKey(string providerId)

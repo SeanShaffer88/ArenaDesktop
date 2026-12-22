@@ -431,35 +431,46 @@ public static class SharedFolderBridge
             return false;
         return Uri.TryCreate(source, UriKind.Absolute, out var uri)
             && uri.Scheme == "https"
-            && uri.Host.Equals("arena.ai", StringComparison.OrdinalIgnoreCase);
+            && uri.Host.Equals("arena.ai", StringComparison.OrdinalIgnoreCase)
+            && uri.IsDefaultPort
+            && uri.UserInfo.Length == 0;
     }
 
     /// <summary>Parse one request; null when the message is not a bridge request at all (the shell then ignores it).</summary>
-    public static SharedFolderRequest? ParseRequest(string? json)
+    public const int MaxRequestChars = 16_384;
+    public const int MaxIdChars = 128;
+    public const int MaxPathChars = 1_024;
+
+    public static SharedFolderRequest? ParseRequest(string? json) => ParseRequest(json, true);
+
+    private static SharedFolderRequest? ParseRequest(string? json, bool unwrapString)
     {
-        if (string.IsNullOrWhiteSpace(json))
+        if (json is null || json.Length > MaxRequestChars || string.IsNullOrWhiteSpace(json))
             return null;
         try
         {
-            using var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 4 });
             var root = doc.RootElement;
             // A page that posts a string instead of an object arrives
             // as a JSON string literal — unwrap one level.
             if (root.ValueKind == JsonValueKind.String)
-                return ParseRequest(root.GetString());
+                return unwrapString ? ParseRequest(root.GetString(), false) : null;
             if (root.ValueKind != JsonValueKind.Object)
                 return null;
-            if (!root.TryGetProperty("bridge", out var marker) || marker.GetString() != Marker)
+            if (!root.TryGetProperty("bridge", out var marker) || marker.ValueKind != JsonValueKind.String || marker.GetString() != Marker)
                 return null;
             var id = root.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String
                 ? idEl.GetString() ?? ""
                 : "";
             var op = root.TryGetProperty("op", out var opEl) && opEl.ValueKind == JsonValueKind.String
-                ? (opEl.GetString() ?? "").Trim().ToLowerInvariant()
+                ? opEl.GetString() ?? ""
                 : "";
             var path = root.TryGetProperty("path", out var pathEl) && pathEl.ValueKind == JsonValueKind.String
                 ? pathEl.GetString() ?? ""
                 : "";
+            if (id.Length > MaxIdChars || path.Length > MaxPathChars || op.Length > 32)
+                return null;
+            op = op.Trim().ToLowerInvariant();
             var recursive = root.TryGetProperty("recursive", out var recEl) && recEl.ValueKind == JsonValueKind.True;
             if (op is not ("list" or "read"))
                 return new SharedFolderRequest(id, "", path, recursive);
@@ -472,9 +483,11 @@ public static class SharedFolderBridge
     }
 
     /// <summary>Answer one request message against the service and return the response JSON. Never throws.</summary>
-    public static string Handle(SharedFolderService service, string? json)
+    public static string Handle(SharedFolderService service, string? json) =>
+        HandleParsed(service, ParseRequest(json));
+
+    public static string HandleParsed(SharedFolderService service, SharedFolderRequest? request)
     {
-        var request = ParseRequest(json);
         if (request is null)
             return ErrorJson("", "That message wasn't a shared-folder request.");
         if (!service.IsAvailable)
@@ -565,6 +578,9 @@ public static class SharedFolderBridge
             else entry.reject(new Error(data.error || "The shared folder could not answer."));
           });
           function call(op, path, recursive) {
+            if (path != null && (typeof path !== "string" || path.length > 1024)) {
+              return Promise.reject(new Error("Use a relative path of at most 1024 characters."));
+            }
             return new Promise((resolve, reject) => {
               const id = "sf" + (++nextId) + "-" + Date.now();
               pending.set(id, { resolve, reject });
@@ -607,6 +623,8 @@ public static class SharedFolderPrompt
     /// <summary>The template text, pasted into an Arena chat by the user.</summary>
     public const string Body =
         "I'm using ArenaDesktop, which can share one folder from my computer with this page, read-only. " +
+        "While sharing is on, any script on this page can list this folder and read its text files. " +
+        "I should share a dedicated folder containing only intended copies, not passwords, keys, .env files, or private documents. " +
         "If you can run JavaScript in this page, use this API:\n\n" +
         "- await window.ArenaDesktopFiles.list(\"\") — list the shared folder. Give a subfolder's relative path to list inside it, or pass true as a second argument for the whole tree.\n" +
         "- await window.ArenaDesktopFiles.read(\"relative/path.txt\") — read a text file (up to 256 KB; binary files are refused).\n\n" +

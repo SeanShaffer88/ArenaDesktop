@@ -79,12 +79,9 @@ public partial class MainWindow : Window
     private DateTimeOffset? _visibleSince;
 
     // v0.11.0 (S7) — privacy: the Settings gateway to the live profile,
-    // the counts-only privacy report state, and this session's
-    // certificate-error decisions (#69: per host, session-only, never
-    // persisted — a restart forgets every "continue anyway").
+    // and the counts-only privacy report state.
     private readonly WebPrivacyGateway _privacyGateway;
     private readonly PrivacyStats _privacyStats;
-    private readonly Dictionary<string, bool> _certDecisions = new();
 
     // Field pass (v0.2.0): also modeless, for the same reason — its
     // "Open feature" buttons bring Settings / Battle Lab / Downloads

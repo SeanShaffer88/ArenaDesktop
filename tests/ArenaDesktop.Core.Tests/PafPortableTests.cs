@@ -27,6 +27,19 @@ public sealed class PafPortableTests
         Assert.Equal(Path.GetFullPath(PackageDataDir), SettingsLocation.PortableAppsDataDir(PackageExeDir));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void PafLayout_ActualBaseDirectoryWithTrailingSeparator_UsesPackageRoot(bool dataExists, bool launcherExists)
+    {
+        var actualBaseDirectory = Path.GetFullPath(PackageExeDir) + Path.DirectorySeparatorChar;
+        Assert.Equal(Path.GetFullPath(PackageDataDir), SettingsLocation.PortableAppsDataDir(actualBaseDirectory));
+        Assert.Equal(dataExists || launcherExists,
+            SettingsLocation.IsPortableAppsLayout(actualBaseDirectory, dataExists, launcherExists));
+        Assert.Null(SettingsLocation.PortableAppsDataDir(Path.GetPathRoot(actualBaseDirectory)!));
+    }
+
     [Fact]
     public void PafLayout_LauncherAtPackageRoot_IsDetected()
     {
@@ -291,6 +304,17 @@ public sealed class PafPortableTests
         var pins = File.ReadAllText(Path.Combine(root, "packaging", "portableapps.json"));
         Assert.Contains("PortableApps.comLauncher_2.2.9.paf.exe", pins);
         Assert.Contains("7bc93e47b885d5e953fa2082a2e65169ae98128026ac4d747f774a23bd01345b", pins);
+    }
+
+    [Fact]
+    public void Preflight_PinnedLauncherOmitsUnsupportedOrUnverifiedOptionalLaunchKeys()
+    {
+        // PAL 2.2.9 native launch rejects MinOS=10, RunAsAdmin=false and SupportsUNC=true.
+        // Defaults do not elevate and warn for unverified UNC paths.
+        var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "Launcher", "ArenaDesktopPortable.ini");
+        Assert.DoesNotContain(File.ReadLines(path), line =>
+            new[] { "MinOS", "RunAsAdmin", "SupportsUNC" }.Contains(
+                line.Split('=', 2)[0].Trim(), StringComparer.OrdinalIgnoreCase));
     }
 
     [Fact]
