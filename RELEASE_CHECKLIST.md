@@ -12,10 +12,14 @@ Releases are built by `.github/workflows/release.yml`, on Windows runners, from 
 3. **Tag the merge commit on `main` and push the tag:** `git tag vx.y.z && git push origin vx.y.z`. This starts the release build but does not publish it.
 4. **The workflow verifies the tag against the code before building:** the tag must be `v<major>.<minor>.<patch>`, it must equal `<Version>`, and `WhatsNew.md` must carry that version's section. A mismatch fails in under a minute instead of shipping an app that cannot find its own release notes.
 5. **It then runs the full gate** (build at 0/0 and the FULL Core suite — never a subset, per AGENTS.md), publishes the x64 build, builds its NSIS installer from the same staged folder the zip uses, writes `SHA256SUMS.txt` over all three, verifies the sums against the files on disk, smoke-tests the real exe, creates a **draft release**, and **re-downloads the draft assets and re-verifies every hash**.
-6. **Review and publish the draft in GitHub Releases.** This is the explicit approval step; the in-app updater only sees the release after it is published.
+6. **Review and publish the draft in GitHub Releases.** For in-app updates, finish [maintainer authorization and draft readback](docs/SIGNED-UPDATES.md) before publishing. If the trust key is not provisioned, mark it manual-only in the release notes. This is the explicit approval step.
 7. **The pipeline refuses to overwrite an existing release.** Re-running for an existing tag is a hard stop; delete the draft or bump the version.
 
 The three assets are `ArenaDesktop-v<version>-windows-x64.zip`, `ArenaDesktop-Setup-v<version>-x64.exe`, and `SHA256SUMS.txt` (x64 only since v0.7.0 dropped ARM64). The installer names are a contract the in-app updater depends on; `ReleaseWorkflowTests` pins the workflow to them.
+
+A release configured for in-app installation adds two independently signed
+authorization assets after Setup is finalized. Keep the offline private key
+out of release CI. Do not replace a published or authorized Setup.
 
 ### Node the pipeline needed (learned cutting 0.6.0)
 
@@ -30,6 +34,7 @@ The three assets are `ArenaDesktop-v<version>-windows-x64.zip`, `ArenaDesktop-Se
 - [ ] FULL Core test suite via the xUnit console runner — all passing, never a filtered subset
 - [ ] PortableApps preflight (PAF-only rule, 2026-12-08): the release carries `ArenaDesktopPortable_<version>.paf.exe` and NO portable `.zip`; PAL cleanup is present in the package tree (`App\AppInfo\Launcher\ArenaDesktopPortable.ini` force-cleans the `arenadesktop://` protocol key and deletes the HKCU Run value on exit, `installer.ini` keeps `Data`); the installer icon and the PAF Launcher icon both match the app icon (`appinfo.ini` `ExtractIcon=App\ArenaDesktop\ArenaDesktop.exe`, `appicon.ico` is `arena.ico`, `appicon_128.png` is the same icon at 128x128); the custom left-side banner is wired through the wizard's `App\installer\` slot from `assets/paf-installer-banner.bmp` (328x628, 24-bit, black/crimson ArenaDesktop banner — not the generic PortableApps banner; no banner file lives in the package tree, the wizard strips one). The Core test suite pins the banner file and the launcher generation on disk; the staged tree also carries `help.html` + `appicon_16.png`/`appicon_32.png` (the installer waits on an interactive prompt without them — v0.24.0 run 48007880390) and `build-paf.ps1` verifies that contract before the builder runs; the banner as rendered and the built .paf.exe are verified by the release workflow and on a real Windows run.
 - [ ] Release assets re-downloaded after publishing and SHA-256 verified against the locally built files
+- [ ] For in-app Setup, exact draft Setup and detached authorization verified with the enrolled public key; if manual-only, state that in the release notes
 
 ## On-machine pass — v0.1.0 (Windows 10/11, x64)
 

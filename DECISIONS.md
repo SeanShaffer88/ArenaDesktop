@@ -345,3 +345,13 @@ Use the same parser and launch rules as the window. Respond before reading perso
 - **What the wrapper keeps is only ArenaDesktop's own:** the Installer + Launcher package pins and their extraction, the tree staging (payload, `arena.ico` → `appicon.ico` plus its verbatim 16/32/256 PNG frames, the version stamp, `help.html`, the unattended-contract check in Arena's words), the banner format check, and the hand-off with the 900 s cap this build has always used. The launcher byte checks and the built-file read-back the old script did by hand are the shared read-back's job now (compiled banner hash, PE icon frames vs `appicon.ico`, Data kept); the PAL cleanup entries stay in the checked-in launcher INI, which the shared preflight validates.
 - **The release contract does not move:** `ArenaDesktop-Setup-v<version>-x64.exe` (updater-pinned) + `ArenaDesktopPortable_<version>.paf.exe` + `SHA256SUMS.txt`, PAL cleanup on exit, `Data` preserved on upgrade, the custom banner and the app icon as before. The workflows do not change — they call the wrapper by the same path with the same arguments.
 - **Verification:** the shared preflight passes in release mode on the locally staged tree (all three pins match the manifest), and the Core suite pins the new shape. The shared build script's own Windows run is **Unverified** until the PAF rehearsal runs it on this branch — that proof build is the gate for the merge, per docs/24 step 4. Interactive install and upgrade behavior stays **Unverified** until a real Windows run.
+
+## Maintainer-signed installer authorization
+
+A release-account compromise can replace both Setup and its same-channel
+checksum. The updater now requires detached ECDSA P-256 authorization from a
+key pinned independently in the app build. The signature binds one release
+tag, installer name and SHA-256. Both Setup launch and rollback verify local
+bytes at handoff. Builds without a production pin retain the manual route;
+a key from a release cannot change this decision. See
+[signed updates](docs/SIGNED-UPDATES.md) for operational prerequisites.

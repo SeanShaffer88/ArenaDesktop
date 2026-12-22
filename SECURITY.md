@@ -203,33 +203,20 @@ repair rather than locking the user out of their own app.
 
 ## Update verification
 
-Updates are only ever offered from this project's GitHub Releases,
-and only ever run after verification (`UpdateService` in the shell,
-`Updates` / `SumsFile` in Core):
+ArenaDesktop downloads Setup only after authenticating the exact release tag,
+installer name and SHA-256 against a separately signed maintainer authorization.
+It uses a public key embedded independently of GitHub Releases. After the user
+clicks Install, ArenaDesktop rechecks the bytes and holds the verified file open
+through launch. Diagnostics rollback also checks retained authorization and bytes.
+It refuses old kept copies without signed authorization.
 
-1. The checker reads the release list and picks the installer for
-   this PC's architecture. A release with no `SHA256SUMS.txt`, or no
-   entry in it for that installer, is **refused** — nothing is
-   downloaded.
-2. The installer downloads to a `.partial` file, never directly to a
-   launchable name.
-3. Its SHA-256 is computed and compared against the release's
-   `SHA256SUMS.txt`. On mismatch the file is deleted, the user is
-   told in plain words, and the installer is never launched. Only a
-   verified file is renamed into place and offered to run, and only
-   on the user's click.
+Without an enrolled key or a valid authorization, use the official release
+page for a manual update. SHA256SUMS.txt still detects corruption but cannot
+authenticate a compromised release channel. See [signed updates](docs/SIGNED-UPDATES.md)
+for bootstrap, draft signing and key replacement.
 
-**Code signatures:** ArenaDesktop's binaries are currently unsigned
-(the project ships without a code-signing certificate), so Windows
-SmartScreen may warn on first run and there is no publisher
-signature to check. The SHA-256 verification above is therefore the
-integrity guarantee for in-app updates; for a manual download,
-compare the file's SHA-256 against the release's `SHA256SUMS.txt`
-yourself (for example `Get-FileHash <file> -Algorithm SHA256` in
-PowerShell) before running it, and only download from this
-repository's Releases page. If signed builds are introduced, this
-section will name the publisher and signature checks will be added
-to the update path before the verified installer is launched.
+Detached authorization is not an Authenticode signature. Release binaries can
+remain unsigned and subject to SmartScreen.
 
 ## Reporting a vulnerability
 
