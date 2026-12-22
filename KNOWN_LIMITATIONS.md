@@ -62,3 +62,7 @@ Honest list of what ArenaDesktop does not do or has not proven yet. Kept current
 ## Command-line automation
 
 Help and launch preview run offline. Ordinary actions still require the Windows app; the command line cannot read or submit hosted chats, bypass confirmation or the app lock, or inspect the active profile.
+
+## Unreleased portable-package qualification
+
+The pinned PAL 2.2.9 candidate requires native retesting after removal of unsupported optional launcher values. UNC operation is not qualified; the launcher uses its warning default. No release or clean-portable-launch claim applies until the rebuilt artifact passes the exact offline Windows test.

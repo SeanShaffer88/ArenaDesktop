@@ -363,3 +363,7 @@ tag, installer name and SHA-256. Both Setup launch and rollback verify local
 bytes at handoff. Builds without a production pin retain the manual route;
 a key from a release cannot change this decision. See
 [signed updates](docs/SIGNED-UPDATES.md) for operational prerequisites.
+
+## 2026-12-22 — pinned PAL optional launcher values
+
+The native offline Windows 11 candidate installed and relocated, but PAL 2.2.9 displayed separate invalid-value dialogs for `[Launch]:RunAsAdmin=false` and `SupportsUNC=true`. This pinned launcher's manual defaults RunAsAdmin to none and SupportsUNC to warn; omit both rather than request elevation or claim untested UNC support. Retain the previously omitted MinOS. Core preflight covers all three omissions. Rebuild and native-test the replacement PAF before tagging; an installer wizard success or application startup after dismissing errors does not establish a clean portable launch.

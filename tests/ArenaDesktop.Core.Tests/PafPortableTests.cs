@@ -294,12 +294,14 @@ public sealed class PafPortableTests
     }
 
     [Fact]
-    public void Preflight_PinnedLauncherDoesNotDeclareAnUnsupportedMinimumOs()
+    public void Preflight_PinnedLauncherOmitsUnsupportedOrUnverifiedOptionalLaunchKeys()
     {
-        // PAL 2.2.9 rejects MinOS=10 at runtime; it has no suitable token.
+        // PAL 2.2.9 native launch rejects MinOS=10, RunAsAdmin=false and SupportsUNC=true.
+        // Defaults do not elevate and warn for unverified UNC paths.
         var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "Launcher", "ArenaDesktopPortable.ini");
         Assert.DoesNotContain(File.ReadLines(path), line =>
-            line.Split('=', 2)[0].Trim().Equals("MinOS", StringComparison.OrdinalIgnoreCase));
+            new[] { "MinOS", "RunAsAdmin", "SupportsUNC" }.Contains(
+                line.Split('=', 2)[0].Trim(), StringComparer.OrdinalIgnoreCase));
     }
 
     [Fact]
