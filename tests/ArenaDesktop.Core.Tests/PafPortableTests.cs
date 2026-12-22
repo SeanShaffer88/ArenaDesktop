@@ -27,6 +27,19 @@ public sealed class PafPortableTests
         Assert.Equal(Path.GetFullPath(PackageDataDir), SettingsLocation.PortableAppsDataDir(PackageExeDir));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void PafLayout_ActualBaseDirectoryWithTrailingSeparator_UsesPackageRoot(bool dataExists, bool launcherExists)
+    {
+        var actualBaseDirectory = Path.GetFullPath(PackageExeDir) + Path.DirectorySeparatorChar;
+        Assert.Equal(Path.GetFullPath(PackageDataDir), SettingsLocation.PortableAppsDataDir(actualBaseDirectory));
+        Assert.Equal(dataExists || launcherExists,
+            SettingsLocation.IsPortableAppsLayout(actualBaseDirectory, dataExists, launcherExists));
+        Assert.Null(SettingsLocation.PortableAppsDataDir(Path.GetPathRoot(actualBaseDirectory)!));
+    }
+
     [Fact]
     public void PafLayout_LauncherAtPackageRoot_IsDetected()
     {

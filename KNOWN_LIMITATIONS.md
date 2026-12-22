@@ -66,3 +66,4 @@ Help and launch preview run offline. Ordinary actions still require the Windows 
 ## Unreleased portable-package qualification
 
 The pinned PAL 2.2.9 candidate requires native retesting after removal of unsupported optional launcher values. UNC operation is not qualified; the launcher uses its warning default. No release or clean-portable-launch claim applies until the rebuilt artifact passes the exact offline Windows test.
+- **Portable isolation candidate:** native testing of a prior candidate found regular AppData writes from a relocated PAF. The base-directory normalization fix is pending exact rebuilt-package verification. Do not use that prior candidate as a privacy-preserving portable build. The ordinary installer can safely refuse removal immediately after relaunch; process exit code alone is not removal proof. Wait for the app to start and verify removal separately.

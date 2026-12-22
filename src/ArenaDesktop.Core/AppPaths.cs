@@ -43,20 +43,20 @@ public static class AppPaths
             && SettingsLocation.IsPortableAppsLayout(
                 exeDir,
                 packageDataDirExists: Directory.Exists(pafDataDir),
-                packageLauncherExists: PackageLauncherExists(exeDir)))
+                packageLauncherExists: PackageLauncherExists(pafDataDir)))
             return SettingsLocation.Portable(pafDataDir);
         return SettingsLocation.Resolve(
             exeDir, installedRoot,
             File.Exists(Path.Combine(exeDir, SettingsLocation.MarkerFileName)));
     }
 
-    /// <summary>True when a *Portable.exe launcher file sits at the package root above an App\<app> exe directory.</summary>
-    private static bool PackageLauncherExists(string exeDir)
+    /// <summary>True when a *Portable.exe launcher file sits at the package root beside Data.</summary>
+    private static bool PackageLauncherExists(string packageDataDir)
     {
         try
         {
-            var appDir = Directory.GetParent(exeDir);
-            var packageRoot = appDir?.Parent;
+            // Resolve from the already-validated package Data path, not raw BaseDirectory.
+            var packageRoot = Directory.GetParent(packageDataDir);
             return packageRoot is not null
                 && Directory.GetFiles(packageRoot.FullName, "*Portable.exe").Length > 0;
         }

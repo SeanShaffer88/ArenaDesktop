@@ -318,7 +318,9 @@ public sealed record SettingsLocation(bool IsPortable, string RootDir)
     /// </summary>
     public static string? PortableAppsDataDir(string exeDirectory)
     {
-        var appDir = Directory.GetParent(exeDirectory);
+        // AppContext.BaseDirectory ends in a separator. GetParent on that
+        // raw value returns the executable directory, not its App parent.
+        var appDir = Directory.GetParent(Path.TrimEndingDirectorySeparator(Path.GetFullPath(exeDirectory)));
         if (appDir is null
             || !string.Equals(appDir.Name, "App", StringComparison.OrdinalIgnoreCase))
             return null;
