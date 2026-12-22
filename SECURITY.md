@@ -88,28 +88,44 @@ it is scoped so the exception stays small:
   `location.origin` is exactly `https://arena.ai`. The native
   handler (`SharedFolderBridgeHost` in the shell) independently
   refuses every message whose WebView2-reported source is not
-  exactly that origin — sign-in hosts, subdomains and look-alike
-  hosts never reach the folder. Only the main window's Arena tab
+  exactly that origin. Sign-in hosts, subdomains, look-alike hosts and
+  alternate ports never reach the folder. The top-level view must also
+  be on that origin before a request is handled or a reply is delivered. Only the main window's Arena tab
   views are wired; secondary windows never are.
 - **Path safety in Core** (`SharedFolderService`, fully
   unit-tested): every requested path is canonicalized and must stay
   inside the shared root — traversal (`..`), absolute paths and
   symlink/reparse escapes are refused. Reads are capped at
   256 KB and listings at 1,000 entries; files that look binary are
-  refused rather than sent.
-- **Every call is audit-logged** — served and refused alike — with
+  refused rather than sent. The native bridge also bounds each message,
+  its ID and relative path before doing filesystem work.
+- **Filesystem calls are audit-logged** — served and refused alike — with
   the operation, the path relative to the shared folder, and the
   byte count. The shared folder's own absolute path is never
   written to the log.
 
 What this changes, stated plainly: while sharing is on, any script
 running on arena.ai — Arena's own code included — can list the
-shared folder and read its text files, up to the caps above. That
-is the capability the user is opting into; the Settings switch
-carries the same warning. Arena offers no sanctioned local-files
+shared folder, see relative paths and file sizes, and read its text
+files up to the caps above. This applies to code the page loads as well
+as Arena's own code. Share a dedicated folder with only the copies you
+intend to expose. Do not include keys, passwords, .env files or private
+documents. The switch is off by default and Settings repeats the warning. Arena offers no sanctioned local-files
 protocol, so this bridge is a local mechanism layered on the page:
 whether Arena's agent actually calls it depends on Arena's page
 behaviour (see KNOWN_LIMITATIONS.md).
+
+## Streamed rendering and local commands
+
+The separate rendering component escapes text, code, and HTML attribute
+values. Its content policy allows only the fixed bridge script by its digest.
+HTML previews use a sandbox without script or same-origin permission. Unit
+tests check the output and malformed widgets; live WebView2 enforcement is a
+separate check. The component does not execute a model's code. Its block
+actions are data for a host to handle and are not routed to the process runner.
+
+Git and script commands invoke the process runner only through local
+desktop actions, not from the shared-folder bridge or Arena web content.
 
 ## WebView2 security settings
 
@@ -143,8 +159,9 @@ Navigation is policy-checked, not assumed (`UrlPolicy` in
   and the microphone, and only when the requesting origin is exactly
   `https://arena.ai`. Everything else is refused rather than silently
   granted.
-- **Certificate errors** get the app's own dialog, every time;
-  "continue" is per-host and lasts only for the session.
+- **Certificate errors** are blocked in the app. The warning explains
+  the failure; it cannot add a session exception.
+- **Cleartext pop-ups** are blocked rather than opened in the external browser.
 - **Logs** record scheme, host and path only (`RedactForLog`) — never
   a query string or fragment, which can carry tokens or chat content.
 

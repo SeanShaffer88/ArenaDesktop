@@ -32,6 +32,10 @@ public static class AtomicFile
     /// <summary>How many times the final swap is retried before giving up (each try waits a little longer).</summary>
     public const int SwapAttempts = 4;
 
+    // Only the final rename is serialized. Native Windows overwrite can
+    // transiently refuse an overlapping rename even with distinct sources.
+    private static readonly object SwapGate = new();
+
     /// <summary>Write <paramref name="text"/> (UTF-8, no BOM) and swap it over <paramref name="path"/>.</summary>
     public static void WriteAllText(string path, string text)
     {
@@ -42,7 +46,7 @@ public static class AtomicFile
 
         // A unique temp name: same directory (so the swap is a rename on
         // one volume, never a copy) but never a name another writer uses.
-        var temp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllText(temp, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
@@ -67,7 +71,7 @@ public static class AtomicFile
         var dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
-        var temp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllBytes(temp, bytes);
@@ -94,7 +98,8 @@ public static class AtomicFile
         {
             try
             {
-                File.Move(temp, target, overwrite: true);
+                lock (SwapGate)
+                    File.Move(temp, target, overwrite: true);
                 return;
             }
             catch (IOException) when (attempt < SwapAttempts)

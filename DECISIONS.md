@@ -1,3 +1,11 @@
+## 2026-12-21 — Exact sharing origin and TLS fail closed
+
+Keep file sharing off by default and describe what scripts on the selected
+origin can see. Reject nondefault ports and oversized messages at the native
+bridge. Do not let a TLS warning add a WebView2 session exception, and block
+cleartext pop-ups. Keep the renderer's fixed script allowlist separate from
+the local process runner.
+
 ## 2026-12-09 — The no-injection rule is absolute; growth comes only through opt-in bridges
 
 - **The rule.** The app never injects script into a page. The app never runs code that arrived as web content. The app exposes no host object to a page. This rule has no silent exceptions.

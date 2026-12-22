@@ -18,7 +18,6 @@ public class UrlPolicyTests
 
     [Theory]
     [InlineData("https://example.com/article")]
-    [InlineData("http://example.com/article")]
     [InlineData("https://www.nytimes.com/")]
     [InlineData("https://github.com/SeanShaffer88")]
     public void NewWindow_OrdinaryWeb_GoesToBrowser(string url) =>
@@ -34,6 +33,8 @@ public class UrlPolicyTests
         Assert.Equal(LinkDisposition.ExternalBrowser, UrlPolicy.ClassifyNewWindow(url));
 
     [Theory]
+    [InlineData("http://example.com/article")]
+    [InlineData("http://arena.ai/")]
     [InlineData("file:///C:/Windows/win.ini")]
     [InlineData("javascript:alert(1)")]
     [InlineData("data:text/html,<script>alert(1)</script>")]

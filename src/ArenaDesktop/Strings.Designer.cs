@@ -200,7 +200,7 @@ public static class StringsRes
     public static string Clear_just_the_profile_you_re => Strings.Get("Clear_just_the_profile_you_re");
     public static string Clear_queue => Strings.Get("Clear_queue");
     public static string Clear_scope => Strings.Get("Clear_scope");
-    public static string Clear_site_data_for_ALL_profiles => Strings.Get("Clear_site_data_for_ALL_profiles");
+    public static string Reset_review_clear_site_data_for_all_profiles => Strings.Get("Reset_review_clear_site_data_for_all_profiles");
     public static string Clear_site_data_for_all_profiles => Strings.Get("Clear_site_data_for_all_profiles");
     public static string Clear_the_chosen_data_now_you => Strings.Get("Clear_the_chosen_data_now_you");
     public static string Clear_the_download_history_This_only => Strings.Get("Clear_the_download_history_This_only");
@@ -1290,7 +1290,7 @@ public static class StringsRes
     public static string no_data_folder_yet => Strings.Get("no_data_folder_yet");
     public static string prompts_runs_and_results_all_on => Strings.Get("prompts_runs_and_results_all_on");
     public static string prove_the_app_on_this_PC => Strings.Get("prove_the_app_on_this_PC");
-    public static string ready => Strings.Get("ready");
+    public static string Status_ready_lowercase => Strings.Get("Status_ready_lowercase");
     public static string running => Strings.Get("running");
     public static string to => Strings.Get("to");
     public static string with_no_input => Strings.Get("with_no_input");

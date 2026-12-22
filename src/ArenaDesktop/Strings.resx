@@ -601,7 +601,7 @@
   <data name="Clear_scope" xml:space="preserve">
     <value>Clear scope</value>
   </data>
-  <data name="Clear_site_data_for_ALL_profiles" xml:space="preserve">
+  <data name="Reset_review_clear_site_data_for_all_profiles" xml:space="preserve">
     <value>• Clear site data for ALL profiles — every profile is signed out of Arena</value>
   </data>
   <data name="Clear_site_data_for_all_profiles" xml:space="preserve">
@@ -3579,7 +3579,7 @@ ArenaDesktop restarts now with that profile's sign-in.</value>
     <value>Walk the nine guided checks that prove the app on this PC (this window closes and the field pass opens)</value>
   </data>
   <data name="Warning_while_sharing_is_on_any" xml:space="preserve">
-    <value>Warning: while sharing is on, any script running on arena.ai can read the files in this folder — Arena's own scripts included. Only share a folder whose contents you are happy for Arena to see. Every list and read is written to the audit log below.</value>
+    <value>While sharing is on, any script on arena.ai can list the selected folder and read its text files. Use a dedicated folder with only files you intend to share. Do not include passwords, API keys, .env files, or private documents.</value>
   </data>
   <data name="WebView2_Runtime_missing_see_the_message" xml:space="preserve">
     <value>WebView2 Runtime missing — see the message above</value>
@@ -3890,7 +3890,7 @@ Add another profile?</value>
   <data name="prove_the_app_on_this_PC" xml:space="preserve">
     <value>prove the app on this PC, one check at a time</value>
   </data>
-  <data name="ready" xml:space="preserve">
+  <data name="Status_ready_lowercase" xml:space="preserve">
     <value>ready</value>
   </data>
   <data name="running" xml:space="preserve">

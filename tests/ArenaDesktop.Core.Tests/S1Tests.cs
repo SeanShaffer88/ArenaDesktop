@@ -207,7 +207,7 @@ public class S1Tests
     [InlineData("https://accounts.google.com/signin", LinkDisposition.InApp)]
     [InlineData("https://login.microsoftonline.com/x", LinkDisposition.InApp)]
     [InlineData("https://example.com/page", LinkDisposition.ExternalBrowser)]
-    [InlineData("http://example.com/page", LinkDisposition.ExternalBrowser)]
+    [InlineData("http://example.com/page", LinkDisposition.Block)]
     [InlineData("https://arena.ai.evil.com/phish", LinkDisposition.ExternalBrowser)]
     [InlineData("https://evilarena.ai/phish", LinkDisposition.ExternalBrowser)]
     [InlineData("javascript:alert(1)", LinkDisposition.Block)]

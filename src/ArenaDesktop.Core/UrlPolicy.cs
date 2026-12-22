@@ -113,7 +113,7 @@ public static class UrlPolicy
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             return LinkDisposition.Block;
 
-        if (uri.Scheme is not ("https" or "http"))
+        if (uri.Scheme != "https")
             return LinkDisposition.Block;
 
         return IsInAppHost(uri.Host)

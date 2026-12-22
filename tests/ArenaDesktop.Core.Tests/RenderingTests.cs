@@ -72,6 +72,32 @@ public class RenderingTests
         Assert.Equal(("javascript", null), CodeBlock.ParseInfoString("js"));
     }
 
+    [Theory]
+    [InlineData("html-preview", "[]")]
+    [InlineData("html-preview", "{\"html\":42}")]
+    [InlineData("table", "{\"rows\":false}")]
+    [InlineData("table", "{\"rows\":[1]}")]
+    public void BadWidgetShapesRenderAsText(string type, string payload)
+    {
+        var html = ReplitHtmlRenderer.RenderDocument(ParseWhole(
+            "```widget:" + type + "\n" + payload + "\n```\n"));
+        Assert.Contains("<pre>", html);
+        Assert.DoesNotContain("<iframe", html);
+        Assert.DoesNotContain("<table", html);
+    }
+
+    [Fact]
+    public void RendererOnlyAllowsTheFixedBridgeScript()
+    {
+        var html = ReplitHtmlRenderer.RenderDocument(ParseWhole("a < b"));
+        Assert.DoesNotContain("script-src 'unsafe-inline'", html);
+        var start = html.IndexOf("<script>", StringComparison.Ordinal) + "<script>".Length;
+        var end = html.IndexOf("</script>", start, StringComparison.Ordinal);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(html[start..end]);
+        var hash = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(bytes));
+        Assert.Contains($"script-src 'sha256-{hash}'", html);
+    }
+
     [Fact] public void HtmlPreviewWidget_IsSandboxedWithoutScripts()
     {
         var doc = ParseWhole("```widget:html-preview\n{\"html\":\"<p>hi</p>\"}\n```\n");

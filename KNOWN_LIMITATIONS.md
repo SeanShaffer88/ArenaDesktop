@@ -11,6 +11,10 @@ Honest list of what ArenaDesktop does not do or has not proven yet. Kept current
 
 ## Product limits
 
+- Folder sharing is not a secret filter. An allowed page can see relative
+  names, file sizes, and readable text in the dedicated folder you choose.
+  Do not share source folders containing secrets or private documents.
+
 - **Simple Mode hides, it does not remove.** With Simple Mode on, Battle Lab, the prompt pad and the command palette are unreachable from every door (menu, tray, keyboard, command line, links), and the tray menu shows only Open and Exit — but the Battle Lab library, run queue and pad draft stay on disk untouched, and turning the mode off restores every surface exactly as it was. Simple Mode's shell gating is **Unverified** on a real Windows desktop until the on-machine pass covers it.
 - **No performance baseline exists yet.** `PERFORMANCE.md` documents the metrics and how to reproduce them, but cold startup, idle working set and workflow CPU have not been measured on a Windows machine; no figure is claimed until the first field pass records one.
 
