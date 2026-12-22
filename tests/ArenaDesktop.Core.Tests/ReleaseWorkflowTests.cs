@@ -37,6 +37,21 @@ public class ReleaseWorkflowTests
         File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "release.yml"));
 
     [Fact]
+    public void InstallerStopsBeforeWritingOrDeletingWhenTheInstalledAppWillNotClose()
+    {
+        var script = File.ReadAllText(Path.Combine(RepoRoot(), "installer", "ArenaDesktop.nsi"));
+        Assert.DoesNotContain("taskkill", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/SD IDNO IDNO keepData", script);
+        Assert.Contains("ARENA_INSTALL_EXACT_EXE", script);
+        Assert.Contains("$$p.SessionId -ne $$session", script);
+        Assert.Contains("$$owned -eq 1 -and $$other -eq 0", script);
+        var installGuard = script.IndexOf("!insertmacro AD_REQUIRE_STOPPED \"Seamless update\"", StringComparison.Ordinal);
+        var uninstallGuard = script.IndexOf("!insertmacro AD_REQUIRE_STOPPED \"Uninstall\"", StringComparison.Ordinal);
+        Assert.True(installGuard >= 0 && installGuard < script.IndexOf("SetOutPath \"$INSTDIR\"", StringComparison.Ordinal));
+        Assert.True(uninstallGuard >= 0 && uninstallGuard < script.IndexOf("RMDir /r \"$INSTDIR\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ReleaseWorkflow_IsTriggeredByVersionTagsOnly()
     {
         var yml = Workflow();
