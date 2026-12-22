@@ -155,7 +155,12 @@ Var AdTries
   ${If} $0 == 0
     StrCpy $AdRunning 2
   ${Else}
-    nsExec::ExecToStack /TIMEOUT=15000 'powershell -NoProfile -NonInteractive -WindowStyle Hidden -Command "$$ErrorActionPreference=[System.Management.Automation.ActionPreference]::Stop; try { $$target=[IO.Path]::GetFullPath($$env:ARENA_INSTALL_EXACT_EXE); $$session=[Diagnostics.Process]::GetCurrentProcess().SessionId; $$owned=0; $$other=0; foreach ($$p in @(Get-Process ArenaDesktop -ErrorAction SilentlyContinue)) { $$path=$$p.Path; if (-not $$path) { if ($$p.SessionId -eq $$session) { exit 9 }; continue }; $$full=[IO.Path]::GetFullPath($$path); if ([string]::Equals($$full,$$target,[StringComparison]::OrdinalIgnoreCase)) { if ($$p.SessionId -ne $$session -or -not [string]::Equals($$full,$$target,[StringComparison]::Ordinal)) { exit 9 }; $$owned++ } elseif ($$p.SessionId -eq $$session) { $$other++ } }; if ($$owned -eq 0) { exit 3 }; if ($$owned -eq 1 -and $$other -eq 0) { exit 0 }; exit 9 } catch { exit 9 }"'
+    ; NSIS runs as 32-bit on x64 Windows; redirected PowerShell cannot
+    ; read the x64 ArenaDesktop executable path. Never resolve this via PATH.
+    StrCpy $3 "$WINDIR\System32\WindowsPowerShell1.0\powershell.exe"
+    IfFileExists "$WINDIR\Sysnative\WindowsPowerShell1.0\powershell.exe" 0 +2
+    StrCpy $3 "$WINDIR\Sysnative\WindowsPowerShell1.0\powershell.exe"
+    nsExec::ExecToStack /TIMEOUT=15000 '"$3" -NoProfile -NonInteractive -WindowStyle Hidden -Command "if (-not [Environment]::Is64BitProcess) { exit 9 }; $$ErrorActionPreference=[System.Management.Automation.ActionPreference]::Stop; try { $$target=[IO.Path]::GetFullPath($$env:ARENA_INSTALL_EXACT_EXE); $$session=[Diagnostics.Process]::GetCurrentProcess().SessionId; $$owned=0; $$other=0; foreach ($$p in @(Get-Process ArenaDesktop -ErrorAction SilentlyContinue)) { $$path=$$p.Path; if (-not $$path) { if ($$p.SessionId -eq $$session) { exit 9 }; continue }; $$full=[IO.Path]::GetFullPath($$path); if ([string]::Equals($$full,$$target,[StringComparison]::OrdinalIgnoreCase)) { if ($$p.SessionId -ne $$session -or -not [string]::Equals($$full,$$target,[StringComparison]::Ordinal)) { exit 9 }; $$owned++ } elseif ($$p.SessionId -eq $$session) { $$other++ } }; if ($$owned -eq 0) { exit 3 }; if ($$owned -eq 1 -and $$other -eq 0) { exit 0 }; exit 9 } catch { exit 9 }"'
     Pop $AdCheckCode
     Pop $0
     System::Call 'Kernel32::SetEnvironmentVariableW(w "ARENA_INSTALL_EXACT_EXE", p 0) i.r0'
