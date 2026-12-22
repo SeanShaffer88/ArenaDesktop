@@ -1,3 +1,11 @@
+## 2026-12-22 - Do not set an unsupported portable launcher OS gate
+
+The pinned PortableApps.com Launcher 2.2.9 rejects MinOS=10 at startup.
+Its own source and manual have no value for a Windows 10 minimum. Omit the
+optional key rather than claim a weaker minimum. The app requirements do
+not change. A packaging rehearsal cannot detect this runtime failure: run
+the actual packaged launcher from a relocated folder before release.
+
 ## 2026-12-21 — Exact sharing origin and TLS fail closed
 
 Keep file sharing off by default and describe what scripts on the selected

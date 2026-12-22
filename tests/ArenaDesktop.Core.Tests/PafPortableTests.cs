@@ -294,6 +294,15 @@ public sealed class PafPortableTests
     }
 
     [Fact]
+    public void Preflight_PinnedLauncherDoesNotDeclareAnUnsupportedMinimumOs()
+    {
+        // PAL 2.2.9 rejects MinOS=10 at runtime; it has no suitable token.
+        var path = Path.Combine(RepoRoot(), "packaging", "paf", "App", "AppInfo", "Launcher", "ArenaDesktopPortable.ini");
+        Assert.DoesNotContain(File.ReadLines(path), line =>
+            line.Split('=', 2)[0].Trim().Equals("MinOS", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Preflight_InstallerUnattendedContract_TreePiecesAreStaged()
     {
         // The second v0.24.0 release failure (run 48007880390): the
