@@ -1,4 +1,22 @@
-# ArenaDesktop
+<p align="center"><img src="assets/arena.png" width="96" alt="ArenaDesktop icon"></p>
+
+<h1 align="center">ArenaDesktop</h1>
+<p align="center"><strong>Give Arena its own dedicated Windows window.</strong></p>
+<p align="center">Independent native client with profiles, tray tools and optional local-model comparisons.</p>
+
+<div align="center">
+
+[English](README.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [Polski](docs/i18n/README.pl.md) · [日本語](docs/i18n/README.ja.md) · [简体中文](docs/i18n/README.zh-Hans.md)
+
+[![Release](https://img.shields.io/github/v/release/SeanShaffer88/ArenaDesktop?label=release)](https://github.com/SeanShaffer88/ArenaDesktop/releases/latest) · [![Build checks](https://github.com/SeanShaffer88/ArenaDesktop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SeanShaffer88/ArenaDesktop/actions/workflows/ci.yml) · [![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](README.md) · [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[Setup EXE](https://github.com/SeanShaffer88/ArenaDesktop/releases/download/v0.29.0/ArenaDesktop-Setup-v0.29.0-x64.exe) · [PortableApps](https://github.com/SeanShaffer88/ArenaDesktop/releases/download/v0.29.0/ArenaDesktopPortable_0.29.0.paf.exe) · [SHA-256](https://github.com/SeanShaffer88/ArenaDesktop/releases/download/v0.29.0/SHA256SUMS.txt) · [Release notes](https://github.com/SeanShaffer88/ArenaDesktop/releases/tag/v0.29.0)
+
+</div>
+
+Current stable **0.29.0**. ArenaDesktop is independent of Arena Intelligence, Inc.; online Arena uses its own website and account requirements. Shared-folder access is opt-in and off by default; share only a folder containing files you intend to expose. This release offers update notifications, but in-app install/rollback remain disabled without an independently enrolled maintainer signing key. Verify checksums; a checksum is not a maintainer signature.
+
+The linked localized quick guides are machine-assisted and await native-language review. The English documentation remains the detailed reference; translated documentation does not promise a localized application interface.
 
 Use Arena in a dedicated Windows window, with profiles, tray controls, and optional local-model comparisons.
 
@@ -20,7 +38,7 @@ Download the Windows installer or portable edition. This is independent of Arena
 
 ![ArenaDesktop main window](docs/screenshots/main-window.png)
 
-Signed out in this capture.
+Signed out in this previously published native capture. The screenshot gallery illustrates the interface, not a newly verified 0.29.0 capture.
 
 <details>
 <summary>More screenshots</summary>
@@ -48,13 +66,13 @@ A native Windows desktop client for [Arena](https://arena.ai) — the AI model b
 
 ## Why this exists
 
-Arena lives in a browser tab. A tab is easy to lose. A tab shares space with everything else you open. ArenaDesktop gives Arena its own window, its own taskbar button, and a tray icon, so the app stays one click away. It adds the desktop pieces a tab cannot give: a command palette, one-jump keys to every Arena mode, downloads with progress, and more than one signed-in profile. It reads nothing from the Arena page. It sends nothing anywhere.
+Arena lives in a browser tab. A tab is easy to lose. A tab shares space with everything else you open. ArenaDesktop gives Arena its own window, its own taskbar button, and a tray icon, so the app stays one click away. It adds the desktop pieces a tab cannot give: a command palette, one-jump keys to every Arena mode, downloads with progress, and more than one signed-in profile. It does not read Arena page contents by default or send app telemetry. Arena’s own website uses its normal network connection; optional shared-folder access is described below.
 
 ![ArenaDesktop in a few seconds: the main window, the Battle Lab pane, the command palette, Settings, and Diagnostics](docs/screenshots/why-this-exists.gif)
 
 ## TL;DR
 
-Arena has no Windows app, so this is one: a small native program that opens arena.ai in its own window, keeps you signed in, and lives in the system tray. Think of it like giving a website its own house key instead of visiting through the browser every time. It adds the desktop touches a tab can't — one-jump navigation to every part of Arena (Battle, Direct Chat, Side by Side, the Leaderboard, Agent, Image, Code, Video, Web Search), a command palette on **Ctrl+K** that reaches everything the menus do, downloads with progress, multiple sign-in profiles, Battle Lab and the prompt pad for the prompts you keep and the ones you don't, a settings window, and in-app updates. Free, open source (MIT), no telemetry, and nothing is injected into or read from the Arena page — the one exception is the opt-in shared folder below, off by default. You need Windows 10/11 on x64 and the WebView2 Runtime (usually already installed). Download the installer from [Releases](../../releases/latest) and run it.
+Arena has no Windows app, so this is one: a small native program that opens arena.ai in its own window, keeps you signed in, and lives in the system tray. Think of it like giving a website its own house key instead of visiting through the browser every time. It adds the desktop touches a tab can't — one-jump navigation to every part of Arena (Battle, Direct Chat, Side by Side, the Leaderboard, Agent, Image, Code, Video, Web Search), a command palette on **Ctrl+K** that reaches everything the menus do, downloads with progress, multiple sign-in profiles, Battle Lab and the prompt pad for the prompts you keep and the ones you don't, a settings window, and update notifications (internal installation and rollback are disabled in 0.29.0). Free, open source (MIT), no telemetry, and nothing is injected into or read from the Arena page — the one exception is the opt-in shared folder below, off by default. You need Windows 10/11 on x64 and the WebView2 Runtime (usually already installed). Download the installer from [Releases](https://github.com/SeanShaffer88/ArenaDesktop/releases/latest) and run it.
 
 ## What you get
 
@@ -106,7 +124,7 @@ Captures come from real runs of the app on Windows — no mock-ups, no borrowed 
 
 ## Install
 
-**Installer (recommended):** open the [latest release](../../releases/latest) and download the file named `ArenaDesktop-Setup-v<version>-x64.exe` — the version in the name is the release you are looking at, so the newest release always has the newest number (v0.21.0 at the time of writing). Run it. On a Windows-on-ARM PC this runs under emulation. It's a per-user install (no admin needed), with a Start Menu shortcut and an entry in Apps & Features for uninstalling. Uninstalling keeps your settings and sign-in data unless you choose to delete them when asked.
+**Installer (recommended):** open the [latest release](https://github.com/SeanShaffer88/ArenaDesktop/releases/latest) and download the file named `ArenaDesktop-Setup-v<version>-x64.exe` — the version in the name is the release you are looking at, so the newest release always has the newest number (v0.21.0 at the time of writing). Run it. On a Windows-on-ARM PC this runs under emulation. It's a per-user install (no admin needed), with a Start Menu shortcut and an entry in Apps & Features for uninstalling. Uninstalling keeps your settings and sign-in data unless you choose to delete them when asked.
 
 **Portable (PortableApps.com):** download `ArenaDesktopPortable_<version>.paf.exe` from the same page, run it, and pick a folder — ArenaDesktop is set up there as a portable app, and it also works with the PortableApps.com Platform. Installing a newer package over the old one keeps your settings and sign-in (the `Data` folder is preserved). A portable copy checks for updates and prompts you to download the new portable package — it never installs updates itself. Every release also ships `SHA256SUMS.txt`, so you can check what you downloaded: `certutil -hashfile <file> SHA256` and compare.
 
